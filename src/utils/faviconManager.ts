@@ -29,7 +29,7 @@ export function applyFaviconToDocument(faviconUrl?: string | null): void {
 
   const url = faviconUrl && faviconUrl.trim()
     ? faviconUrl.trim()
-    : (localStorage.getItem('bycn_favicon') || '/favicon.svg');
+    : (localStorage.getItem('bycn_favicon') || '/uploads/header_logo_1789693984575_mmutt.png');
 
   const mimeType = getMimeTypeFromUrl(url);
 

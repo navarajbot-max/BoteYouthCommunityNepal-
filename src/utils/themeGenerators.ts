@@ -68,7 +68,7 @@ export function generateWordPressThemeZip(options: {
   logoUrl: string;
 }): { [filename: string]: string } {
   const { siteName, primaryColor, secondaryColor, logoUrl } = options;
-  const safeLogoUrl = logoUrl && logoUrl.trim() ? logoUrl.trim() : '/uploads/header_logo_1789693983380_aok4s.png';
+  const safeLogoUrl = logoUrl && logoUrl.trim() ? logoUrl.trim() : '/uploads/header_logo_1789693984575_mmutt.png';
 
   return {
     'style.css': `/*

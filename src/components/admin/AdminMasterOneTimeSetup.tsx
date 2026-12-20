@@ -115,7 +115,7 @@ export default function AdminMasterOneTimeSetup({ onNavigateToPublic }: AdminMas
     },
     {
       name: 'Bagmati River & Canoe Crest',
-      url: '/uploads/header_logo_1789693983380_aok4s.png',
+      url: DEFAULT_LOGO_URL,
       badge: 'River Heritage'
     },
     {
@@ -855,11 +855,17 @@ export default function AdminMasterOneTimeSetup({ onNavigateToPublic }: AdminMas
                 >
                   <div className="w-full md:w-44 h-32 rounded-xl overflow-hidden bg-slate-200 shrink-0 border border-slate-300 relative group">
                     <img
-                      src={resolveAssetUrl(evt.image) || resolveAssetUrl('/favicon.svg')}
+                      src={resolveAssetUrl(evt.image) || resolveAssetUrl(DEFAULT_LOGO_URL)}
                       alt={evt.title}
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-full object-cover group-hover:scale-105 transition"
                       onError={(e) => {
-                        (e.target as HTMLImageElement).src = resolveAssetUrl('/favicon.svg');
+                        const t = e.target as HTMLImageElement;
+                        if (!t.dataset.fallbackApplied) {
+                          t.dataset.fallbackApplied = '1';
+                          t.src = resolveAssetUrl(DEFAULT_LOGO_URL);
+                        }
                       }}
                     />
                     <label className="absolute bottom-1 right-1 cursor-pointer p-1.5 rounded-lg bg-black/70 hover:bg-black text-white text-[9px] font-bold transition flex items-center gap-1">
@@ -968,11 +974,17 @@ export default function AdminMasterOneTimeSetup({ onNavigateToPublic }: AdminMas
                   <div className="space-y-3">
                     <div className="relative aspect-video rounded-2xl overflow-hidden bg-slate-200 border border-slate-300 group">
                       <img
-                        src={resolveAssetUrl(dress.image) || resolveAssetUrl('/favicon.svg')}
+                        src={resolveAssetUrl(dress.image) || resolveAssetUrl(DEFAULT_LOGO_URL)}
                         alt={dress.name}
+                        loading="lazy"
+                        decoding="async"
                         className="w-full h-full object-cover group-hover:scale-105 transition"
                         onError={(e) => {
-                          (e.target as HTMLImageElement).src = resolveAssetUrl('/favicon.svg');
+                          const t = e.target as HTMLImageElement;
+                          if (!t.dataset.fallbackApplied) {
+                            t.dataset.fallbackApplied = '1';
+                            t.src = resolveAssetUrl(DEFAULT_LOGO_URL);
+                          }
                         }}
                       />
                       <label className="absolute top-2 right-2 cursor-pointer p-1.5 rounded-xl bg-white/90 hover:bg-white text-slate-800 shadow-md transition flex items-center gap-1 text-[10px] font-bold">

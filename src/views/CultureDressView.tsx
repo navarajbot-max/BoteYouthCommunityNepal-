@@ -9,6 +9,7 @@ import { useCommunityData } from '../context/CommunityDataContext';
 import { useLanguage } from '../context/LanguageContext';
 import { Award, ArrowRight, CheckCircle, Sparkles, Shirt, Gem, Tag } from 'lucide-react';
 import { resolveAssetUrl } from '../services/storagePersistence';
+import { DEFAULT_LOGO_URL } from '../data/communityData';
 
 interface CultureDressViewProps {
   setCurrentTab: (tab: TabType) => void;
@@ -118,8 +119,10 @@ export default function CultureDressView({ setCurrentTab }: CultureDressViewProp
             >
               <div className="w-full md:w-72 h-64 rounded-2xl overflow-hidden shadow shrink-0 bg-slate-100 border border-slate-200 relative group">
                 <img
-                  src={resolveAssetUrl(costume.image && costume.image.trim() && !costume.image.includes('images.unsplash.com') ? costume.image.trim() : '/favicon.svg')}
+                  src={resolveAssetUrl(costume.image && costume.image.trim() && !costume.image.includes('images.unsplash.com') ? costume.image.trim() : DEFAULT_LOGO_URL)}
                   alt={costume.name}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
                 />
                 <span className="absolute bottom-3 left-3 bg-slate-900/80 backdrop-blur-sm text-amber-300 text-[10px] font-black uppercase px-2.5 py-1 rounded-lg">
@@ -195,8 +198,10 @@ export default function CultureDressView({ setCurrentTab }: CultureDressViewProp
             >
               <div className="w-full md:w-64 h-56 rounded-2xl overflow-hidden shadow shrink-0 bg-slate-100 border border-slate-200">
                 <img
-                  src={resolveAssetUrl(item.image && item.image.trim() && !item.image.includes('images.unsplash.com') ? item.image.trim() : '/favicon.svg')}
+                  src={resolveAssetUrl(item.image && item.image.trim() && !item.image.includes('images.unsplash.com') ? item.image.trim() : DEFAULT_LOGO_URL)}
                   alt={item.name}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover"
                 />
               </div>

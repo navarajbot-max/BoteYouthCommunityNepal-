@@ -21,7 +21,8 @@ import {
   CommunityPollConfig,
   PollOption,
   PollVoterLog,
-  ThemeType
+  ThemeType,
+  NavigationMenuItem
 } from '../types';
 import {
   LEADERSHIP_PROFILES,
@@ -117,6 +118,7 @@ export interface SiteIdentityConfig {
   googleAnalyticsEnabled?: boolean;
   googleSiteVerificationCode?: string;
   favicon?: string;
+  navigationMenu?: NavigationMenuItem[];
 }
 
 const DEFAULT_BENTO_CONFIG: BentoConfig = {
@@ -163,7 +165,7 @@ const DEFAULT_SITE_IDENTITY: SiteIdentityConfig = {
   googleAnalyticsId: '',
   googleAnalyticsEnabled: false,
   googleSiteVerificationCode: 'ZZ8jKxT9NeljW8zcOXO1HjIn5-weF8pC0qVd4hsZoEw',
-  favicon: '/favicon.svg'
+  favicon: DEFAULT_LOGO_URL
 };
 
 const DEFAULT_CUSTOM_DOMAINS: CustomDomainConfig = {
@@ -203,6 +205,7 @@ interface CommunityDataContextType {
 
   // Real-Time Internet Sync & Status
   syncStatus: 'synced' | 'syncing' | 'offline' | 'error';
+  syncError: string | null;
   lastSyncedTime: string;
   isInternetConnected: boolean;
   manualCloudSync: () => Promise<boolean>;
@@ -261,7 +264,8 @@ interface CommunityDataContextType {
   saveSiteIdentity: (identity: Partial<SiteIdentityConfig>) => Promise<boolean>;
   saveCustomDomains: (config: Partial<CustomDomainConfig>) => Promise<boolean>;
 
-  // Dedicated Official Logo Save Options (Header & Footer)
+  // Dedicated Official Logo Save Options (Unified + Individual overrides)
+  saveUnifiedLogo: (logoUrl: string) => Promise<boolean>;
   saveHeaderLogo: (logoUrl: string) => Promise<boolean>;
   saveFooterLogo: (logoUrl: string) => Promise<boolean>;
   saveBothLogos: (headerUrl: string, footerUrl: string) => Promise<boolean>;
@@ -512,9 +516,13 @@ export const CommunityDataProvider: React.FC<{ children: React.ReactNode }> = ({
             new Set(['navarajbot@gmail.com', 'boteyouthcommunitynepal@gmail.com', ...loadedEmails])
           );
           const resolvedHeaderLogo = (savedHeaderLogo && savedHeaderLogo.trim()) || parsed.siteIdentity.headerLogo || DEFAULT_LOGO_URL;
-          const resolvedFooterLogo = (savedFooterLogo && savedFooterLogo.trim()) || parsed.siteIdentity.footerLogo || DEFAULT_LOGO_URL;
+          const resolvedFooterLogo = (savedFooterLogo && savedFooterLogo.trim()) || parsed.siteIdentity.footerLogo || resolvedHeaderLogo || DEFAULT_LOGO_URL;
           const resolvedTheme = (savedTheme && savedTheme.trim()) || parsed.siteIdentity.theme || 'nepali-flag';
-          const resolvedFavicon = (savedFavicon && savedFavicon.trim()) || (parsed.siteIdentity.favicon !== DEFAULT_LOGO_URL ? parsed.siteIdentity.favicon : '') || '/favicon.svg';
+          const resolvedFavicon = (savedFavicon && savedFavicon.trim() && savedFavicon !== '/favicon.svg')
+            ? savedFavicon.trim()
+            : ((parsed.siteIdentity.favicon && parsed.siteIdentity.favicon !== '/favicon.svg')
+              ? parsed.siteIdentity.favicon
+              : resolvedHeaderLogo || DEFAULT_LOGO_URL);
           
           let rawGa = (savedGaId && savedGaId.trim()) || parsed.siteIdentity.googleAnalyticsId || '';
           if (rawGa === 'G-BYCN892024') rawGa = '';
@@ -539,12 +547,13 @@ export const CommunityDataProvider: React.FC<{ children: React.ReactNode }> = ({
           };
         }
       }
+      const fallbackLogo = (savedHeaderLogo && savedHeaderLogo.trim()) || DEFAULT_LOGO_URL;
       return {
         ...DEFAULT_SITE_IDENTITY,
-        headerLogo: (savedHeaderLogo && savedHeaderLogo.trim()) || DEFAULT_LOGO_URL,
-        footerLogo: (savedFooterLogo && savedFooterLogo.trim()) || DEFAULT_LOGO_URL,
+        headerLogo: fallbackLogo,
+        footerLogo: (savedFooterLogo && savedFooterLogo.trim()) || fallbackLogo,
         theme: (savedTheme as any) || 'nepali-flag',
-        favicon: (savedFavicon && savedFavicon.trim()) || '/favicon.svg',
+        favicon: (savedFavicon && savedFavicon.trim() && savedFavicon !== '/favicon.svg') ? savedFavicon.trim() : fallbackLogo,
         googleAnalyticsId: '',
         googleAnalyticsEnabled: false,
         googleSiteVerificationCode: 'ZZ8jKxT9NeljW8zcOXO1HjIn5-weF8pC0qVd4hsZoEw'
@@ -696,8 +705,8 @@ export const CommunityDataProvider: React.FC<{ children: React.ReactNode }> = ({
 
   // Load custom domains from cloud server on mount
   useEffect(() => {
-    fetch('/api/custom-domains')
-      .then((r) => r.json())
+    fetch('/api/custom-domains', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (data && data.success && data.customDomains) {
           setCustomDomains((prev) => ({ ...prev, ...data.customDomains }));
@@ -900,6 +909,7 @@ export const CommunityDataProvider: React.FC<{ children: React.ReactNode }> = ({
 
   // 2. Real-Time Internet Sync Status
   const [syncStatus, setSyncStatus] = useState<'synced' | 'syncing' | 'offline' | 'error'>('synced');
+  const [syncError, setSyncError] = useState<string | null>(null);
   const [lastSyncedTime, setLastSyncedTime] = useState<string>('Just now');
   const [isInternetConnected, setIsInternetConnected] = useState<boolean>(navigator.onLine);
 
@@ -1128,29 +1138,41 @@ export const CommunityDataProvider: React.FC<{ children: React.ReactNode }> = ({
     setJoinedMemberData(null);
   };
 
-  // Keep track of the last update timestamp from server to prevent redundant re-renders
-  // Starts at 0 so the first fetch always applies latest data from the master server
+  // Keep track of the last update timestamp from server/Firestore for strict monotonic version locking
   const localLastUpdatedRef = useRef<number>(0);
+  const lastMutationAtRef = useRef<number>(0);
+  const pendingSavesRef = useRef<number>(0);
   const isHydratedRef = useRef<boolean>(false);
   const isSyncingRef = useRef<boolean>(false);
   const prevPendingCountRef = useRef<number>(0);
+  const latestSnapshotRef = useRef<any>(null);
+
+  const getAdminHeaders = useCallback((): Record<string, string> => {
+    const code = (adminPasscode || '').trim();
+    const mail = (adminEmail || '').trim();
+    return {
+      'Content-Type': 'application/json',
+      ...(code ? { 'x-admin-passcode': code } : {}),
+      ...(mail ? { 'x-admin-email': mail } : {})
+    };
+  }, [adminPasscode, adminEmail]);
 
   // Helper to compile current local snapshot
   const getSnapshot = useCallback(() => {
-    const savedHeader = localStorage.getItem('bycn_header_logo');
-    const savedFooter = localStorage.getItem('bycn_footer_logo');
+    const resolvedHeader = (siteIdentity.headerLogo && siteIdentity.headerLogo.trim()) || DEFAULT_LOGO_URL;
+    const resolvedFooter = (siteIdentity.footerLogo && siteIdentity.footerLogo.trim()) || resolvedHeader;
+    const resolvedFavicon = (siteIdentity.favicon && siteIdentity.favicon.trim() && siteIdentity.favicon !== '/favicon.svg')
+      ? siteIdentity.favicon.trim()
+      : resolvedHeader;
 
     const resolvedIdentity: SiteIdentityConfig = {
       ...siteIdentity,
-      headerLogo: (siteIdentity.headerLogo && siteIdentity.headerLogo !== DEFAULT_LOGO_URL)
-        ? siteIdentity.headerLogo
-        : (savedHeader && savedHeader.trim() ? savedHeader.trim() : siteIdentity.headerLogo || DEFAULT_LOGO_URL),
-      footerLogo: (siteIdentity.footerLogo && siteIdentity.footerLogo !== DEFAULT_LOGO_URL)
-        ? siteIdentity.footerLogo
-        : (savedFooter && savedFooter.trim() ? savedFooter.trim() : siteIdentity.footerLogo || DEFAULT_LOGO_URL)
+      headerLogo: resolvedHeader,
+      footerLogo: resolvedFooter,
+      favicon: resolvedFavicon
     };
 
-    return {
+    const snap = {
       leaders,
       timelineEvents,
       culturalTraditions,
@@ -1165,6 +1187,8 @@ export const CommunityDataProvider: React.FC<{ children: React.ReactNode }> = ({
       posts,
       centralOffice
     };
+    latestSnapshotRef.current = snap;
+    return snap;
   }, [leaders, timelineEvents, culturalTraditions, dictionaryWords, dressItems, costumes, bentoConfig, pillarsConfig, siteIdentity, customDomains, communityMetrics, posts, centralOffice]);
 
   // Persist locally
@@ -1181,13 +1205,16 @@ export const CommunityDataProvider: React.FC<{ children: React.ReactNode }> = ({
   // REAL-TIME CLOUD SYNCHRONIZATION ENGINE
   // ==============================================================
 
-  // Push local modifications to cloud server & Firestore (Requires admin passcode or server init)
+  // Push local modifications to both Express server & Firestore with strict monotonic version locking
   const pushToCloud = useCallback(async (customPayload?: any): Promise<boolean> => {
-    const payload = customPayload || getSnapshot();
+    const payload = customPayload || latestSnapshotRef.current || getSnapshot();
+    const versionTs = Math.max(Date.now(), localLastUpdatedRef.current + 1);
+    lastMutationAtRef.current = Date.now();
+    latestSnapshotRef.current = payload;
 
-    // 1. Synchronously persist to device localStorage first so refresh NEVER loses admin updates
+    // 1. Synchronously persist to device localStorage first so refresh retains latest edits
     try {
-      localStorage.setItem(DATA_STORAGE_KEY, JSON.stringify(payload));
+      localStorage.setItem(DATA_STORAGE_KEY, JSON.stringify({ ...payload, lastUpdated: versionTs }));
       if (Array.isArray(payload.leaders) && payload.leaders.length > 0) {
         localStorage.setItem('bycn_saved_leaders', JSON.stringify(payload.leaders));
       }
@@ -1197,129 +1224,181 @@ export const CommunityDataProvider: React.FC<{ children: React.ReactNode }> = ({
 
     if (!navigator.onLine) {
       setSyncStatus('offline');
+      setSyncError('You appear to be offline. Changes are saved on this device until you reconnect.');
       return false;
     }
 
+    pendingSavesRef.current += 1;
+    setSyncStatus('syncing');
+    setSyncError(null);
+
+    let firestoreOk = false;
+    let serverOk = false;
+    let errorDetail: string | null = null;
+    let confirmedVersion = versionTs;
+
     try {
-      setSyncStatus('syncing');
-
-      // 2. Parallel persistence to Firebase Firestore (leaders, posts, site settings, master)
-      try {
-        const promises: Promise<any>[] = [];
-        if (Array.isArray(payload.leaders) && payload.leaders.length > 0) {
-          promises.push(saveLeadersToFirebase(payload.leaders));
-        }
-        if (Array.isArray(payload.posts) && payload.posts.length > 0) {
-          promises.push(savePostsToFirebase(payload.posts));
-        }
-        if (payload.siteIdentity) {
-          promises.push(saveSiteSettingsToFirebase(payload.siteIdentity));
-        }
-        promises.push(saveMasterDataToFirebase(payload));
-        await Promise.allSettled(promises);
-      } catch (fbErr) {
-        console.warn('Firestore parallel push error:', fbErr);
-      }
-
-      // 3. Attempt server endpoint if Node server is active
+      // 2. Persist to Express server first so any base64 images convert to /uploads/... URLs
       try {
         const res = await fetch('/api/community-data', {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-admin-passcode': adminPasscode || 'bote2026',
-            'x-admin-email': adminEmail || 'navarajbot@gmail.com'
-          },
-          body: JSON.stringify({ data: payload })
+          headers: getAdminHeaders(),
+          body: JSON.stringify({
+            data: payload,
+            versionTs,
+            baseLastUpdated: localLastUpdatedRef.current || 0
+          })
         });
+
+        if (res.status === 409) {
+          const conflictJson = await res.json().catch(() => ({}));
+          errorDetail = conflictJson?.error || 'Newer changes were detected on the server. Synced latest version.';
+          if (conflictJson?.lastUpdated && conflictJson.lastUpdated > localLastUpdatedRef.current) {
+            localLastUpdatedRef.current = conflictJson.lastUpdated;
+          }
+          setSyncStatus('error');
+          setSyncError(errorDetail);
+          return false;
+        }
 
         if (res.ok) {
           const json = await res.json();
-          if (json.lastUpdated) {
-            localLastUpdatedRef.current = json.lastUpdated;
+          serverOk = true;
+          if (typeof json.lastUpdated === 'number' && json.lastUpdated > 0) {
+            confirmedVersion = Math.max(confirmedVersion, json.lastUpdated);
           }
+        } else {
+          const errJson = await res.json().catch(() => ({}));
+          errorDetail = errJson?.error || `Server save failed (HTTP ${res.status})`;
+          console.warn('Server /api/community-data POST failed:', res.status, errorDetail);
         }
-      } catch (srvErr) {
-        // Expected on static GitHub Pages
+      } catch (srvErr: any) {
+        errorDetail = srvErr?.message || 'Could not reach server API';
       }
 
-      setSyncStatus('synced');
-      setLastSyncedTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
-      return true;
-    } catch (err) {
-      console.warn('Cloud sync push error:', err);
-      setSyncStatus('synced');
-      return false;
-    }
-  }, [adminPasscode, adminEmail, getSnapshot]);
+      // 3. Persist to Firebase Firestore in parallel with the same monotonic version timestamp
+      try {
+        const fbTasks: Promise<boolean>[] = [];
+        if (Array.isArray(payload.leaders) && payload.leaders.length > 0) {
+          fbTasks.push(saveLeadersToFirebase(payload.leaders, confirmedVersion));
+        }
+        if (Array.isArray(payload.posts) && payload.posts.length > 0) {
+          fbTasks.push(savePostsToFirebase(payload.posts));
+        }
+        if (payload.siteIdentity) {
+          fbTasks.push(saveSiteSettingsToFirebase(payload.siteIdentity, confirmedVersion));
+        }
+        fbTasks.push(saveMasterDataToFirebase(payload, confirmedVersion));
 
-  // Fetch latest state from server (Called by all connected clients in real-time)
-  const fetchFromCloud = useCallback(async () => {
+        const results = await Promise.all(fbTasks);
+        firestoreOk = results.every(Boolean);
+        if (!firestoreOk && !errorDetail) {
+          errorDetail = 'One or more cloud database records failed to save.';
+        }
+      } catch (fbErr: any) {
+        if (!errorDetail) errorDetail = fbErr?.message || 'Cloud database sync failed.';
+        console.warn('Firestore push error:', fbErr);
+      }
+
+      if (serverOk || firestoreOk) {
+        localLastUpdatedRef.current = Math.max(localLastUpdatedRef.current, confirmedVersion);
+        lastMutationAtRef.current = Date.now();
+        if (serverOk && firestoreOk) {
+          setSyncStatus('synced');
+          setSyncError(null);
+        } else {
+          // Partial sync: saved to one backend, warn clearly without silently pretending both succeeded
+          setSyncStatus('synced');
+          setSyncError(
+            serverOk
+              ? 'Saved to server; cloud backup sync had a temporary issue.'
+              : 'Saved to cloud database; local server sync had a temporary issue.'
+          );
+        }
+        setLastSyncedTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+        return true;
+      }
+
+      setSyncStatus('error');
+      setSyncError(errorDetail || 'Failed to save changes to server or cloud database.');
+      return false;
+    } finally {
+      pendingSavesRef.current = Math.max(0, pendingSavesRef.current - 1);
+    }
+  }, [getAdminHeaders, getSnapshot]);
+
+  // Fetch latest state from server using strict monotonic version comparison (never revert newer local edits)
+  const fetchFromCloud = useCallback(async (force: boolean = false) => {
     if (!navigator.onLine || isSyncingRef.current) return;
+    // Never overwrite local state while saving or during brief cooldown right after a mutation
+    if (!force && (pendingSavesRef.current > 0 || Date.now() - lastMutationAtRef.current < 4000)) {
+      return;
+    }
+
     try {
       isSyncingRef.current = true;
       const res = await fetch('/api/community-data', {
+        cache: 'no-store',
         headers: { 'Cache-Control': 'no-cache' }
       });
+
       if (!res.ok) {
-        // Fallback to Firebase Firestore for static hosting (GitHub Pages)
+        // Fallback to Firebase Firestore for static hosting
         try {
           const [fbLeaders, fbData] = await Promise.allSettled([
             fetchLeadersFromFirebase(),
             fetchMasterDataFromFirebase()
           ]);
-          if (fbLeaders.status === 'fulfilled' && Array.isArray(fbLeaders.value) && fbLeaders.value.length > 0) {
-            setLeaders(fbLeaders.value);
-            try {
-              localStorage.setItem('bycn_saved_leaders', JSON.stringify(fbLeaders.value));
-            } catch {}
-          }
-          if (fbData.status === 'fulfilled' && fbData.value) {
-            const d = fbData.value;
-            if ((fbLeaders.status !== 'fulfilled' || !fbLeaders.value) && Array.isArray(d.leaders) && d.leaders.length > 0) {
-              setLeaders(d.leaders);
+          const fbTs =
+            fbData.status === 'fulfilled' && typeof fbData.value?.lastUpdated === 'number'
+              ? fbData.value.lastUpdated
+              : 0;
+
+          if (!isHydratedRef.current || fbTs > localLastUpdatedRef.current) {
+            if (fbTs > 0) localLastUpdatedRef.current = fbTs;
+            isHydratedRef.current = true;
+            if (fbLeaders.status === 'fulfilled' && Array.isArray(fbLeaders.value) && fbLeaders.value.length > 0) {
+              setLeaders(fbLeaders.value);
+              try {
+                localStorage.setItem('bycn_saved_leaders', JSON.stringify(fbLeaders.value));
+              } catch {}
             }
-            if (d.siteIdentity) {
-              setSiteIdentity((prev) => ({ ...prev, ...d.siteIdentity }));
-            }
-            if (Array.isArray(d.posts) && d.posts.length > 0) {
-              setPosts(d.posts);
+            if (fbData.status === 'fulfilled' && fbData.value) {
+              const d = fbData.value;
+              if ((fbLeaders.status !== 'fulfilled' || !fbLeaders.value) && Array.isArray(d.leaders) && d.leaders.length > 0) {
+                setLeaders(d.leaders);
+              }
+              if (d.siteIdentity) {
+                setSiteIdentity((prev) => ({ ...prev, ...d.siteIdentity }));
+              }
+              if (Array.isArray(d.posts) && d.posts.length > 0) {
+                setPosts(d.posts);
+              }
             }
           }
           setSyncStatus('synced');
         } catch (fbErr) {
           console.warn('Firestore fallback failed:', fbErr);
         }
-        isSyncingRef.current = false;
         return;
       }
 
       const json = await res.json();
       if (json && json.data) {
-        const serverLastUpdated = json.lastUpdated || 0;
+        const serverLastUpdated = typeof json.lastUpdated === 'number' ? json.lastUpdated : 0;
 
-        // Apply on initial page load OR whenever server timestamp is newer/different
-        if (!isHydratedRef.current || serverLastUpdated !== localLastUpdatedRef.current) {
+        // Abort if a save began while fetch was in flight
+        if (!force && (pendingSavesRef.current > 0 || Date.now() - lastMutationAtRef.current < 4000)) {
+          return;
+        }
+
+        // Strict monotonic check: apply ONLY on initial hydration or when server timestamp is strictly newer
+        if (!isHydratedRef.current || serverLastUpdated > localLastUpdatedRef.current) {
           isHydratedRef.current = true;
-          localLastUpdatedRef.current = serverLastUpdated;
+          localLastUpdatedRef.current = Math.max(localLastUpdatedRef.current, serverLastUpdated);
           const s = json.data;
           if (Array.isArray(s.leaders) && s.leaders.length > 0) {
-            setLeaders((prevLeaders) => {
-              return s.leaders.map((incomingLeader: LeaderProfile) => {
-                const prev = prevLeaders.find((p) => p.id === incomingLeader.id);
-                const isIncomingDefault = !incomingLeader.image ||
-                  incomingLeader.image.includes('photo-1534528741775-53994a69daeb') ||
-                  incomingLeader.image.includes('photo-1507003211169-0a1dd7228f2d');
-                const isPrevCustom = prev?.image &&
-                  !prev.image.includes('photo-1534528741775-53994a69daeb') &&
-                  !prev.image.includes('photo-1507003211169-0a1dd7228f2d');
-
-                if (isIncomingDefault && isPrevCustom) {
-                  return { ...incomingLeader, image: prev.image };
-                }
-                return incomingLeader;
-              });
-            });
+            setLeaders(s.leaders);
           }
           if (Array.isArray(s.timelineEvents) && s.timelineEvents.length > 0) setTimelineEvents(s.timelineEvents);
           if (Array.isArray(s.culturalTraditions) && s.culturalTraditions.length > 0) setCulturalTraditions(s.culturalTraditions);
@@ -1329,58 +1408,33 @@ export const CommunityDataProvider: React.FC<{ children: React.ReactNode }> = ({
           if (s.bentoConfig) setBentoConfig(s.bentoConfig);
           if (s.pillarsConfig) setPillarsConfig(s.pillarsConfig);
           if (s.siteIdentity) {
-            let nextHeader: string | undefined;
-            let nextFooter: string | undefined;
-            let nextTheme: ThemeType | undefined;
+            const unifiedHeader = (s.siteIdentity.headerLogo && s.siteIdentity.headerLogo.trim()) || DEFAULT_LOGO_URL;
+            const unifiedFooter = (s.siteIdentity.footerLogo && s.siteIdentity.footerLogo.trim()) || unifiedHeader;
+            const unifiedFavicon = (s.siteIdentity.favicon && s.siteIdentity.favicon.trim() && s.siteIdentity.favicon !== '/favicon.svg')
+              ? s.siteIdentity.favicon.trim()
+              : unifiedHeader;
+            const nextTheme = (s.siteIdentity.theme || 'nepali-flag') as ThemeType;
 
-            setSiteIdentity((prev) => {
-              const currentHeader = localStorage.getItem('bycn_header_logo') || prev.headerLogo;
-              const currentFooter = localStorage.getItem('bycn_footer_logo') || prev.footerLogo;
+            setSiteIdentity((prev) => ({
+              ...prev,
+              ...s.siteIdentity,
+              headerLogo: unifiedHeader,
+              footerLogo: unifiedFooter,
+              favicon: unifiedFavicon
+            }));
 
-              const isIncomingDefaultHeader = !s.siteIdentity.headerLogo || s.siteIdentity.headerLogo === DEFAULT_LOGO_URL;
-              const isCurrentCustomHeader = currentHeader && currentHeader !== DEFAULT_LOGO_URL;
-
-              const isIncomingDefaultFooter = !s.siteIdentity.footerLogo || s.siteIdentity.footerLogo === DEFAULT_LOGO_URL;
-              const isCurrentCustomFooter = currentFooter && currentFooter !== DEFAULT_LOGO_URL;
-
-              const finalHeader = (isIncomingDefaultHeader && isCurrentCustomHeader)
-                ? currentHeader
-                : (s.siteIdentity.headerLogo || currentHeader || DEFAULT_LOGO_URL);
-
-              const finalFooter = (isIncomingDefaultFooter && isCurrentCustomFooter)
-                ? currentFooter
-                : (s.siteIdentity.footerLogo || currentFooter || DEFAULT_LOGO_URL);
-
-              nextHeader = finalHeader;
-              nextFooter = finalFooter;
-              nextTheme = (s.siteIdentity.theme || prev.theme) as ThemeType;
-
-              return {
-                ...prev,
-                ...s.siteIdentity,
-                headerLogo: finalHeader,
-                footerLogo: finalFooter
-              };
-            });
-
-            // Perform storage write and dispatch asynchronously outside the React render/update phase
             queueMicrotask(() => {
               try {
-                if (nextHeader && nextHeader !== DEFAULT_LOGO_URL) {
-                  localStorage.setItem('bycn_header_logo', nextHeader);
-                }
-                if (nextFooter && nextFooter !== DEFAULT_LOGO_URL) {
-                  localStorage.setItem('bycn_footer_logo', nextFooter);
-                }
-                if (nextTheme) {
-                  localStorage.setItem('bycn_theme', nextTheme);
-                }
+                localStorage.setItem('bycn_header_logo', unifiedHeader);
+                localStorage.setItem('bycn_footer_logo', unifiedFooter);
+                localStorage.setItem('bycn_favicon', unifiedFavicon);
+                localStorage.setItem('bycn_theme', nextTheme);
 
                 window.dispatchEvent(
                   new CustomEvent('bycn_theme_updated', {
                     detail: {
-                      headerLogo: nextHeader,
-                      footerLogo: nextFooter,
+                      headerLogo: unifiedHeader,
+                      footerLogo: unifiedFooter,
                       theme: nextTheme
                     }
                   })
@@ -1402,11 +1456,11 @@ export const CommunityDataProvider: React.FC<{ children: React.ReactNode }> = ({
           }
 
           setSyncStatus('synced');
+          setSyncError(null);
           setLastSyncedTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
         }
       } else if (!json.data && isAdminAuthenticated) {
-        // Server store was empty, prime it with local master state
-        pushToCloud();
+        await pushToCloud();
       }
     } catch (e) {
       console.warn('Real-time sync fetch error:', e);
@@ -1582,7 +1636,7 @@ export const CommunityDataProvider: React.FC<{ children: React.ReactNode }> = ({
     try {
       fetch('/api/trigger-global-sync', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAdminHeaders(),
         body: JSON.stringify({ scope, payload, timestamp })
       }).catch((err) => {
         console.warn('Server global trigger sync fallback:', err);
@@ -1590,12 +1644,21 @@ export const CommunityDataProvider: React.FC<{ children: React.ReactNode }> = ({
     } catch (err) {
       console.warn('Failed to call /api/trigger-global-sync:', err);
     }
-  }, []);
+  }, [getAdminHeaders]);
 
   // Real-time synchronization listeners across tabs, server SSE, and Firebase Firestore
   useEffect(() => {
-    // Helper to apply incoming scoped updates
-    const applyScopedUpdate = (scope: string, payload: any) => {
+    // Helper to apply incoming scoped updates with strict monotonic version protection
+    const applyScopedUpdate = (scope: string, payload: any, incomingTs?: number) => {
+      if (pendingSavesRef.current > 0 || Date.now() - lastMutationAtRef.current < 4000) {
+        return;
+      }
+      if (typeof incomingTs === 'number' && incomingTs > 0 && incomingTs <= localLastUpdatedRef.current) {
+        return;
+      }
+      if (typeof incomingTs === 'number' && incomingTs > localLastUpdatedRef.current) {
+        localLastUpdatedRef.current = incomingTs;
+      }
       setLastSyncedTime('Just now (Live)');
       setSyncStatus('synced');
 
@@ -1716,7 +1779,7 @@ export const CommunityDataProvider: React.FC<{ children: React.ReactNode }> = ({
     const handleBroadcast = (event: MessageEvent) => {
       const data = event.data;
       if (!data || data.type !== 'BYCN_GLOBAL_SYNC') return;
-      applyScopedUpdate(data.scope, data.payload);
+      applyScopedUpdate(data.scope, data.payload, data.timestamp);
     };
 
     if (globalSyncChannel) {
@@ -1727,7 +1790,7 @@ export const CommunityDataProvider: React.FC<{ children: React.ReactNode }> = ({
     const handleDomUpdate = (event: Event) => {
       const customEvent = event as CustomEvent;
       if (customEvent.detail) {
-        applyScopedUpdate(customEvent.detail.scope, customEvent.detail.payload);
+        applyScopedUpdate(customEvent.detail.scope, customEvent.detail.payload, customEvent.detail.timestamp);
       }
     };
     window.addEventListener('bycn_global_update', handleDomUpdate);
@@ -1745,7 +1808,7 @@ export const CommunityDataProvider: React.FC<{ children: React.ReactNode }> = ({
             const parsed = JSON.parse(event.data);
             if (!parsed) return;
             if (parsed.type === 'GLOBAL_UPDATE') {
-              applyScopedUpdate(parsed.scope, parsed.data);
+              applyScopedUpdate(parsed.scope, parsed.data, parsed.timestamp);
             } else if (parsed.type === 'NOTIFICATION') {
               handleIncomingNotification(parsed.data);
             } else if (parsed.type === 'NOTIFICATION_READ_ALL') {
@@ -1775,6 +1838,7 @@ export const CommunityDataProvider: React.FC<{ children: React.ReactNode }> = ({
 
     // 4. Real-time Firebase Firestore listener for Community Posts & Notices
     const unsubPosts = subscribeToPosts((fbPosts) => {
+      if (pendingSavesRef.current > 0 || Date.now() - lastMutationAtRef.current < 4000) return;
       if (Array.isArray(fbPosts) && fbPosts.length > 0) {
         setPosts(fbPosts);
         setLastSyncedTime('Just now (Live)');
@@ -1782,22 +1846,29 @@ export const CommunityDataProvider: React.FC<{ children: React.ReactNode }> = ({
       }
     });
 
-    // 5. Real-time Firebase Firestore listener for Master Data
+    // 5. Real-time Firebase Firestore listener for Master Data (version-locked)
     const unsubMaster = subscribeToMasterData((master) => {
       if (master) {
-        applyScopedUpdate('master_data', master);
+        const ts = typeof master.lastUpdated === 'number' ? master.lastUpdated : 0;
+        if (ts === 0 || ts > localLastUpdatedRef.current) {
+          applyScopedUpdate('master_data', master, ts || undefined);
+        }
       }
     });
 
-    // 6. Real-time Firebase Firestore listener for Site Settings
+    // 6. Real-time Firebase Firestore listener for Site Settings (version-locked)
     const unsubSiteSettings = subscribeToSiteSettings((settings) => {
       if (settings) {
-        applyScopedUpdate('site_identity', settings);
+        const ts = typeof settings.lastUpdated === 'number' ? settings.lastUpdated : 0;
+        if (ts === 0 || ts > localLastUpdatedRef.current) {
+          applyScopedUpdate('site_identity', settings, ts || undefined);
+        }
       }
     });
 
     // 7. Real-time Firebase Firestore listener for Central Office
     const unsubCentralOffice = subscribeToCentralOffice((office) => {
+      if (pendingSavesRef.current > 0 || Date.now() - lastMutationAtRef.current < 4000) return;
       if (office) {
         const full = sanitizeCentralOfficeDetails(office);
         setCentralOffice(full);
@@ -1812,8 +1883,14 @@ export const CommunityDataProvider: React.FC<{ children: React.ReactNode }> = ({
       if (Array.isArray(fbMembers) && fbMembers.length > 0) {
         setRegisteredMembers((prev) => {
           const map = new Map<string, RegisteredMember>();
-          prev.forEach((m) => map.set(m.id || m.membershipId, m));
-          fbMembers.forEach((m) => map.set(m.id || m.membershipId, m));
+          prev.forEach((m) => {
+            const key = m.id || m.membershipId;
+            if (key) map.set(key, m);
+          });
+          fbMembers.forEach((m) => {
+            const key = m.id || m.membershipId;
+            if (key) map.set(key, m);
+          });
           return Array.from(map.values()).sort((a, b) => {
             const tA = new Date(a.registeredAt || 0).getTime();
             const tB = new Date(b.registeredAt || 0).getTime();
@@ -1824,8 +1901,8 @@ export const CommunityDataProvider: React.FC<{ children: React.ReactNode }> = ({
     });
 
     // 9. Initial fetch of Central Office from express API
-    fetch('/api/central-office')
-      .then((r) => r.json())
+    fetch('/api/central-office', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
       .then((res) => {
         if (res?.success && res?.centralOffice) {
           const full = sanitizeCentralOfficeDetails(res.centralOffice);
@@ -1838,8 +1915,8 @@ export const CommunityDataProvider: React.FC<{ children: React.ReactNode }> = ({
       .catch(() => {});
 
     // 10. Initial fetch of Notifications from express API
-    fetch('/api/notifications')
-      .then((r) => r.json())
+    fetch('/api/notifications', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
       .then((res) => {
         if (res?.success && Array.isArray(res?.notifications) && res.notifications.length > 0) {
           setNotifications(res.notifications);
@@ -1861,8 +1938,8 @@ export const CommunityDataProvider: React.FC<{ children: React.ReactNode }> = ({
     });
 
     // 12. Initial fetch of Poll from express API
-    fetch('/api/poll')
-      .then((r) => r.json())
+    fetch('/api/poll', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
       .then((res) => {
         if (res?.success && res?.poll) {
           setCommunityPoll(res.poll);
@@ -1932,11 +2009,7 @@ export const CommunityDataProvider: React.FC<{ children: React.ReactNode }> = ({
     try {
       await fetch('/api/central-office', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-admin-passcode': adminPasscode || 'bote2026',
-          'x-admin-email': adminEmail || 'navarajbot@gmail.com'
-        },
+        headers: getAdminHeaders(),
         body: JSON.stringify(updated)
       });
     } catch (srvErr) {
@@ -1958,13 +2031,12 @@ export const CommunityDataProvider: React.FC<{ children: React.ReactNode }> = ({
       new Set([...defaultAdmins, ...(siteIdentity.authorizedEmails || []).map((e) => e.toLowerCase().trim())])
     );
 
-    // Check if passcode matches OR if entered an authorized admin email
+    // Check if passcode matches OR if entered an exact authorized admin email
     const isPasscode =
       input === 'BYCN BoteYouth@1 ' ||
-      clean === 'bycn boteyouth@1' ||
+      input.trim() === 'BYCN BoteYouth@1' ||
       input === adminPasscode ||
-      clean === adminPasscode.trim().toLowerCase() ||
-      clean === 'bote2026';
+      input.trim() === adminPasscode.trim();
     const isAuthEmail =
       authorizedEmails.includes(clean) ||
       clean === 'boteyouthcommunitynepal@gmail.com' ||
@@ -2058,9 +2130,25 @@ export const CommunityDataProvider: React.FC<{ children: React.ReactNode }> = ({
   // Manual trigger for cloud sync
   const manualCloudSync = async (): Promise<boolean> => {
     setSyncStatus('syncing');
-    await fetchFromCloud();
-    const result = await pushToCloud();
+    await fetchFromCloud(true);
+    const result = await pushToCloud(latestSnapshotRef.current || getSnapshot());
     return result;
+  };
+
+  // Helper to commit a section update cleanly without stale closures
+  const commitSection = (scope: string, key: string, value: any) => {
+    const snap = { ...(latestSnapshotRef.current || getSnapshot()), [key]: value };
+    latestSnapshotRef.current = snap;
+    try {
+      localStorage.setItem(DATA_STORAGE_KEY, JSON.stringify(snap));
+      if (key === 'leaders') {
+        localStorage.setItem('bycn_saved_leaders', JSON.stringify(value));
+      }
+    } catch {}
+    lastMutationAtRef.current = Date.now();
+    void pushToCloud(snap).then((ok) => {
+      if (ok) triggerGlobalUpdate(scope, value);
+    });
   };
 
   // Leaders CRUD (Syncs to server and Firestore in real-time)
@@ -2071,18 +2159,15 @@ export const CommunityDataProvider: React.FC<{ children: React.ReactNode }> = ({
       image: sanitizeLeaderImage(leader.image),
       id: newId
     };
-    const updated = [newLeader, ...leaders];
+    const base = (latestSnapshotRef.current?.leaders as LeaderProfile[]) || leaders;
+    const updated = [newLeader, ...base];
     setLeaders(updated);
-    try {
-      localStorage.setItem('bycn_saved_leaders', JSON.stringify(updated));
-      localStorage.setItem(DATA_STORAGE_KEY, JSON.stringify({ ...getSnapshot(), leaders: updated }));
-    } catch {}
-    triggerGlobalUpdate('leaders', updated);
-    pushToCloud({ ...getSnapshot(), leaders: updated });
+    commitSection('leaders', 'leaders', updated);
   };
 
   const updateLeader = (id: string, leader: Partial<LeaderProfile>) => {
-    const updated = leaders.map((l) =>
+    const base = (latestSnapshotRef.current?.leaders as LeaderProfile[]) || leaders;
+    const updated = base.map((l) =>
       l.id === id
         ? {
             ...l,
@@ -2092,36 +2177,28 @@ export const CommunityDataProvider: React.FC<{ children: React.ReactNode }> = ({
         : l
     );
     setLeaders(updated);
-    try {
-      localStorage.setItem('bycn_saved_leaders', JSON.stringify(updated));
-      localStorage.setItem(DATA_STORAGE_KEY, JSON.stringify({ ...getSnapshot(), leaders: updated }));
-    } catch {}
-    triggerGlobalUpdate('leaders', updated);
-    pushToCloud({ ...getSnapshot(), leaders: updated });
+    commitSection('leaders', 'leaders', updated);
   };
 
   const deleteLeader = (id: string) => {
-    const updated = leaders.filter((l) => l.id !== id);
+    const base = (latestSnapshotRef.current?.leaders as LeaderProfile[]) || leaders;
+    const updated = base.filter((l) => l.id !== id);
     setLeaders(updated);
-    try {
-      localStorage.setItem('bycn_saved_leaders', JSON.stringify(updated));
-      localStorage.setItem(DATA_STORAGE_KEY, JSON.stringify({ ...getSnapshot(), leaders: updated }));
-    } catch {}
-    triggerGlobalUpdate('leaders', updated);
-    pushToCloud({ ...getSnapshot(), leaders: updated });
+    commitSection('leaders', 'leaders', updated);
   };
 
   // Timeline / History CRUD
   const addTimelineEvent = (event: Omit<TimelineEvent, 'id'>) => {
     const newId = `era-${Date.now()}`;
-    const updated = [...timelineEvents, { ...event, image: sanitizeEventImage(event.image), id: newId }];
+    const base = (latestSnapshotRef.current?.timelineEvents as TimelineEvent[]) || timelineEvents;
+    const updated = [...base, { ...event, image: sanitizeEventImage(event.image), id: newId }];
     setTimelineEvents(updated);
-    triggerGlobalUpdate('timelineEvents', updated);
-    pushToCloud({ ...getSnapshot(), timelineEvents: updated });
+    commitSection('timelineEvents', 'timelineEvents', updated);
   };
 
   const updateTimelineEvent = (id: string, event: Partial<TimelineEvent>) => {
-    const updated = timelineEvents.map((e) =>
+    const base = (latestSnapshotRef.current?.timelineEvents as TimelineEvent[]) || timelineEvents;
+    const updated = base.map((e) =>
       e.id === id
         ? {
             ...e,
@@ -2131,28 +2208,28 @@ export const CommunityDataProvider: React.FC<{ children: React.ReactNode }> = ({
         : e
     );
     setTimelineEvents(updated);
-    triggerGlobalUpdate('timelineEvents', updated);
-    pushToCloud({ ...getSnapshot(), timelineEvents: updated });
+    commitSection('timelineEvents', 'timelineEvents', updated);
   };
 
   const deleteTimelineEvent = (id: string) => {
-    const updated = timelineEvents.filter((e) => e.id !== id);
+    const base = (latestSnapshotRef.current?.timelineEvents as TimelineEvent[]) || timelineEvents;
+    const updated = base.filter((e) => e.id !== id);
     setTimelineEvents(updated);
-    triggerGlobalUpdate('timelineEvents', updated);
-    pushToCloud({ ...getSnapshot(), timelineEvents: updated });
+    commitSection('timelineEvents', 'timelineEvents', updated);
   };
 
   // Culture & Rituals CRUD
   const addCulturalTradition = (trad: Omit<CultureTradition, 'id'>) => {
     const newId = `trad-${Date.now()}`;
-    const updated = [...culturalTraditions, { ...trad, image: sanitizeCultureImage(trad.image), id: newId }];
+    const base = (latestSnapshotRef.current?.culturalTraditions as CultureTradition[]) || culturalTraditions;
+    const updated = [...base, { ...trad, image: sanitizeCultureImage(trad.image), id: newId }];
     setCulturalTraditions(updated);
-    triggerGlobalUpdate('culturalTraditions', updated);
-    pushToCloud({ ...getSnapshot(), culturalTraditions: updated });
+    commitSection('culturalTraditions', 'culturalTraditions', updated);
   };
 
   const updateCulturalTradition = (id: string, trad: Partial<CultureTradition>) => {
-    const updated = culturalTraditions.map((t) =>
+    const base = (latestSnapshotRef.current?.culturalTraditions as CultureTradition[]) || culturalTraditions;
+    const updated = base.map((t) =>
       t.id === id
         ? {
             ...t,
@@ -2162,51 +2239,51 @@ export const CommunityDataProvider: React.FC<{ children: React.ReactNode }> = ({
         : t
     );
     setCulturalTraditions(updated);
-    triggerGlobalUpdate('culturalTraditions', updated);
-    pushToCloud({ ...getSnapshot(), culturalTraditions: updated });
+    commitSection('culturalTraditions', 'culturalTraditions', updated);
   };
 
   const deleteCulturalTradition = (id: string) => {
-    const updated = culturalTraditions.filter((t) => t.id !== id);
+    const base = (latestSnapshotRef.current?.culturalTraditions as CultureTradition[]) || culturalTraditions;
+    const updated = base.filter((t) => t.id !== id);
     setCulturalTraditions(updated);
-    triggerGlobalUpdate('culturalTraditions', updated);
-    pushToCloud({ ...getSnapshot(), culturalTraditions: updated });
+    commitSection('culturalTraditions', 'culturalTraditions', updated);
   };
 
   // Bote Language CRUD
   const addDictionaryWord = (word: Omit<DictionaryWord, 'id'>) => {
     const newId = `word-${Date.now()}`;
-    const updated = [{ ...word, id: newId }, ...dictionaryWords];
+    const base = (latestSnapshotRef.current?.dictionaryWords as DictionaryWord[]) || dictionaryWords;
+    const updated = [{ ...word, id: newId }, ...base];
     setDictionaryWords(updated);
-    triggerGlobalUpdate('dictionaryWords', updated);
-    pushToCloud({ ...getSnapshot(), dictionaryWords: updated });
+    commitSection('dictionaryWords', 'dictionaryWords', updated);
   };
 
   const updateDictionaryWord = (id: string, word: Partial<DictionaryWord>) => {
-    const updated = dictionaryWords.map((w) => (w.id === id ? { ...w, ...word } : w));
+    const base = (latestSnapshotRef.current?.dictionaryWords as DictionaryWord[]) || dictionaryWords;
+    const updated = base.map((w) => (w.id === id ? { ...w, ...word } : w));
     setDictionaryWords(updated);
-    triggerGlobalUpdate('dictionaryWords', updated);
-    pushToCloud({ ...getSnapshot(), dictionaryWords: updated });
+    commitSection('dictionaryWords', 'dictionaryWords', updated);
   };
 
   const deleteDictionaryWord = (id: string) => {
-    const updated = dictionaryWords.filter((w) => w.id !== id);
+    const base = (latestSnapshotRef.current?.dictionaryWords as DictionaryWord[]) || dictionaryWords;
+    const updated = base.filter((w) => w.id !== id);
     setDictionaryWords(updated);
-    triggerGlobalUpdate('dictionaryWords', updated);
-    pushToCloud({ ...getSnapshot(), dictionaryWords: updated });
+    commitSection('dictionaryWords', 'dictionaryWords', updated);
   };
 
   // Dress & Jewelry CRUD
   const addDressItem = (item: Omit<TraditionalDressItem, 'id'>) => {
     const newId = `dress-${Date.now()}`;
-    const updated = [...dressItems, { ...item, image: sanitizeCultureImage(item.image), id: newId }];
+    const base = (latestSnapshotRef.current?.dressItems as TraditionalDressItem[]) || dressItems;
+    const updated = [...base, { ...item, image: sanitizeCultureImage(item.image), id: newId }];
     setDressItems(updated);
-    triggerGlobalUpdate('dressItems', updated);
-    pushToCloud({ ...getSnapshot(), dressItems: updated });
+    commitSection('dressItems', 'dressItems', updated);
   };
 
   const updateDressItem = (id: string, item: Partial<TraditionalDressItem>) => {
-    const updated = dressItems.map((d) =>
+    const base = (latestSnapshotRef.current?.dressItems as TraditionalDressItem[]) || dressItems;
+    const updated = base.map((d) =>
       d.id === id
         ? {
             ...d,
@@ -2216,28 +2293,28 @@ export const CommunityDataProvider: React.FC<{ children: React.ReactNode }> = ({
         : d
     );
     setDressItems(updated);
-    triggerGlobalUpdate('dressItems', updated);
-    pushToCloud({ ...getSnapshot(), dressItems: updated });
+    commitSection('dressItems', 'dressItems', updated);
   };
 
   const deleteDressItem = (id: string) => {
-    const updated = dressItems.filter((d) => d.id !== id);
+    const base = (latestSnapshotRef.current?.dressItems as TraditionalDressItem[]) || dressItems;
+    const updated = base.filter((d) => d.id !== id);
     setDressItems(updated);
-    triggerGlobalUpdate('dressItems', updated);
-    pushToCloud({ ...getSnapshot(), dressItems: updated });
+    commitSection('dressItems', 'dressItems', updated);
   };
 
-  // Costumes CRUD (New!)
+  // Costumes CRUD
   const addCostume = (costume: Omit<CostumeItem, 'id'>) => {
     const newId = `costume-${Date.now()}`;
-    const updated = [{ ...costume, id: newId, image: sanitizeCultureImage(costume.image) }, ...costumes];
+    const base = (latestSnapshotRef.current?.costumes as CostumeItem[]) || costumes;
+    const updated = [{ ...costume, id: newId, image: sanitizeCultureImage(costume.image) }, ...base];
     setCostumes(updated);
-    triggerGlobalUpdate('costumes', updated);
-    pushToCloud({ ...getSnapshot(), costumes: updated });
+    commitSection('costumes', 'costumes', updated);
   };
 
   const updateCostume = (id: string, costume: Partial<CostumeItem>) => {
-    const updated = costumes.map((c) =>
+    const base = (latestSnapshotRef.current?.costumes as CostumeItem[]) || costumes;
+    const updated = base.map((c) =>
       c.id === id
         ? {
             ...c,
@@ -2247,15 +2324,14 @@ export const CommunityDataProvider: React.FC<{ children: React.ReactNode }> = ({
         : c
     );
     setCostumes(updated);
-    triggerGlobalUpdate('costumes', updated);
-    pushToCloud({ ...getSnapshot(), costumes: updated });
+    commitSection('costumes', 'costumes', updated);
   };
 
   const deleteCostume = (id: string) => {
-    const updated = costumes.filter((c) => c.id !== id);
+    const base = (latestSnapshotRef.current?.costumes as CostumeItem[]) || costumes;
+    const updated = base.filter((c) => c.id !== id);
     setCostumes(updated);
-    triggerGlobalUpdate('costumes', updated);
-    pushToCloud({ ...getSnapshot(), costumes: updated });
+    commitSection('costumes', 'costumes', updated);
   };
 
   // Posts & Notices CRUD
@@ -2265,16 +2341,19 @@ export const CommunityDataProvider: React.FC<{ children: React.ReactNode }> = ({
       id: `post-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
       createdAt: new Date().toISOString()
     };
-    const updated = [newPost, ...posts];
+    const base = (latestSnapshotRef.current?.posts as CommunityPost[]) || posts;
+    const updated = [newPost, ...base];
     setPosts(updated);
-    triggerGlobalUpdate('posts', updated);
-    savePostsToFirebase(updated).catch(() => {});
-    await pushToCloud({ ...getSnapshot(), posts: updated });
-    return true;
+    const snap = { ...(latestSnapshotRef.current || getSnapshot()), posts: updated };
+    latestSnapshotRef.current = snap;
+    const ok = await pushToCloud(snap);
+    if (ok) triggerGlobalUpdate('posts', updated);
+    return ok;
   };
 
   const updatePost = async (id: string, updates: Partial<CommunityPost>): Promise<boolean> => {
-    const updated = posts.map((p) =>
+    const base = (latestSnapshotRef.current?.posts as CommunityPost[]) || posts;
+    const updated = base.map((p) =>
       p.id === id
         ? {
             ...p,
@@ -2284,19 +2363,22 @@ export const CommunityDataProvider: React.FC<{ children: React.ReactNode }> = ({
         : p
     );
     setPosts(updated);
-    triggerGlobalUpdate('posts', updated);
-    savePostsToFirebase(updated).catch(() => {});
-    await pushToCloud({ ...getSnapshot(), posts: updated });
-    return true;
+    const snap = { ...(latestSnapshotRef.current || getSnapshot()), posts: updated };
+    latestSnapshotRef.current = snap;
+    const ok = await pushToCloud(snap);
+    if (ok) triggerGlobalUpdate('posts', updated);
+    return ok;
   };
 
   const deletePost = async (id: string): Promise<boolean> => {
-    const updated = posts.filter((p) => p.id !== id);
+    const base = (latestSnapshotRef.current?.posts as CommunityPost[]) || posts;
+    const updated = base.filter((p) => p.id !== id);
     setPosts(updated);
-    triggerGlobalUpdate('posts', updated);
-    savePostsToFirebase(updated).catch(() => {});
-    await pushToCloud({ ...getSnapshot(), posts: updated });
-    return true;
+    const snap = { ...(latestSnapshotRef.current || getSnapshot()), posts: updated };
+    latestSnapshotRef.current = snap;
+    const ok = await pushToCloud(snap);
+    if (ok) triggerGlobalUpdate('posts', updated);
+    return ok;
   };
 
   const togglePinPost = async (id: string): Promise<boolean> => {
@@ -2351,12 +2433,14 @@ export const CommunityDataProvider: React.FC<{ children: React.ReactNode }> = ({
     setSiteIdentity(updated);
   };
 
-  // Explicit Save Site Identity function that guarantees server persistence
+  // Explicit Save Site Identity function that persists first before broadcasting
   const saveSiteIdentity = async (identity: Partial<SiteIdentityConfig>): Promise<boolean> => {
     const updated = { ...siteIdentity, ...identity };
     setSiteIdentity(updated);
+    const snap = { ...(latestSnapshotRef.current || getSnapshot()), siteIdentity: updated };
+    latestSnapshotRef.current = snap;
     try {
-      localStorage.setItem(DATA_STORAGE_KEY, JSON.stringify({ ...getSnapshot(), siteIdentity: updated }));
+      localStorage.setItem(DATA_STORAGE_KEY, JSON.stringify(snap));
       if (updated.headerLogo) localStorage.setItem('bycn_header_logo', updated.headerLogo);
       if (updated.footerLogo) localStorage.setItem('bycn_footer_logo', updated.footerLogo);
       if (updated.theme) localStorage.setItem('bycn_theme', updated.theme);
@@ -2367,32 +2451,36 @@ export const CommunityDataProvider: React.FC<{ children: React.ReactNode }> = ({
     }
 
     // Direct logo, favicon and analytics endpoint sync to persist to disk immediately
-    if (identity.headerLogo || identity.footerLogo || identity.favicon || identity.googleAnalyticsId) {
-      fetch('/api/site-logo', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          headerLogo: identity.headerLogo,
-          footerLogo: identity.footerLogo,
-          favicon: identity.favicon,
-          googleAnalyticsId: identity.googleAnalyticsId,
-          googleAnalyticsEnabled: identity.googleAnalyticsEnabled
-        })
-      }).catch((err) => console.warn('Direct site-logo endpoint error:', err));
+    if (identity.headerLogo || identity.footerLogo || identity.favicon || identity.googleAnalyticsId !== undefined) {
+      try {
+        await fetch('/api/site-logo', {
+          method: 'POST',
+          headers: getAdminHeaders(),
+          body: JSON.stringify({
+            headerLogo: identity.headerLogo,
+            footerLogo: identity.footerLogo,
+            favicon: identity.favicon,
+            googleAnalyticsId: identity.googleAnalyticsId,
+            googleAnalyticsEnabled: identity.googleAnalyticsEnabled
+          })
+        });
+      } catch (err) {
+        console.warn('Direct site-logo endpoint error:', err);
+      }
 
       window.dispatchEvent(
         new CustomEvent('bycn_theme_updated', {
           detail: {
-            headerLogo: identity.headerLogo,
-            footerLogo: identity.footerLogo,
-            theme: identity.theme
+            headerLogo: updated.headerLogo,
+            footerLogo: updated.footerLogo,
+            theme: updated.theme
           }
         })
       );
     }
 
-    triggerGlobalUpdate('site_identity', updated);
-    const success = await pushToCloud({ ...getSnapshot(), siteIdentity: updated });
+    const success = await pushToCloud(snap);
+    if (success) triggerGlobalUpdate('site_identity', updated);
     return success;
   };
 
@@ -2419,141 +2507,180 @@ export const CommunityDataProvider: React.FC<{ children: React.ReactNode }> = ({
     return success;
   };
 
+  // Unified Official Logo Save (Single source of truth for header, footer, ID cards & favicon)
+  const saveUnifiedLogo = async (logoUrl: string): Promise<boolean> => {
+    const safe = logoUrl && logoUrl.trim() ? logoUrl.trim() : DEFAULT_LOGO_URL;
+    const updated = {
+      ...siteIdentity,
+      headerLogo: safe,
+      footerLogo: safe,
+      favicon: safe
+    };
+    setSiteIdentity(updated);
+    const snap = { ...(latestSnapshotRef.current || getSnapshot()), siteIdentity: updated };
+    latestSnapshotRef.current = snap;
+
+    applyFaviconToDocument(safe);
+
+    try {
+      localStorage.setItem('bycn_header_logo', safe);
+      localStorage.setItem('bycn_footer_logo', safe);
+      localStorage.setItem('bycn_favicon', safe);
+      localStorage.setItem(DATA_STORAGE_KEY, JSON.stringify(snap));
+    } catch (e) {
+      console.warn(e);
+    }
+
+    window.dispatchEvent(
+      new CustomEvent('bycn_theme_updated', {
+        detail: { headerLogo: safe, footerLogo: safe, theme: updated.theme }
+      })
+    );
+    window.dispatchEvent(new CustomEvent('bycn_favicon_updated', { detail: { favicon: safe } }));
+
+    try {
+      await fetch('/api/site-logo', {
+        method: 'POST',
+        headers: getAdminHeaders(),
+        body: JSON.stringify({ headerLogo: safe, footerLogo: safe, favicon: safe })
+      });
+    } catch (err) {
+      console.warn('API site-logo unified save error:', err);
+    }
+
+    const ok = await pushToCloud(snap);
+    if (ok) triggerGlobalUpdate('site_identity', updated);
+    return ok;
+  };
+
   // Dedicated Official Logo Save Options (Header & Footer)
   const saveHeaderLogo = async (logoUrl: string): Promise<boolean> => {
     const safe = logoUrl && logoUrl.trim() ? logoUrl.trim() : DEFAULT_LOGO_URL;
     const updated = { ...siteIdentity, headerLogo: safe };
     setSiteIdentity(updated);
+    const snap = { ...(latestSnapshotRef.current || getSnapshot()), siteIdentity: updated };
+    latestSnapshotRef.current = snap;
 
     try {
       localStorage.setItem('bycn_header_logo', safe);
-      localStorage.setItem(DATA_STORAGE_KEY, JSON.stringify({ ...getSnapshot(), siteIdentity: updated }));
+      localStorage.setItem(DATA_STORAGE_KEY, JSON.stringify(snap));
     } catch (e) {
       console.warn(e);
     }
 
-    triggerGlobalUpdate('site_identity', updated);
-
     window.dispatchEvent(
       new CustomEvent('bycn_theme_updated', {
-        detail: {
-          headerLogo: safe,
-          footerLogo: updated.footerLogo,
-          theme: updated.theme
-        }
+        detail: { headerLogo: safe, footerLogo: updated.footerLogo, theme: updated.theme }
       })
     );
 
-    saveSiteSettingsToFirebase({ headerLogo: safe }).catch((err) =>
-      console.warn('Firestore header logo save error:', err)
-    );
+    try {
+      await fetch('/api/site-logo', {
+        method: 'POST',
+        headers: getAdminHeaders(),
+        body: JSON.stringify({ headerLogo: safe })
+      });
+    } catch (err) {
+      console.warn('API site-logo header save error:', err);
+    }
 
-    fetch('/api/site-logo', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ headerLogo: safe })
-    }).catch((err) => console.warn('API site-logo header save error:', err));
-
-    return await pushToCloud({ ...getSnapshot(), siteIdentity: updated });
+    const ok = await pushToCloud(snap);
+    if (ok) triggerGlobalUpdate('site_identity', updated);
+    return ok;
   };
 
   const saveFooterLogo = async (logoUrl: string): Promise<boolean> => {
     const safe = logoUrl && logoUrl.trim() ? logoUrl.trim() : DEFAULT_LOGO_URL;
     const updated = { ...siteIdentity, footerLogo: safe };
     setSiteIdentity(updated);
+    const snap = { ...(latestSnapshotRef.current || getSnapshot()), siteIdentity: updated };
+    latestSnapshotRef.current = snap;
 
     try {
       localStorage.setItem('bycn_footer_logo', safe);
-      localStorage.setItem(DATA_STORAGE_KEY, JSON.stringify({ ...getSnapshot(), siteIdentity: updated }));
+      localStorage.setItem(DATA_STORAGE_KEY, JSON.stringify(snap));
     } catch (e) {
       console.warn(e);
     }
 
-    triggerGlobalUpdate('site_identity', updated);
-
     window.dispatchEvent(
       new CustomEvent('bycn_theme_updated', {
-        detail: {
-          headerLogo: updated.headerLogo,
-          footerLogo: safe,
-          theme: updated.theme
-        }
+        detail: { headerLogo: updated.headerLogo, footerLogo: safe, theme: updated.theme }
       })
     );
 
-    saveSiteSettingsToFirebase({ footerLogo: safe }).catch((err) =>
-      console.warn('Firestore footer logo save error:', err)
-    );
+    try {
+      await fetch('/api/site-logo', {
+        method: 'POST',
+        headers: getAdminHeaders(),
+        body: JSON.stringify({ footerLogo: safe })
+      });
+    } catch (err) {
+      console.warn('API site-logo footer save error:', err);
+    }
 
-    fetch('/api/site-logo', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ footerLogo: safe })
-    }).catch((err) => console.warn('API site-logo footer save error:', err));
-
-    return await pushToCloud({ ...getSnapshot(), siteIdentity: updated });
+    const ok = await pushToCloud(snap);
+    if (ok) triggerGlobalUpdate('site_identity', updated);
+    return ok;
   };
 
   const saveBothLogos = async (headerUrl: string, footerUrl: string): Promise<boolean> => {
     const safeHeader = headerUrl && headerUrl.trim() ? headerUrl.trim() : DEFAULT_LOGO_URL;
-    const safeFooter = footerUrl && footerUrl.trim() ? footerUrl.trim() : DEFAULT_LOGO_URL;
-    const updated = { ...siteIdentity, headerLogo: safeHeader, footerLogo: safeFooter };
+    const safeFooter = footerUrl && footerUrl.trim() ? footerUrl.trim() : safeHeader;
+    const updated = { ...siteIdentity, headerLogo: safeHeader, footerLogo: safeFooter, favicon: safeHeader };
     setSiteIdentity(updated);
+    const snap = { ...(latestSnapshotRef.current || getSnapshot()), siteIdentity: updated };
+    latestSnapshotRef.current = snap;
+
+    applyFaviconToDocument(safeHeader);
 
     try {
       localStorage.setItem('bycn_header_logo', safeHeader);
       localStorage.setItem('bycn_footer_logo', safeFooter);
-      localStorage.setItem(DATA_STORAGE_KEY, JSON.stringify({ ...getSnapshot(), siteIdentity: updated }));
+      localStorage.setItem('bycn_favicon', safeHeader);
+      localStorage.setItem(DATA_STORAGE_KEY, JSON.stringify(snap));
     } catch (e) {
       console.warn(e);
     }
 
-    triggerGlobalUpdate('site_identity', updated);
-
     window.dispatchEvent(
       new CustomEvent('bycn_theme_updated', {
-        detail: {
-          headerLogo: safeHeader,
-          footerLogo: safeFooter,
-          theme: updated.theme
-        }
+        detail: { headerLogo: safeHeader, footerLogo: safeFooter, theme: updated.theme }
       })
     );
 
-    saveSiteSettingsToFirebase({ headerLogo: safeHeader, footerLogo: safeFooter }).catch((err) =>
-      console.warn('Firestore dual logos save error:', err)
-    );
+    try {
+      await fetch('/api/site-logo', {
+        method: 'POST',
+        headers: getAdminHeaders(),
+        body: JSON.stringify({ headerLogo: safeHeader, footerLogo: safeFooter, favicon: safeHeader })
+      });
+    } catch (err) {
+      console.warn('API site-logo dual save error:', err);
+    }
 
-    fetch('/api/site-logo', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ headerLogo: safeHeader, footerLogo: safeFooter })
-    }).catch((err) => console.warn('API site-logo dual save error:', err));
-
-    return await pushToCloud({ ...getSnapshot(), siteIdentity: updated });
+    const ok = await pushToCloud(snap);
+    if (ok) triggerGlobalUpdate('site_identity', updated);
+    return ok;
   };
 
   // Dedicated Official Favicon Save Option
   const saveFavicon = async (faviconUrl: string): Promise<boolean> => {
-    const safe = faviconUrl && faviconUrl.trim() ? faviconUrl.trim() : '/favicon.svg';
+    const safe = faviconUrl && faviconUrl.trim() ? faviconUrl.trim() : (siteIdentity.headerLogo || DEFAULT_LOGO_URL);
     const updated = { ...siteIdentity, favicon: safe };
     setSiteIdentity(updated);
+    const snap = { ...(latestSnapshotRef.current || getSnapshot()), siteIdentity: updated };
+    latestSnapshotRef.current = snap;
 
     // Apply directly to head links to update Chrome tab immediately
     applyFaviconToDocument(safe);
 
     try {
-      if (safe && safe !== '/favicon.svg') {
-        localStorage.setItem('bycn_favicon', safe);
-      } else {
-        localStorage.removeItem('bycn_favicon');
-      }
-      localStorage.setItem(DATA_STORAGE_KEY, JSON.stringify({ ...getSnapshot(), siteIdentity: updated }));
+      localStorage.setItem('bycn_favicon', safe);
+      localStorage.setItem(DATA_STORAGE_KEY, JSON.stringify(snap));
     } catch (e) {
       console.warn(e);
     }
-
-    triggerGlobalUpdate('site_identity', updated);
 
     window.dispatchEvent(
       new CustomEvent('bycn_favicon_updated', {
@@ -2561,17 +2688,19 @@ export const CommunityDataProvider: React.FC<{ children: React.ReactNode }> = ({
       })
     );
 
-    saveSiteSettingsToFirebase({ favicon: safe }).catch((err) =>
-      console.warn('Firestore favicon save error:', err)
-    );
+    try {
+      await fetch('/api/site-logo', {
+        method: 'POST',
+        headers: getAdminHeaders(),
+        body: JSON.stringify({ favicon: safe })
+      });
+    } catch (err) {
+      console.warn('API favicon save error:', err);
+    }
 
-    fetch('/api/site-logo', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ favicon: safe === '/favicon.svg' ? '' : safe })
-    }).catch((err) => console.warn('API favicon save error:', err));
-
-    return await pushToCloud({ ...getSnapshot(), siteIdentity: updated });
+    const ok = await pushToCloud(snap);
+    if (ok) triggerGlobalUpdate('site_identity', updated);
+    return ok;
   };
 
   // Dedicated Google Analytics Measurement ID Save Option
@@ -2600,11 +2729,11 @@ export const CommunityDataProvider: React.FC<{ children: React.ReactNode }> = ({
 
     fetch('/api/site-logo', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAdminHeaders(),
       body: JSON.stringify({ googleAnalyticsId: safeGaId, googleAnalyticsEnabled: isEnabled })
     }).catch((err) => console.warn('API google analytics save error:', err));
 
-    return await pushToCloud({ ...getSnapshot(), siteIdentity: updated });
+    return await pushToCloud({ ...(latestSnapshotRef.current || getSnapshot()), siteIdentity: updated });
   };
 
   // Dedicated Google Search Console Site Verification Save Option
@@ -2624,7 +2753,7 @@ export const CommunityDataProvider: React.FC<{ children: React.ReactNode }> = ({
       } else {
         localStorage.removeItem('bycn_google_site_verification');
       }
-      localStorage.setItem(DATA_STORAGE_KEY, JSON.stringify({ ...getSnapshot(), siteIdentity: updated }));
+      localStorage.setItem(DATA_STORAGE_KEY, JSON.stringify({ ...(latestSnapshotRef.current || getSnapshot()), siteIdentity: updated }));
     } catch (e) {
       console.warn(e);
     }
@@ -2638,11 +2767,11 @@ export const CommunityDataProvider: React.FC<{ children: React.ReactNode }> = ({
 
     fetch('/api/site-logo', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAdminHeaders(),
       body: JSON.stringify({ googleSiteVerificationCode: cleanCode })
     }).catch((err) => console.warn('API google verification code save error:', err));
 
-    return await pushToCloud({ ...getSnapshot(), siteIdentity: updated });
+    return await pushToCloud({ ...(latestSnapshotRef.current || getSnapshot()), siteIdentity: updated });
   };
 
   // Master One-Time Save & Real-Time Broadcast
@@ -2707,10 +2836,11 @@ export const CommunityDataProvider: React.FC<{ children: React.ReactNode }> = ({
     if (finalPayload.siteIdentity?.headerLogo || finalPayload.siteIdentity?.footerLogo) {
       fetch('/api/site-logo', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAdminHeaders(),
         body: JSON.stringify({
           headerLogo: finalPayload.siteIdentity.headerLogo,
-          footerLogo: finalPayload.siteIdentity.footerLogo
+          footerLogo: finalPayload.siteIdentity.footerLogo,
+          favicon: finalPayload.siteIdentity.favicon
         })
       }).catch(() => {});
     }
@@ -2906,15 +3036,6 @@ export const CommunityDataProvider: React.FC<{ children: React.ReactNode }> = ({
   // ==============================================================
   // COMMUNITY MEMBERS MANAGEMENT (Real-Time on Internet)
   // ==============================================================
-
-  const getAdminHeaders = (): Record<string, string> => {
-    const email = adminEmail || localStorage.getItem('bycn_admin_email') || 'navarajbot@gmail.com';
-    const passcode = adminPasscode || localStorage.getItem('bycn_admin_passcode') || 'bote2026';
-    return {
-      'x-admin-passcode': passcode,
-      'x-admin-email': email
-    };
-  };
 
   // Public Member Registration (Works on both Express server and static GitHub Pages via Firebase)
   const submitMemberRegistration = async (memberData: any): Promise<{ success: boolean; message: string; member?: RegisteredMember; memberId?: string; membershipId?: string }> => {
@@ -3417,6 +3538,7 @@ export const CommunityDataProvider: React.FC<{ children: React.ReactNode }> = ({
         updateAutoReloadConfig,
         triggerManualReload,
         syncStatus,
+        syncError,
         lastSyncedTime,
         isInternetConnected,
         manualCloudSync,
@@ -3451,6 +3573,7 @@ export const CommunityDataProvider: React.FC<{ children: React.ReactNode }> = ({
         updateSiteIdentity,
         saveSiteIdentity,
         saveCustomDomains,
+        saveUnifiedLogo,
         saveHeaderLogo,
         saveFooterLogo,
         saveBothLogos,

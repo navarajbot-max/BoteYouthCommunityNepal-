@@ -58,7 +58,7 @@ export function sanitizeCentralOfficeDetails(
     panNumber: clean(office.panNumber, def.panNumber),
     landmark: clean(office.landmark, def.landmark),
     gpsCoordinates: clean(office.gpsCoordinates, def.gpsCoordinates),
-    googleMapsEmbedUrl: clean(office.googleMapsEmbedUrl, def.googleMapsEmbedUrl),
+    googleMapsEmbedUrl: clean(office.googleMapsEmbedUrl, def.googleMapsEmbedUrl || ''),
     emergencyRiverHelpline: clean(office.emergencyRiverHelpline, def.emergencyRiverHelpline || '+977-9806389212'),
     keyServices: Array.isArray(office.keyServices) && office.keyServices.length > 0
       ? office.keyServices

@@ -16,14 +16,14 @@ interface DirectImageUploaderProps {
   aspectRatio?: 'square' | 'video' | 'portrait' | 'banner';
   hint?: string;
   className?: string;
+  maxDimension?: number;
 }
 
 /**
- * Optimizes and converts any uploaded image file to a base64 Data URL.
- * Automatically downscales oversized photos to prevent localStorage quota exhaustion
- * while retaining high visual fidelity.
+ * Optimizes and converts uploaded image files to compressed WebP Data URLs (with fallback).
+ * Automatically downscales oversized images to improve loading speed and avoid storage limits.
  */
-function processImageFile(file: File): Promise<string> {
+function processImageFile(file: File, maxDimension = 1200): Promise<string> {
   return new Promise((resolve, reject) => {
     // Keep SVGs untouched to preserve vector quality
     if (file.type === 'image/svg+xml') {
@@ -38,24 +38,22 @@ function processImageFile(file: File): Promise<string> {
     reader.onload = (event) => {
       const img = new Image();
       img.onload = () => {
-        const maxWidth = 1200;
-        const maxHeight = 1200;
         let { width, height } = img;
 
-        // If file is already compact, preserve raw data
-        if (width <= maxWidth && height <= maxHeight && file.size < 250 * 1024) {
+        // Preserve already compact files only when below size limit and dimension cap
+        if (width <= maxDimension && height <= maxDimension && file.size < 120 * 1024 && file.type === 'image/webp') {
           resolve(event.target?.result as string);
           return;
         }
 
         // Scale down proportionally
-        if (width > maxWidth || height > maxHeight) {
+        if (width > maxDimension || height > maxDimension) {
           if (width > height) {
-            height = Math.round((height * maxWidth) / width);
-            width = maxWidth;
+            height = Math.round((height * maxDimension) / width);
+            width = maxDimension;
           } else {
-            width = Math.round((width * maxHeight) / height);
-            height = maxHeight;
+            width = Math.round((width * maxDimension) / height);
+            height = maxDimension;
           }
         }
 
@@ -69,10 +67,14 @@ function processImageFile(file: File): Promise<string> {
         }
 
         ctx.drawImage(img, 0, 0, width, height);
-        // For transparent PNGs keep PNG, otherwise use JPEG for efficient compression
-        const outputFormat = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
-        const compressedDataUrl = canvas.toDataURL(outputFormat, 0.85);
-        resolve(compressedDataUrl);
+        // Prefer WebP (supports alpha and gives ~30-45% smaller payloads); fall back to PNG/JPEG
+        const webpDataUrl = canvas.toDataURL('image/webp', 0.82);
+        if (webpDataUrl.startsWith('data:image/webp')) {
+          resolve(webpDataUrl);
+          return;
+        }
+        const fallbackFormat = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+        resolve(canvas.toDataURL(fallbackFormat, 0.82));
       };
       img.onerror = () => resolve(event.target?.result as string);
       img.src = event.target?.result as string;
@@ -82,14 +84,29 @@ function processImageFile(file: File): Promise<string> {
   });
 }
 
+function getUploadAdminHeaders(): Record<string, string> {
+  try {
+    const passcode = localStorage.getItem('byc_admin_master_passcode_v3') || '';
+    const email = localStorage.getItem('bycn_admin_email') || '';
+    return {
+      'Content-Type': 'application/json',
+      ...(passcode ? { 'x-admin-passcode': passcode } : {}),
+      ...(email ? { 'x-admin-email': email } : {})
+    };
+  } catch {
+    return { 'Content-Type': 'application/json' };
+  }
+}
+
 export default function DirectImageUploader({
   id = 'direct-image-uploader',
   label,
   value,
   onChange,
   aspectRatio = 'video',
-  hint = 'Supports JPG, PNG, WEBP, or SVG. Click or drag & drop to upload.',
-  className = ''
+  hint = 'Supports JPG, PNG, WEBP, or SVG. Automatically compressed to WebP.',
+  className = '',
+  maxDimension = 1200
 }: DirectImageUploaderProps) {
   const [isDragOver, setIsDragOver] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -104,8 +121,8 @@ export default function DirectImageUploader({
     setErrorMessage(null);
     setIsProcessing(true);
     try {
-      const dataUrl = await processImageFile(file);
-      
+      const dataUrl = await processImageFile(file, maxDimension);
+
       // 1. Instantly cache in memory and storage persistence vault
       const assetKey = `${label || 'image'}_${Date.now()}`;
       cacheAssetSynchronously(assetKey, dataUrl);
@@ -113,20 +130,21 @@ export default function DirectImageUploader({
         console.warn('Storage persistence background sync:', err)
       );
 
-      // 2. Upload to server's disk storage and manifest
+      // 2. Upload to server's disk storage and manifest with admin headers
       let serverUrl: string | null = null;
       try {
         const uploadRes = await fetch('/api/upload-image', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: getUploadAdminHeaders(),
           body: JSON.stringify({ image: dataUrl, category: label || 'image' })
         });
         if (uploadRes.ok) {
           const uploadJson = await uploadRes.json();
           if (uploadJson.success && uploadJson.url) {
-            serverUrl = uploadJson.url;
-            cacheAssetSynchronously(serverUrl, dataUrl);
-            persistAsset(serverUrl, dataUrl, { label, filename: file.name }).catch((e) => console.warn(e));
+            const uploadedUrl: string = String(uploadJson.url);
+            serverUrl = uploadedUrl;
+            cacheAssetSynchronously(uploadedUrl, dataUrl);
+            persistAsset(uploadedUrl, dataUrl, { label, filename: file.name }).catch((e) => console.warn(e));
           }
         }
       } catch (uploadErr) {

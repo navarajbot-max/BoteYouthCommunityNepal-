@@ -97,22 +97,23 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   // Cross-tab and real-time synchronization
   useEffect(() => {
     // Initial fetch from master server to guarantee cross-device sync
-    fetch('/api/community-data')
+    fetch('/api/community-data', { cache: 'no-store', headers: { 'Cache-Control': 'no-cache' } })
       .then((res) => (res.ok ? res.json() : null))
       .then((json) => {
         if (json?.data?.siteIdentity) {
           const { headerLogo: hl, footerLogo: fl, theme: th } = json.data.siteIdentity;
-          if (hl && hl.trim()) {
-            setHeaderLogoState(hl.trim());
-            localStorage.setItem('bycn_header_logo', hl.trim());
-          }
-          if (fl && fl.trim()) {
-            setFooterLogoState(fl.trim());
-            localStorage.setItem('bycn_footer_logo', fl.trim());
-          }
+          const unified = (hl && hl.trim()) || (fl && fl.trim()) || DEFAULT_LOGO_URL;
+          setHeaderLogoState(unified);
+          setFooterLogoState(unified);
+          try {
+            localStorage.setItem('bycn_header_logo', unified);
+            localStorage.setItem('bycn_footer_logo', unified);
+          } catch {}
           if (th && th.trim()) {
             setThemeState(th as ThemeType);
-            localStorage.setItem('bycn_theme', th);
+            try {
+              localStorage.setItem('bycn_theme', th);
+            } catch {}
           }
         }
       })
@@ -165,27 +166,49 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
+  const getAdminHeaders = (): Record<string, string> => {
+    try {
+      const passcode = localStorage.getItem('byc_admin_master_passcode_v3') || '';
+      const email = localStorage.getItem('bycn_admin_email') || '';
+      return {
+        'Content-Type': 'application/json',
+        ...(passcode ? { 'x-admin-passcode': passcode } : {}),
+        ...(email ? { 'x-admin-email': email } : {})
+      };
+    } catch {
+      return { 'Content-Type': 'application/json' };
+    }
+  };
+
   const setTheme = (newTheme: ThemeType) => {
     setThemeState(newTheme);
-    localStorage.setItem('bycn_theme', newTheme);
+    try {
+      localStorage.setItem('bycn_theme', newTheme);
+    } catch {}
+    window.dispatchEvent(new CustomEvent('bycn_theme_updated', { detail: { theme: newTheme } }));
   };
 
   const setHeaderLogo = (logo: string) => {
     const safe = logo && logo.trim() ? logo.trim() : DEFAULT_LOGO_URL;
     setHeaderLogoState(safe);
-    localStorage.setItem('bycn_header_logo', safe);
+    try {
+      localStorage.setItem('bycn_header_logo', safe);
+    } catch {}
 
-    // Broadcast update to server immediately
+    window.dispatchEvent(new CustomEvent('bycn_theme_updated', { detail: { headerLogo: safe } }));
+
     fetch('/api/site-logo', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAdminHeaders(),
       body: JSON.stringify({ headerLogo: safe })
     })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data?.siteIdentity?.headerLogo) {
           setHeaderLogoState(data.siteIdentity.headerLogo);
-          localStorage.setItem('bycn_header_logo', data.siteIdentity.headerLogo);
+          try {
+            localStorage.setItem('bycn_header_logo', data.siteIdentity.headerLogo);
+          } catch {}
         }
       })
       .catch((err) => console.warn('Could not sync header logo to server:', err));
@@ -194,19 +217,24 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const setFooterLogo = (logo: string) => {
     const safe = logo && logo.trim() ? logo.trim() : DEFAULT_LOGO_URL;
     setFooterLogoState(safe);
-    localStorage.setItem('bycn_footer_logo', safe);
+    try {
+      localStorage.setItem('bycn_footer_logo', safe);
+    } catch {}
 
-    // Broadcast update to server immediately
+    window.dispatchEvent(new CustomEvent('bycn_theme_updated', { detail: { footerLogo: safe } }));
+
     fetch('/api/site-logo', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAdminHeaders(),
       body: JSON.stringify({ footerLogo: safe })
     })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data?.siteIdentity?.footerLogo) {
           setFooterLogoState(data.siteIdentity.footerLogo);
-          localStorage.setItem('bycn_footer_logo', data.siteIdentity.footerLogo);
+          try {
+            localStorage.setItem('bycn_footer_logo', data.siteIdentity.footerLogo);
+          } catch {}
         }
       })
       .catch((err) => console.warn('Could not sync footer logo to server:', err));
@@ -215,12 +243,24 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const resetLogos = () => {
     setHeaderLogoState(DEFAULT_LOGO_URL);
     setFooterLogoState(DEFAULT_LOGO_URL);
-    localStorage.removeItem('bycn_header_logo');
-    localStorage.removeItem('bycn_footer_logo');
+    try {
+      localStorage.setItem('bycn_header_logo', DEFAULT_LOGO_URL);
+      localStorage.setItem('bycn_footer_logo', DEFAULT_LOGO_URL);
+      localStorage.setItem('bycn_favicon', DEFAULT_LOGO_URL);
+    } catch {}
+    window.dispatchEvent(
+      new CustomEvent('bycn_theme_updated', {
+        detail: { headerLogo: DEFAULT_LOGO_URL, footerLogo: DEFAULT_LOGO_URL }
+      })
+    );
     fetch('/api/site-logo', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ headerLogo: DEFAULT_LOGO_URL, footerLogo: DEFAULT_LOGO_URL })
+      headers: getAdminHeaders(),
+      body: JSON.stringify({
+        headerLogo: DEFAULT_LOGO_URL,
+        footerLogo: DEFAULT_LOGO_URL,
+        favicon: DEFAULT_LOGO_URL
+      })
     }).catch((e) => console.warn('Reset logo sync failed:', e));
   };
 

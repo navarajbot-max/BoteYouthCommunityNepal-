@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-export const DEFAULT_CULTURE_PLACEHOLDER = '/favicon.svg';
+export const DEFAULT_CULTURE_PLACEHOLDER = '/uploads/header_logo_1789693984575_mmutt.png';
 export const DEFAULT_AVATAR_PLACEHOLDER = '/assets/leader_avatar_placeholder.svg';
 
 /**

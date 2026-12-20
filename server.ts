@@ -11,6 +11,16 @@ const PORT = 3000;
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
+// Prevent stale browser/proxy caching on dynamic JSON API responses
+app.use('/api', (req, res, next) => {
+  if (!req.path.startsWith('/uploads/')) {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
+  }
+  next();
+});
+
 // Ensure data and uploads directory exists
 const DATA_DIR = path.join(process.cwd(), 'data');
 const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
@@ -88,28 +98,45 @@ function saveUploadsManifest() {
 
 loadUploadsManifest();
 
-// Live Favicon route for Google Search crawlers, Googlebot, and web browsers
+// Live Favicon route for Google Search crawlers, Googlebot, and web browsers (uses unified official logo)
 app.get(['/favicon.ico', '/favicon.png', '/favicon.svg'], (req, res) => {
   if (!communityStore) {
     loadCommunityStore();
   }
-  const favicon = communityStore?.siteIdentity?.favicon;
-  if (favicon && typeof favicon === 'string') {
-    if (favicon.startsWith('data:')) {
-      const match = favicon.match(/^data:([^;]+);base64,(.+)$/);
+  const candidate = communityStore?.siteIdentity?.favicon || communityStore?.siteIdentity?.headerLogo;
+  if (candidate && typeof candidate === 'string') {
+    if (candidate.startsWith('data:')) {
+      const match = candidate.match(/^data:([^;]+);base64,(.+)$/);
       if (match) {
         res.setHeader('Content-Type', match[1]);
-        res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-        res.setHeader('Pragma', 'no-cache');
-        res.setHeader('Expires', '0');
+        res.setHeader('Cache-Control', 'public, max-age=3600');
         return res.send(Buffer.from(match[2], 'base64'));
       }
-    } else if (favicon.startsWith('http://') || favicon.startsWith('https://')) {
-      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-      return res.redirect(302, favicon);
+    } else if (candidate.startsWith('http://') || candidate.startsWith('https://')) {
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+      return res.redirect(302, candidate);
+    } else if (candidate.includes('/uploads/')) {
+      const filename = path.basename(candidate.split('?')[0]);
+      if (/^[A-Za-z0-9._-]+$/.test(filename)) {
+        const pubFile = path.resolve(PUBLIC_UPLOADS_DIR, filename);
+        const dataFile = path.resolve(UPLOADS_DIR, filename);
+        if (pubFile.startsWith(path.resolve(PUBLIC_UPLOADS_DIR) + path.sep) && fs.existsSync(pubFile)) {
+          res.setHeader('Cache-Control', 'public, max-age=86400');
+          return res.sendFile(pubFile);
+        }
+        if (dataFile.startsWith(path.resolve(UPLOADS_DIR) + path.sep) && fs.existsSync(dataFile)) {
+          res.setHeader('Cache-Control', 'public, max-age=86400');
+          return res.sendFile(dataFile);
+        }
+      }
     }
   }
-  // Serve crisp local vector emblem with 200 OK
+  const officialFallback = path.join(PUBLIC_UPLOADS_DIR, 'header_logo_1789693984575_mmutt.png');
+  if (fs.existsSync(officialFallback)) {
+    res.setHeader('Content-Type', 'image/png');
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    return res.sendFile(officialFallback);
+  }
   const localFavicon = path.join(process.cwd(), 'public', 'favicon.svg');
   if (fs.existsSync(localFavicon)) {
     res.setHeader('Content-Type', 'image/svg+xml');
@@ -230,6 +257,30 @@ app.get('/sitemap.xml', (req, res) => {
     <priority>0.9</priority>
   </url>
   <url>
+    <loc>https://boteyouthcommunity.org.np/#timeline</loc>
+    <lastmod>${now}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://boteyouthcommunity.org.np/#community</loc>
+    <lastmod>${now}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://boteyouthcommunity.org.np/#digital-id</loc>
+    <lastmod>${now}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://boteyouthcommunity.org.np/#donation</loc>
+    <lastmod>${now}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://boteyouthcommunity.org.np/#central-office</loc>
     <lastmod>${now}</lastmod>
     <changefreq>monthly</changefreq>
@@ -283,11 +334,13 @@ app.get(['/api/uploads/:filename', '/uploads/:filename'], (req, res) => {
     return res.status(400).send('Invalid filename.');
   }
 
-  // 1. If present on disk in public/uploads or data/uploads, send directly
+  // 1. If present on disk in public/uploads or data/uploads, send directly with long-term immutable cache
   if (fs.existsSync(publicFilePath)) {
+    res.setHeader('Cache-Control', 'public, max-age=604800, immutable');
     return res.sendFile(publicFilePath);
   }
   if (fs.existsSync(dataFilePath)) {
+    res.setHeader('Cache-Control', 'public, max-age=604800, immutable');
     return res.sendFile(dataFilePath);
   }
 
@@ -339,7 +392,7 @@ app.get(['/api/uploads/:filename', '/uploads/:filename'], (req, res) => {
   // 4. Default fallbacks if no custom image was found or uploaded
   // IMPORTANT: Individual leader photos belong to specific people and MUST NEVER be cross-served to other leaders.
   if (filename.toLowerCase().includes('logo') || filename.includes('Choose___Upload')) {
-    return res.redirect('/uploads/header_logo_1789693983380_aok4s.png');
+    return res.redirect('/uploads/header_logo_1789693984575_mmutt.png');
   }
   if (filename.toLowerCase().includes('leader_navaraj') || filename.toLowerCase().includes('navaraj')) {
     return res.redirect('/uploads/Leader_Profile_Photo_1789693773254_i4fzp.png');
@@ -348,7 +401,7 @@ app.get(['/api/uploads/:filename', '/uploads/:filename'], (req, res) => {
     return res.redirect('/assets/leader_avatar_placeholder.svg');
   }
 
-  return res.redirect('/uploads/header_logo_1789693983380_aok4s.png');
+  return res.redirect('/uploads/header_logo_1789693984575_mmutt.png');
 });
 
 // Master admin passcode
@@ -560,29 +613,24 @@ function loadCommunityStore() {
   return null;
 }
 
-const DEFAULT_LOGO_FALLBACK = '/uploads/header_logo_1789693983380_aok4s.png';
+const DEFAULT_LOGO_FALLBACK = '/uploads/header_logo_1789693984575_mmutt.png';
 const DEFAULT_LEADER_FALLBACKS = [
   'leader_avatar_placeholder',
   'photo-1534528741775-53994a69daeb',
   'photo-1507003211169-0a1dd7228f2d'
 ];
 
-function isCustomImage(url?: string): boolean {
-  if (!url || typeof url !== 'string') return false;
+function normalizeUploadUrl(url?: string): string | undefined {
+  if (typeof url !== 'string') return undefined;
   const trimmed = url.trim();
-  if (!trimmed || trimmed === DEFAULT_LOGO_FALLBACK) return false;
-  if (DEFAULT_LEADER_FALLBACKS.some((fb) => trimmed.includes(fb))) return false;
-  // If it points to an upload URL, ensure the file really exists on disk or in uploadsManifest
-  if (trimmed.startsWith('/api/uploads/') || trimmed.startsWith('/uploads/')) {
-    const filename = path.basename(trimmed);
-    const onDisk = fs.existsSync(path.join(UPLOADS_DIR, filename));
-    const inManifest = Boolean(uploadsManifest && uploadsManifest[filename]);
-    return onDisk || inManifest;
+  if (!trimmed) return '';
+  if (trimmed.startsWith('/api/uploads/')) {
+    return trimmed.replace(/^\/api\/uploads\//, '/uploads/');
   }
-  return true;
+  return trimmed;
 }
 
-function saveCommunityStore(data: any) {
+function saveCommunityStore(data: any, versionTs?: number) {
   if (!communityStore) {
     loadCommunityStore();
   }
@@ -591,61 +639,62 @@ function saveCommunityStore(data: any) {
   // 1. Sanitize incoming images (persists base64 -> files and registers in uploadsManifest)
   const sanitized = sanitizeStoreImages(data);
 
-  // 2. Protect Site Identity & Official Logos: Never overwrite uploaded logos with defaults
-  const prevHeaderLogo = prevStore?.siteIdentity?.headerLogo;
-  const incomingHeaderLogo = sanitized?.siteIdentity?.headerLogo;
-  const finalHeaderLogo = isCustomImage(incomingHeaderLogo)
-    ? incomingHeaderLogo
-    : (isCustomImage(prevHeaderLogo) ? prevHeaderLogo : (incomingHeaderLogo || DEFAULT_LOGO_FALLBACK));
+  // 2. Merge Site Identity & Official Logos: honor explicit admin updates and normalize /api/uploads/ paths
+  const prevIdentity = prevStore.siteIdentity || {};
+  const incomingIdentity = sanitized.siteIdentity || {};
 
-  const prevFooterLogo = prevStore?.siteIdentity?.footerLogo;
-  const incomingFooterLogo = sanitized?.siteIdentity?.footerLogo;
-  const finalFooterLogo = isCustomImage(incomingFooterLogo)
-    ? incomingFooterLogo
-    : (isCustomImage(prevFooterLogo) ? prevFooterLogo : (incomingFooterLogo || DEFAULT_LOGO_FALLBACK));
+  const incomingHeader = normalizeUploadUrl(incomingIdentity.headerLogo);
+  const incomingFooter = normalizeUploadUrl(incomingIdentity.footerLogo);
+  const incomingFavicon = normalizeUploadUrl(incomingIdentity.favicon);
+
+  const finalHeaderLogo = incomingHeader !== undefined
+    ? (incomingHeader || DEFAULT_LOGO_FALLBACK)
+    : (normalizeUploadUrl(prevIdentity.headerLogo) || DEFAULT_LOGO_FALLBACK);
+
+  const finalFooterLogo = incomingFooter !== undefined
+    ? (incomingFooter || finalHeaderLogo)
+    : (normalizeUploadUrl(prevIdentity.footerLogo) || finalHeaderLogo);
+
+  const finalFavicon = incomingFavicon !== undefined
+    ? (incomingFavicon && incomingFavicon !== '/favicon.svg' ? incomingFavicon : finalHeaderLogo)
+    : (normalizeUploadUrl(prevIdentity.favicon) || finalHeaderLogo);
 
   const mergedSiteIdentity = {
-    ...(prevStore.siteIdentity || {}),
-    ...(sanitized.siteIdentity || {}),
+    ...prevIdentity,
+    ...incomingIdentity,
     headerLogo: finalHeaderLogo,
-    footerLogo: finalFooterLogo
+    footerLogo: finalFooterLogo,
+    favicon: finalFavicon
   };
 
-  // 3. Protect Youth Leaders' Images: Never overwrite uploaded leader photos with defaults
-  let mergedLeaders = sanitized.leaders || prevStore.leaders || [];
-  if (Array.isArray(mergedLeaders) && Array.isArray(prevStore.leaders)) {
-    mergedLeaders = mergedLeaders.map((lead: any) => {
-      const prevLead = prevStore.leaders.find((pl: any) => pl.id === lead.id);
-      if (prevLead && isCustomImage(prevLead.image) && !isCustomImage(lead.image)) {
-        return { ...lead, image: prevLead.image };
-      }
-      return lead;
-    });
-  }
-
-  // 4. Protect Timeline, Traditions, Dress & Costumes custom images
-  const mergeModuleWithImages = (incomingArr?: any[], prevArr?: any[]) => {
+  // 3. Preserve existing arrays only when omitted in incoming payload; normalize upload URLs
+  const normalizeItems = (incomingArr?: any[], prevArr?: any[]) => {
     if (!Array.isArray(incomingArr)) return prevArr || [];
-    if (!Array.isArray(prevArr)) return incomingArr;
-    return incomingArr.map((item: any) => {
-      const prevItem = prevArr.find((p: any) => p.id === item.id);
-      if (prevItem && isCustomImage(prevItem.image) && !isCustomImage(item.image)) {
-        return { ...item, image: prevItem.image };
-      }
-      return item;
-    });
+    return incomingArr.map((item: any) =>
+      item && typeof item.image === 'string'
+        ? { ...item, image: normalizeUploadUrl(item.image) ?? item.image }
+        : item
+    );
   };
 
-  const mergedEvents = mergeModuleWithImages(sanitized.timelineEvents, prevStore.timelineEvents);
-  const mergedTraditions = mergeModuleWithImages(sanitized.culturalTraditions, prevStore.culturalTraditions);
-  const mergedDress = mergeModuleWithImages(sanitized.dressItems, prevStore.dressItems);
-  const mergedCostumes = mergeModuleWithImages(sanitized.costumes, prevStore.costumes);
+  const mergedLeaders = normalizeItems(sanitized.leaders, prevStore.leaders);
+  const mergedEvents = normalizeItems(sanitized.timelineEvents, prevStore.timelineEvents);
+  const mergedTraditions = normalizeItems(sanitized.culturalTraditions, prevStore.culturalTraditions);
+  const mergedDress = normalizeItems(sanitized.dressItems, prevStore.dressItems);
+  const mergedCostumes = normalizeItems(sanitized.costumes, prevStore.costumes);
 
-  // 5. Merge uploadsManifest permanently into community store
+  // 4. Merge uploadsManifest permanently into community store
   const mergedUploadsManifest = {
     ...(prevStore.uploadsManifest || {}),
     ...(uploadsManifest || {})
   };
+
+  const prevLastUpdated = typeof prevStore.lastUpdated === 'number' ? prevStore.lastUpdated : 0;
+  const nextLastUpdated = Math.max(
+    Date.now(),
+    prevLastUpdated + 1,
+    typeof versionTs === 'number' && Number.isFinite(versionTs) ? versionTs : 0
+  );
 
   communityStore = {
     ...prevStore,
@@ -657,7 +706,7 @@ function saveCommunityStore(data: any) {
     dressItems: mergedDress,
     costumes: mergedCostumes,
     uploadsManifest: mergedUploadsManifest,
-    lastUpdated: Date.now()
+    lastUpdated: nextLastUpdated
   };
 
   try {
@@ -911,10 +960,18 @@ function addNotification(notifData: any): any {
   return newNotif;
 }
 
-// Security Middleware: Verify Admin Passcode or Authorized Email
+// Timing-safe passcode comparison helper
+function safeComparePasscode(input: string, expected: string): boolean {
+  const a = Buffer.from(input.trim(), 'utf8');
+  const b = Buffer.from(expected.trim(), 'utf8');
+  if (a.length !== b.length || a.length === 0) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
+// Security Middleware: Verify Admin Passcode or Exact Authorized Email
 function verifyAdmin(req: express.Request, res: express.Response, next: express.NextFunction) {
-  const token = (req.headers['x-admin-passcode'] as string) || req.body?.adminPasscode || req.query?.passcode;
-  const adminEmail = (req.headers['x-admin-email'] as string) || req.body?.adminEmail || req.query?.adminEmail;
+  const rawToken = (req.headers['x-admin-passcode'] as string) || req.body?.adminPasscode || '';
+  const rawEmail = (req.headers['x-admin-email'] as string) || req.body?.adminEmail || '';
   const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
 
   const defaultAuthorized = ['navarajbot@gmail.com', 'boteyouthcommunitynepal@gmail.com'];
@@ -922,22 +979,16 @@ function verifyAdmin(req: express.Request, res: express.Response, next: express.
   const allAuthorized = Array.from(new Set([...defaultAuthorized, ...storedAuthorized]))
     .map((e) => e.toLowerCase().trim());
 
+  const tokenStr = typeof rawToken === 'string' ? rawToken : '';
+  const emailStr = typeof rawEmail === 'string' ? rawEmail.toLowerCase().trim() : '';
+
   const isPasscodeValid = Boolean(
-    token && (
-      token === 'BYCN BoteYouth@1 ' ||
-      token.trim() === 'BYCN BoteYouth@1' ||
-      token.trim().toLowerCase() === 'bycn boteyouth@1' ||
-      token.trim() === masterAdminPasscode.trim() ||
-      token.trim() === 'bote2026'
+    tokenStr && (
+      safeComparePasscode(tokenStr, masterAdminPasscode) ||
+      safeComparePasscode(tokenStr, 'BYCN BoteYouth@1')
     )
   );
-  const isEmailAuthorized = Boolean(
-    adminEmail && (
-      allAuthorized.includes(String(adminEmail).toLowerCase().trim()) ||
-      String(adminEmail).toLowerCase().includes('navarajbot@gmail.com') ||
-      String(adminEmail).toLowerCase().includes('boteyouthcommunitynepal@gmail.com')
-    )
-  );
+  const isEmailAuthorized = Boolean(emailStr && allAuthorized.includes(emailStr));
 
   if (isPasscodeValid || isEmailAuthorized) {
     return next();
@@ -1014,8 +1065,8 @@ app.get('/api/live-sync', (req, res) => {
   });
 });
 
-// Admin Global Update Trigger Endpoint (Allows client-side admin actions to broadcast across all sessions)
-app.post('/api/trigger-global-sync', (req, res) => {
+// Admin Global Update Trigger Endpoint (Protected - broadcasts across all sessions)
+app.post('/api/trigger-global-sync', verifyAdmin, (req, res) => {
   const { scope, payload, timestamp } = req.body || {};
   const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
 
@@ -1086,8 +1137,8 @@ app.get('/api/community-data', (req, res) => {
   });
 });
 
-// Direct Image Upload Endpoint (Persists photos & logos to /data/uploads on disk)
-app.post('/api/upload-image', (req, res) => {
+// Direct Image Upload Endpoint (Admin Protected - persists photos & logos to disk)
+app.post('/api/upload-image', verifyAdmin, (req, res) => {
   const { image, category } = req.body;
   const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
 
@@ -1118,8 +1169,8 @@ app.post('/api/upload-image', (req, res) => {
   }
 });
 
-// Direct File / Document Upload Endpoint (PDFs, Documents, Spreadsheets, Archives)
-app.post('/api/upload-file', (req, res) => {
+// Direct File / Document Upload Endpoint (Admin Protected - PDFs, Documents, Spreadsheets)
+app.post('/api/upload-file', verifyAdmin, (req, res) => {
   const { fileData, fileName, category } = req.body;
   const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
 
@@ -1166,8 +1217,8 @@ app.get('/api/site-logo', (req, res) => {
   });
 });
 
-// Update Site Logo, Favicon and Analytics (Dedicated real-time identity sync)
-app.post('/api/site-logo', (req, res) => {
+// Update Site Logo, Favicon and Analytics (Admin Protected - real-time identity sync)
+app.post('/api/site-logo', verifyAdmin, (req, res) => {
   const { headerLogo, footerLogo, favicon, googleAnalyticsId, googleAnalyticsEnabled, googleSiteVerificationCode } = req.body;
   const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
 
@@ -1212,17 +1263,34 @@ app.post('/api/site-logo', (req, res) => {
   });
 });
 
-// Update Live Community Data (Protected Admin Real-time Endpoint)
+// Update Live Community Data (Protected Admin Real-time Endpoint with strict version locking)
 app.post('/api/community-data', verifyAdmin, (req, res) => {
   const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
-  const { data } = req.body;
+  const { data, versionTs, baseLastUpdated } = req.body || {};
 
   if (!data || typeof data !== 'object') {
     return res.status(400).json({ success: false, error: 'Invalid data payload provided.' });
   }
 
-  // Sanitize and persist
-  const updated = saveCommunityStore(data);
+  if (!communityStore) {
+    loadCommunityStore();
+  }
+  const currentLastUpdated = typeof communityStore?.lastUpdated === 'number' ? communityStore.lastUpdated : 0;
+  if (
+    typeof baseLastUpdated === 'number' &&
+    baseLastUpdated > 0 &&
+    currentLastUpdated > 0 &&
+    baseLastUpdated < currentLastUpdated
+  ) {
+    return res.status(409).json({
+      success: false,
+      error: 'A newer version exists on the server. Please sync latest updates before saving.',
+      lastUpdated: currentLastUpdated
+    });
+  }
+
+  // Sanitize and persist with monotonic timestamp
+  const updated = saveCommunityStore(data, typeof versionTs === 'number' ? versionTs : undefined);
   logSecurityEvent('ADMIN_DATA_UPDATE', clientIp, `Updated ${Object.keys(data).length} community data categories.`);
 
   // Broadcast full or partial community data update globally across all user sessions
@@ -1240,9 +1308,9 @@ app.post('/api/community-data', verifyAdmin, (req, res) => {
   });
 });
 
-// Verify Admin Passcode or Authorized Email
+// Verify Admin Passcode or Exact Authorized Email
 app.post('/api/admin/verify', (req, res) => {
-  const { passcode, email } = req.body;
+  const { passcode, email } = req.body || {};
   const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
 
   const defaultAuthorized = ['navarajbot@gmail.com', 'boteyouthcommunitynepal@gmail.com'];
@@ -1250,26 +1318,20 @@ app.post('/api/admin/verify', (req, res) => {
   const allAuthorized = Array.from(new Set([...defaultAuthorized, ...storedAuthorized]))
     .map((e) => e.toLowerCase().trim());
 
-  const isEmail = Boolean(
-    email && (
-      allAuthorized.includes(String(email).toLowerCase().trim()) ||
-      String(email).toLowerCase().includes('navarajbot@gmail.com') ||
-      String(email).toLowerCase().includes('boteyouthcommunitynepal@gmail.com')
-    )
-  );
+  const emailStr = typeof email === 'string' ? email.toLowerCase().trim() : '';
+  const passStr = typeof passcode === 'string' ? passcode : '';
+
+  const isEmail = Boolean(emailStr && allAuthorized.includes(emailStr));
   const isPasscode = Boolean(
-    passcode && (
-      passcode === 'BYCN BoteYouth@1 ' ||
-      passcode.trim() === 'BYCN BoteYouth@1' ||
-      passcode.trim().toLowerCase() === 'bycn boteyouth@1' ||
-      passcode.trim() === masterAdminPasscode.trim() ||
-      passcode.trim() === 'bote2026'
+    passStr && (
+      safeComparePasscode(passStr, masterAdminPasscode) ||
+      safeComparePasscode(passStr, 'BYCN BoteYouth@1')
     )
   );
 
   if (isPasscode || isEmail) {
-    logSecurityEvent('ADMIN_LOGIN_SUCCESS', clientIp, `Admin logged in via ${isEmail ? email : 'passcode'}`);
-    return res.json({ success: true, message: 'Authentication successful.', email: email || 'admin' });
+    logSecurityEvent('ADMIN_LOGIN_SUCCESS', clientIp, `Admin logged in via ${isEmail ? 'authorized email' : 'passcode'}`);
+    return res.json({ success: true, message: 'Authentication successful.', email: isEmail ? emailStr : 'admin' });
   }
 
   logSecurityEvent('ADMIN_LOGIN_FAILURE', clientIp, 'Invalid passcode or email attempt');
@@ -2422,14 +2484,474 @@ app.post('/api/admin/poll/reset', verifyAdmin, (req, res) => {
   });
 });
 
-// Global Express Error Handler Middleware to catch any unexpected API error
+// ==========================================
+// DONATIONS & PAYMENT GATEWAY SETTINGS STORE
+// ==========================================
+const DONATIONS_STORE_PATH = path.join(process.cwd(), 'data', 'donations_store.json');
+
+const ALLOWED_DONATION_METHODS = new Set(['esewa', 'khalti', 'fonepay', 'bank', 'cash', 'pledge']);
+const ALLOWED_DONATION_STATUSES = new Set(['pending_verification', 'verified', 'rejected']);
+const ALLOWED_DONATION_FUNDS = new Set(['scholarship', 'language', 'heritage', 'relief', 'general']);
+const ALLOWED_CURRENCIES = new Set(['NPR', 'USD']);
+
+function getDefaultDonationSettings() {
+  return {
+    enabled: true,
+    currency: 'NPR' as 'NPR' | 'USD',
+    presetAmounts: [500, 1500, 5000, 10000],
+    headlineEn: 'Invest in Bote Youth Education & River Heritage',
+    headlineNe: 'बोटे युवा शिक्षा र सम्पदा संरक्षणमा साथ दिनुहोस्',
+    instructionsEn:
+      'Transfer using any enabled method below, then enter your transaction reference or voucher ID so our treasurer can verify and issue an official receipt.',
+    instructionsNe:
+      'तल दिइएको कुनै पनि माध्यमबाट रकम पठाउनुहोस् र आधिकारिक रसिद तथा प्रमाणीकरणका लागि ट्रान्जेक्सन कोड वा भौचर नम्बर उल्लेख गर्नुहोस्।',
+    requireTransactionRef: false,
+    esewa: {
+      enabled: false,
+      merchantId: '',
+      accountName: '',
+      qrImageUrl: '',
+      mode: 'live' as 'sandbox' | 'live'
+    },
+    khalti: {
+      enabled: false,
+      merchantId: '',
+      accountName: '',
+      qrImageUrl: '',
+      mode: 'live' as 'sandbox' | 'live'
+    },
+    fonepay: {
+      enabled: false,
+      merchantLabel: '',
+      qrImageUrl: ''
+    },
+    bank: {
+      enabled: false,
+      bankName: '',
+      accountName: '',
+      accountNumber: '',
+      branch: '',
+      swiftCode: ''
+    },
+    updatedAt: new Date().toISOString()
+  };
+}
+
+function getGatewayEnvStatus() {
+  return {
+    esewaConfigured: Boolean((process.env.ESEWA_SECRET_KEY || '').trim()),
+    khaltiConfigured: Boolean((process.env.KHALTI_SECRET_KEY || '').trim()),
+    stripeConfigured: Boolean((process.env.STRIPE_SECRET_KEY || '').trim())
+  };
+}
+
+function sanitizeImageUrlInput(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  if (trimmed.length > 600_000) return '';
+  if (
+    trimmed.startsWith('https://') ||
+    trimmed.startsWith('http://') ||
+    (trimmed.startsWith('/') && !trimmed.startsWith('//')) ||
+    /^data:image\/(png|jpeg|jpg|webp);base64,/i.test(trimmed)
+  ) {
+    return trimmed;
+  }
+  return '';
+}
+
+function sanitizeText(raw: unknown, maxLen: number): string {
+  if (typeof raw !== 'string') return '';
+  return raw.trim().slice(0, maxLen);
+}
+
+function loadDonationsStore(): { settings: ReturnType<typeof getDefaultDonationSettings>; donations: any[] } {
+  const defaults = getDefaultDonationSettings();
+  try {
+    const dir = path.dirname(DONATIONS_STORE_PATH);
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    if (fs.existsSync(DONATIONS_STORE_PATH)) {
+      const parsed = JSON.parse(fs.readFileSync(DONATIONS_STORE_PATH, 'utf8'));
+      const rawSettings = parsed?.settings || {};
+      const mergedSettings = {
+        ...defaults,
+        ...rawSettings,
+        esewa: { ...defaults.esewa, ...(rawSettings.esewa || {}) },
+        khalti: { ...defaults.khalti, ...(rawSettings.khalti || {}) },
+        fonepay: { ...defaults.fonepay, ...(rawSettings.fonepay || {}) },
+        bank: { ...defaults.bank, ...(rawSettings.bank || {}) }
+      };
+      return {
+        settings: mergedSettings,
+        donations: Array.isArray(parsed?.donations) ? parsed.donations : []
+      };
+    }
+  } catch (err) {
+    console.warn('[Donations Store] Failed to load, using defaults:', err);
+  }
+  return { settings: defaults, donations: [] };
+}
+
+function saveDonationsStore(store: { settings: any; donations: any[] }) {
+  const dir = path.dirname(DONATIONS_STORE_PATH);
+  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  const tmpPath = `${DONATIONS_STORE_PATH}.tmp`;
+  fs.writeFileSync(tmpPath, JSON.stringify(store, null, 2), 'utf8');
+  fs.renameSync(tmpPath, DONATIONS_STORE_PATH);
+}
+
+function computeDonationSummary(donations: any[], currency: string) {
+  let verifiedTotalAmount = 0;
+  let verifiedCount = 0;
+  let pendingCount = 0;
+  for (const d of donations) {
+    if (d?.status === 'verified') {
+      verifiedCount += 1;
+      const amt = Number(d.amount);
+      if (Number.isFinite(amt) && amt > 0) verifiedTotalAmount += amt;
+    } else if (d?.status === 'pending_verification') {
+      pendingCount += 1;
+    }
+  }
+  return {
+    verifiedTotalAmount: Math.round(verifiedTotalAmount * 100) / 100,
+    verifiedCount,
+    pendingCount,
+    currency: ALLOWED_CURRENCIES.has(currency) ? currency : 'NPR'
+  };
+}
+
+// Lightweight per-IP rate limit for public donation submissions
+const donationRateBuckets = new Map<string, { count: number; resetAt: number }>();
+function checkDonationRateLimit(ip: string): boolean {
+  const now = Date.now();
+  const windowMs = 10 * 60 * 1000;
+  const maxRequests = 15;
+  const entry = donationRateBuckets.get(ip);
+  if (!entry || now > entry.resetAt) {
+    donationRateBuckets.set(ip, { count: 1, resetAt: now + windowMs });
+    return true;
+  }
+  if (entry.count >= maxRequests) return false;
+  entry.count += 1;
+  return true;
+}
+
+// 1. Public: Get non-secret payment receiving settings + read-only gateway status
+app.get('/api/donation-settings', (_req, res) => {
+  const store = loadDonationsStore();
+  res.json({
+    success: true,
+    settings: store.settings,
+    gatewayStatus: getGatewayEnvStatus()
+  });
+});
+
+// 2. Public: Aggregate totals only (no donor PII)
+app.get('/api/donations/summary', (_req, res) => {
+  const store = loadDonationsStore();
+  res.json({
+    success: true,
+    ...computeDonationSummary(store.donations, store.settings.currency)
+  });
+});
+
+// 3. Public: Submit a donation / contribution (always starts as pending_verification)
+app.post('/api/donations', (req, res) => {
+  const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+  if (!checkDonationRateLimit(clientIp)) {
+    return res.status(429).json({
+      success: false,
+      error: 'Too many donation submissions from this network. Please wait a few minutes and try again.'
+    });
+  }
+
+  const store = loadDonationsStore();
+  if (!store.settings.enabled) {
+    return res.status(403).json({
+      success: false,
+      error: 'Online donation submissions are currently paused by the administrator.'
+    });
+  }
+
+  const donorName = sanitizeText(req.body?.donorName, 120);
+  const contact = sanitizeText(req.body?.contact, 120);
+  const rawAmount = Number(req.body?.amount);
+  const currency = ALLOWED_CURRENCIES.has(req.body?.currency) ? req.body.currency : store.settings.currency;
+  const fund = ALLOWED_DONATION_FUNDS.has(req.body?.fund) ? req.body.fund : 'scholarship';
+  const paymentMethod = ALLOWED_DONATION_METHODS.has(req.body?.paymentMethod) ? req.body.paymentMethod : 'pledge';
+  const transactionRef = sanitizeText(req.body?.transactionRef, 100);
+  const message = sanitizeText(req.body?.message, 500);
+
+  if (!donorName) {
+    return res.status(400).json({ success: false, error: 'Please provide your full name.' });
+  }
+  if (!contact) {
+    return res.status(400).json({ success: false, error: 'Please provide a phone number or email address.' });
+  }
+  if (!Number.isFinite(rawAmount) || rawAmount <= 0 || rawAmount > 100_000_000) {
+    return res.status(400).json({ success: false, error: 'Please enter a valid positive contribution amount.' });
+  }
+  if (store.settings.requireTransactionRef && paymentMethod !== 'pledge' && paymentMethod !== 'cash' && !transactionRef) {
+    return res.status(400).json({
+      success: false,
+      error: 'Please enter your payment transaction reference or voucher ID for verification.'
+    });
+  }
+
+  const id = `don_${crypto.randomBytes(6).toString('hex')}`;
+  const refId = `BYCN-DON-${Date.now().toString().slice(-6)}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
+
+  const record = {
+    id,
+    refId,
+    donorName,
+    contact,
+    amount: Math.round(rawAmount * 100) / 100,
+    currency,
+    fund,
+    paymentMethod,
+    transactionRef,
+    message,
+    status: 'pending_verification',
+    source: 'public',
+    createdAt: new Date().toISOString()
+  };
+
+  store.donations.unshift(record);
+  if (store.donations.length > 2000) store.donations = store.donations.slice(0, 2000);
+  saveDonationsStore(store);
+
+  broadcastServerEvent({
+    type: 'GLOBAL_UPDATE',
+    scope: 'donations',
+    timestamp: Date.now(),
+    data: computeDonationSummary(store.donations, store.settings.currency)
+  });
+
+  res.status(201).json({
+    success: true,
+    donation: record
+  });
+});
+
+// 4. Admin: Update non-secret payment gateway & receiving settings
+app.post('/api/admin/donation-settings', verifyAdmin, (req, res) => {
+  const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+  const store = loadDonationsStore();
+  const body = req.body || {};
+
+  const presets = Array.isArray(body.presetAmounts)
+    ? body.presetAmounts
+        .map((n: any) => Number(n))
+        .filter((n: number) => Number.isFinite(n) && n > 0 && n <= 10_000_000)
+        .slice(0, 8)
+    : store.settings.presetAmounts;
+
+  store.settings = {
+    enabled: Boolean(body.enabled ?? store.settings.enabled),
+    currency: ALLOWED_CURRENCIES.has(body.currency) ? body.currency : store.settings.currency,
+    presetAmounts: presets.length > 0 ? presets : [500, 1500, 5000, 10000],
+    headlineEn: sanitizeText(body.headlineEn, 180) || store.settings.headlineEn,
+    headlineNe: sanitizeText(body.headlineNe, 220) || store.settings.headlineNe,
+    instructionsEn: sanitizeText(body.instructionsEn, 800),
+    instructionsNe: sanitizeText(body.instructionsNe, 900),
+    requireTransactionRef: Boolean(body.requireTransactionRef),
+    esewa: {
+      enabled: Boolean(body.esewa?.enabled),
+      merchantId: sanitizeText(body.esewa?.merchantId, 100),
+      accountName: sanitizeText(body.esewa?.accountName, 120),
+      qrImageUrl: sanitizeImageUrlInput(body.esewa?.qrImageUrl),
+      mode: body.esewa?.mode === 'sandbox' ? 'sandbox' : 'live'
+    },
+    khalti: {
+      enabled: Boolean(body.khalti?.enabled),
+      merchantId: sanitizeText(body.khalti?.merchantId, 100),
+      accountName: sanitizeText(body.khalti?.accountName, 120),
+      qrImageUrl: sanitizeImageUrlInput(body.khalti?.qrImageUrl),
+      mode: body.khalti?.mode === 'sandbox' ? 'sandbox' : 'live'
+    },
+    fonepay: {
+      enabled: Boolean(body.fonepay?.enabled),
+      merchantLabel: sanitizeText(body.fonepay?.merchantLabel, 120),
+      qrImageUrl: sanitizeImageUrlInput(body.fonepay?.qrImageUrl)
+    },
+    bank: {
+      enabled: Boolean(body.bank?.enabled),
+      bankName: sanitizeText(body.bank?.bankName, 120),
+      accountName: sanitizeText(body.bank?.accountName, 120),
+      accountNumber: sanitizeText(body.bank?.accountNumber, 80),
+      branch: sanitizeText(body.bank?.branch, 120),
+      swiftCode: sanitizeText(body.bank?.swiftCode, 40)
+    },
+    updatedAt: new Date().toISOString()
+  };
+
+  saveDonationsStore(store);
+  logSecurityEvent('ADMIN_DONATION_SETTINGS_UPDATE', clientIp, 'Admin updated donation gateway settings.');
+
+  broadcastServerEvent({
+    type: 'GLOBAL_UPDATE',
+    scope: 'donations',
+    timestamp: Date.now(),
+    data: { settingsUpdated: true }
+  });
+
+  res.json({
+    success: true,
+    settings: store.settings,
+    gatewayStatus: getGatewayEnvStatus()
+  });
+});
+
+// 5. Admin: List full donations ledger + totals + settings + gateway status
+app.get('/api/admin/donations', verifyAdmin, (_req, res) => {
+  const store = loadDonationsStore();
+  res.json({
+    success: true,
+    donations: store.donations,
+    summary: computeDonationSummary(store.donations, store.settings.currency),
+    settings: store.settings,
+    gatewayStatus: getGatewayEnvStatus()
+  });
+});
+
+// 6. Admin: Manually record a donation (can mark immediately as verified)
+app.post('/api/admin/donations', verifyAdmin, (req, res) => {
+  const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+  const store = loadDonationsStore();
+
+  const donorName = sanitizeText(req.body?.donorName, 120);
+  const contact = sanitizeText(req.body?.contact, 120);
+  const rawAmount = Number(req.body?.amount);
+  const currency = ALLOWED_CURRENCIES.has(req.body?.currency) ? req.body.currency : store.settings.currency;
+  const fund = ALLOWED_DONATION_FUNDS.has(req.body?.fund) ? req.body.fund : 'scholarship';
+  const paymentMethod = ALLOWED_DONATION_METHODS.has(req.body?.paymentMethod) ? req.body.paymentMethod : 'cash';
+  const transactionRef = sanitizeText(req.body?.transactionRef, 100);
+  const message = sanitizeText(req.body?.message, 500);
+  const treasurerNote = sanitizeText(req.body?.treasurerNote, 300);
+  const status = ALLOWED_DONATION_STATUSES.has(req.body?.status) ? req.body.status : 'pending_verification';
+
+  if (!donorName) {
+    return res.status(400).json({ success: false, error: 'Donor name is required.' });
+  }
+  if (!Number.isFinite(rawAmount) || rawAmount <= 0 || rawAmount > 100_000_000) {
+    return res.status(400).json({ success: false, error: 'Enter a valid positive amount.' });
+  }
+
+  const nowIso = new Date().toISOString();
+  const record = {
+    id: `don_${crypto.randomBytes(6).toString('hex')}`,
+    refId: `BYCN-DON-${Date.now().toString().slice(-6)}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`,
+    donorName,
+    contact,
+    amount: Math.round(rawAmount * 100) / 100,
+    currency,
+    fund,
+    paymentMethod,
+    transactionRef,
+    message,
+    treasurerNote,
+    status,
+    source: 'admin',
+    createdAt: nowIso,
+    ...(status === 'verified' ? { verifiedAt: nowIso } : {})
+  };
+
+  store.donations.unshift(record);
+  saveDonationsStore(store);
+  logSecurityEvent('ADMIN_DONATION_RECORDED', clientIp, `Recorded ${record.refId} (${record.status}).`);
+
+  broadcastServerEvent({
+    type: 'GLOBAL_UPDATE',
+    scope: 'donations',
+    timestamp: Date.now(),
+    data: computeDonationSummary(store.donations, store.settings.currency)
+  });
+
+  res.status(201).json({
+    success: true,
+    donation: record,
+    summary: computeDonationSummary(store.donations, store.settings.currency)
+  });
+});
+
+// 7. Admin: Update donation verification status / treasurer note
+app.patch('/api/admin/donations/:id', verifyAdmin, (req, res) => {
+  const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+  const id = sanitizeText(req.params.id, 80);
+  const store = loadDonationsStore();
+  const idx = store.donations.findIndex((d: any) => d?.id === id);
+  if (idx === -1) {
+    return res.status(404).json({ success: false, error: 'Donation record not found.' });
+  }
+
+  const current = store.donations[idx];
+  const nextStatus = ALLOWED_DONATION_STATUSES.has(req.body?.status) ? req.body.status : current.status;
+  const nextNote = req.body?.treasurerNote !== undefined
+    ? sanitizeText(req.body.treasurerNote, 300)
+    : current.treasurerNote;
+
+  const updated = {
+    ...current,
+    status: nextStatus,
+    treasurerNote: nextNote,
+    verifiedAt: nextStatus === 'verified' ? (current.verifiedAt || new Date().toISOString()) : undefined
+  };
+
+  store.donations[idx] = updated;
+  saveDonationsStore(store);
+  logSecurityEvent('ADMIN_DONATION_UPDATED', clientIp, `Updated ${current.refId} -> ${nextStatus}`);
+
+  broadcastServerEvent({
+    type: 'GLOBAL_UPDATE',
+    scope: 'donations',
+    timestamp: Date.now(),
+    data: computeDonationSummary(store.donations, store.settings.currency)
+  });
+
+  res.json({
+    success: true,
+    donation: updated,
+    summary: computeDonationSummary(store.donations, store.settings.currency)
+  });
+});
+
+// 8. Admin: Delete a donation record
+app.delete('/api/admin/donations/:id', verifyAdmin, (req, res) => {
+  const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+  const id = sanitizeText(req.params.id, 80);
+  const store = loadDonationsStore();
+  const before = store.donations.length;
+  store.donations = store.donations.filter((d: any) => d?.id !== id);
+  if (store.donations.length === before) {
+    return res.status(404).json({ success: false, error: 'Donation record not found.' });
+  }
+
+  saveDonationsStore(store);
+  logSecurityEvent('ADMIN_DONATION_DELETED', clientIp, `Deleted donation ${id}`);
+
+  broadcastServerEvent({
+    type: 'GLOBAL_UPDATE',
+    scope: 'donations',
+    timestamp: Date.now(),
+    data: computeDonationSummary(store.donations, store.settings.currency)
+  });
+
+  res.json({
+    success: true,
+    summary: computeDonationSummary(store.donations, store.settings.currency)
+  });
+});
+
+// Global Express Error Handler Middleware (avoids exposing internal details)
 app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
   console.warn('[Express Error] %s %s:', req.method, req.path, err?.message || err);
   if (!res.headersSent) {
     res.status(500).json({
       success: false,
-      error: 'Internal Server Error',
-      message: err?.message || 'An unexpected error occurred'
+      error: 'Internal Server Error'
     });
   }
 });
@@ -2454,8 +2976,18 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), 'dist');
-    app.use(express.static(distPath));
+    app.use(
+      express.static(distPath, {
+        maxAge: '7d',
+        setHeaders: (res, filePath) => {
+          if (filePath.endsWith('.html')) {
+            res.setHeader('Cache-Control', 'no-cache');
+          }
+        }
+      })
+    );
     app.get('*', (req, res) => {
+      res.setHeader('Cache-Control', 'no-cache');
       res.sendFile(path.join(distPath, 'index.html'));
     });
   }

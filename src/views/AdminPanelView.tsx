@@ -6,8 +6,16 @@
 import React, { useState } from 'react';
 import { TabType, LeaderProfile, TimelineEvent, CultureTradition, DictionaryWord, TraditionalDressItem, ThemeType } from '../types';
 import { useCommunityData } from '../context/CommunityDataContext';
+import CmsQuickManagers from '../components/CmsQuickManagers';
+import AdminSeoSettingsManager from '../components/admin/AdminSeoSettingsManager';
+import AdminSmsToolsManager from '../components/admin/AdminSmsToolsManager';
+import AdminLiveAlertsManager from '../components/admin/AdminLiveAlertsManager';
+import AdminUserRolesManager from '../components/admin/AdminUserRolesManager';
+import AdminDonationsManager from '../components/admin/AdminDonationsManager';
+import AdminNavigationMenuManager from '../components/admin/AdminNavigationMenuManager';
 import { useTheme } from '../context/ThemeContext';
 import { DEFAULT_LOGO_URL } from '../data/communityData';
+import { resolveAssetUrl } from '../services/storagePersistence';
 import DirectImageUploader from '../components/DirectImageUploader';
 import AdminCostumesManager from '../components/admin/AdminCostumesManager';
 import AdminMembersManager from '../components/admin/AdminMembersManager';
@@ -67,7 +75,12 @@ import {
   Loader2,
   HardDrive,
   ShieldCheck,
-  BarChart3
+  BarChart3,
+  ChevronDown,
+  ChevronRight,
+  Menu,
+  X,
+  HeartHandshake
 } from 'lucide-react';
 
 interface AdminPanelViewProps {
@@ -75,6 +88,14 @@ interface AdminPanelViewProps {
 }
 
 type AdminSubTab =
+  | 'cms-hub'
+  | 'domains'
+  | 'seo'
+  | 'sms'
+  | 'live-alerts'
+  | 'donations'
+  | 'navigation-menu'
+  | 'user-roles'
   | 'notifications'
   | 'master-setup'
   | 'notices'
@@ -108,6 +129,7 @@ export default function AdminPanelView({ setCurrentTab }: AdminPanelViewProps) {
     notifications,
     unreadNotificationsCount,
     syncStatus,
+    syncError,
     lastSyncedTime,
     isInternetConnected,
     manualCloudSync,
@@ -139,7 +161,7 @@ export default function AdminPanelView({ setCurrentTab }: AdminPanelViewProps) {
     saveSiteIdentity,
     saveHeaderLogo,
     saveFooterLogo,
-    saveBothLogos,
+    saveUnifiedLogo,
     masterBroadcastEverything,
     resetAllToDefaults
   } = useCommunityData();
@@ -161,13 +183,16 @@ export default function AdminPanelView({ setCurrentTab }: AdminPanelViewProps) {
   const [loginError, setLoginError] = useState('');
 
   // Admin Active Sub-Tab
-  const [activeTab, setActiveTab] = useState<AdminSubTab>('leaders');
+  const [activeTab, setActiveTab] = useState<AdminSubTab>('cms-hub');
   const [notification, setNotification] = useState<string | null>(null);
 
-  // Logo save loading states
+  // Logo save loading states & unified logo control
   const [isSavingHeaderLogo, setIsSavingHeaderLogo] = useState(false);
   const [isSavingFooterLogo, setIsSavingFooterLogo] = useState(false);
-  const [isSavingBothLogos, setIsSavingBothLogos] = useState(false);
+  const [isSavingUnifiedLogo, setIsSavingUnifiedLogo] = useState(false);
+  const [unifiedLogoDraft, setUnifiedLogoDraft] = useState<string>(headerLogo || DEFAULT_LOGO_URL);
+  const [showAdvancedLogoOverrides, setShowAdvancedLogoOverrides] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   // Search filter inside admin
   const [searchQuery, setSearchQuery] = useState('');
@@ -306,293 +331,337 @@ export default function AdminPanelView({ setCurrentTab }: AdminPanelViewProps) {
   // -------------------------------------------------------------
   // VIEW 2: AUTHENTICATED ADMIN PANEL FULL CONTROL
   // -------------------------------------------------------------
+  const adminNavGroups: {
+    label: string;
+    items: {
+      id: AdminSubTab;
+      label: string;
+      icon: React.ReactNode;
+      count?: number;
+      badge?: string;
+    }[];
+  }[] = [
+    {
+      label: 'Site Control & Publishing',
+      items: [
+        { id: 'cms-hub', label: 'Community Data & Publish', icon: <LayoutGrid className="w-4 h-4 shrink-0" /> },
+        { id: 'navigation-menu', label: 'Navigation Menu', icon: <Menu className="w-4 h-4 shrink-0" /> },
+        { id: 'settings', label: 'Branding & Site Identity', icon: <Settings className="w-4 h-4 shrink-0" /> },
+        { id: 'domains', label: 'Domain Management', icon: <Globe className="w-4 h-4 shrink-0" /> },
+        { id: 'seo', label: 'SEO Settings (EN / ने)', icon: <Search className="w-4 h-4 shrink-0" /> },
+        { id: 'sms', label: 'SMS Tools', icon: <Phone className="w-4 h-4 shrink-0" /> },
+        { id: 'live-alerts', label: 'Live Notifications', icon: <Megaphone className="w-4 h-4 shrink-0" /> },
+        { id: 'donations', label: 'Donations & Gateways', icon: <HeartHandshake className="w-4 h-4 shrink-0" /> }
+      ]
+    },
+    {
+      label: 'User & Content Management',
+      items: [
+        { id: 'user-roles', label: 'Users & Roles (RBAC)', icon: <ShieldCheck className="w-4 h-4 shrink-0" />, count: registeredMembers.length },
+        { id: 'notices', label: 'Notices & Events', icon: <Bell className="w-4 h-4 shrink-0" />, count: posts.length },
+        { id: 'history', label: 'Timeline Milestones', icon: <Clock className="w-4 h-4 shrink-0" />, count: timelineEvents.length },
+        { id: 'leaders', label: 'Leaders', icon: <Users className="w-4 h-4 shrink-0" />, count: leaders.length },
+        { id: 'culture', label: 'Culture & Rituals', icon: <Sparkles className="w-4 h-4 shrink-0" />, count: culturalTraditions.length },
+        { id: 'language', label: 'Bote Language', icon: <BookOpen className="w-4 h-4 shrink-0" />, count: dictionaryWords.length },
+        { id: 'dress', label: 'Dress & Jewelry', icon: <Award className="w-4 h-4 shrink-0" />, count: dressItems.length },
+        { id: 'costumes', label: 'Costumes & Regalia', icon: <Shirt className="w-4 h-4 shrink-0" />, count: costumes.length }
+      ]
+    },
+    {
+      label: 'Operations & Archive',
+      items: [
+        { id: 'members', label: 'Registered Members', icon: <Users className="w-4 h-4 shrink-0" />, count: registeredMembers.length },
+        {
+          id: 'notifications',
+          label: 'Inbox & Follows',
+          icon: <Bell className="w-4 h-4 shrink-0" />,
+          count: notifications.length,
+          badge: unreadNotificationsCount > 0 ? `${unreadNotificationsCount}` : undefined
+        },
+        { id: 'poll', label: 'Community Poll', icon: <Vote className="w-4 h-4 shrink-0" />, count: communityPoll?.totalVotes || 0 },
+        { id: 'central-office', label: 'Karmaiya Office', icon: <Building2 className="w-4 h-4 shrink-0" /> },
+        { id: 'analytics-favicon', label: 'Analytics & Favicon', icon: <BarChart3 className="w-4 h-4 shrink-0" /> },
+        { id: 'gdrive', label: 'Google Drive Cloud', icon: <HardDrive className="w-4 h-4 shrink-0" /> },
+        { id: 'master-setup', label: 'One-Time Setup', icon: <Sparkles className="w-4 h-4 shrink-0" /> },
+        { id: 'bento', label: 'Bento Grid', icon: <LayoutGrid className="w-4 h-4 shrink-0" /> },
+        { id: 'pillars', label: 'Core Pillars', icon: <Columns className="w-4 h-4 shrink-0" /> }
+      ]
+    }
+  ];
+
+  const activeNavMeta =
+    adminNavGroups.flatMap((g) => g.items).find((item) => item.id === activeTab) ||
+    (activeTab === 'security'
+      ? { id: 'settings' as AdminSubTab, label: 'Logo, Identity & Domains', icon: <Settings className="w-4 h-4" /> }
+      : adminNavGroups[1].items[0]);
+
+  const handleSelectAdminTab = (tabId: AdminSubTab) => {
+    setActiveTab(tabId);
+    setSearchQuery('');
+    setMobileNavOpen(false);
+    if (tabId === 'settings') {
+      setUnifiedLogoDraft(headerLogo || DEFAULT_LOGO_URL);
+    }
+  };
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
       {/* Top Admin Header Bar */}
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-        <div className="space-y-1.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[10px] font-black uppercase text-white bg-[#003893] px-2.5 py-0.5 rounded-full flex items-center gap-1">
-              <Shield className="w-3 h-3 text-amber-300" />
-              <span>Full Control Admin</span>
+      <div className="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-[#003893]">
+              <Shield className="w-3.5 h-3.5" />
+              <span>Admin Workspace</span>
             </span>
-            <span className="text-[10px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full flex items-center gap-1.5">
-              <span className={`w-2 h-2 rounded-full ${syncStatus === 'syncing' ? 'bg-amber-400 animate-spin' : 'bg-emerald-500 animate-pulse'}`} />
-              <span>Real-Time Internet Synced ({lastSyncedTime || 'Live'})</span>
+            <span className="text-slate-300">/</span>
+            <span
+              className={`inline-flex items-center gap-1.5 font-medium ${
+                syncStatus === 'error'
+                  ? 'text-red-700'
+                  : syncStatus === 'syncing'
+                  ? 'text-amber-700'
+                  : 'text-emerald-700'
+              }`}
+            >
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  syncStatus === 'error'
+                    ? 'bg-red-600'
+                    : syncStatus === 'syncing'
+                    ? 'bg-amber-500'
+                    : 'bg-emerald-600'
+                }`}
+              />
+              <span>
+                {syncStatus === 'error'
+                  ? 'Sync failed'
+                  : syncStatus === 'syncing'
+                  ? 'Saving to cloud...'
+                  : lastSyncedTime
+                  ? `Synced ${lastSyncedTime}`
+                  : 'Cloud ready'}
+              </span>
             </span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 font-poppins">
-            Master Content Administration
+          <h1 className="text-xl sm:text-2xl font-black text-slate-900 font-poppins tracking-tight">
+            {activeNavMeta.label}
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500">
-            Directly update Leaders, History, Rituals, Language, Costumes, Registered Members, Custom Domains, and Community Identity in real-time.
-          </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <button
+            type="button"
             onClick={() => {
               manualCloudSync();
-              showNotificationMsg('Syncing all changes live to internet cloud...');
+              showNotificationMsg('Syncing latest updates with cloud database...');
             }}
             disabled={syncStatus === 'syncing'}
-            className="px-4 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-xs font-bold text-emerald-800 transition flex items-center gap-1.5 cursor-pointer"
-            title="Push & Pull latest updates from the internet server"
+            className={`px-3.5 py-2 rounded-xl border text-xs font-bold transition flex items-center gap-1.5 cursor-pointer disabled:opacity-60 ${
+              syncStatus === 'error'
+                ? 'bg-red-600 hover:bg-red-700 border-red-600 text-white'
+                : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-800'
+            }`}
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${syncStatus === 'syncing' ? 'animate-spin text-emerald-600' : ''}`} />
-            <span>{syncStatus === 'syncing' ? 'Syncing Live...' : 'Sync to Internet'}</span>
+            <RefreshCw className={`w-3.5 h-3.5 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`} />
+            <span>{syncStatus === 'syncing' ? 'Syncing...' : syncStatus === 'error' ? 'Retry Sync' : 'Sync Now'}</span>
           </button>
           <button
+            type="button"
             onClick={() => setCurrentTab('home')}
-            className="px-4 py-2.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-50 transition flex items-center gap-1.5"
+            className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 transition flex items-center gap-1.5 cursor-pointer"
           >
             <Globe className="w-3.5 h-3.5 text-[#003893]" />
-            <span>View Public Website</span>
+            <span>Public Site</span>
           </button>
           <button
+            type="button"
             onClick={() => {
               adminLogout();
               showNotificationMsg('Logged out of Admin Panel.');
             }}
-            className="px-4 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-xs font-bold text-red-700 transition flex items-center gap-1.5"
+            className="px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-xs font-bold text-red-700 transition flex items-center gap-1.5 cursor-pointer"
           >
             <LogOut className="w-3.5 h-3.5" />
-            <span>Lock &amp; Logout</span>
+            <span>Logout</span>
           </button>
         </div>
       </div>
 
+      {/* Sync Error Alert Banner */}
+      {syncStatus === 'error' && (
+        <div
+          role="alert"
+          className="p-4 bg-red-50 border border-red-200 text-red-900 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+        >
+          <div className="flex items-start gap-2.5">
+            <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+            <div>
+              <p className="font-bold">Latest admin update did not finish syncing</p>
+              <p className="text-red-700 mt-0.5">
+                {syncError || 'Check your connection or admin passcode session, then retry.'}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => manualCloudSync()}
+            className="px-3.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold shrink-0 cursor-pointer"
+          >
+            Retry Now
+          </button>
+        </div>
+      )}
+
       {/* Toast Notification */}
       {notification && (
-        <div className="p-4 bg-emerald-600 text-white rounded-2xl shadow-lg flex items-center justify-between font-bold text-xs">
+        <div className="p-3.5 bg-emerald-600 text-white rounded-xl shadow-sm flex items-center justify-between font-semibold text-xs">
           <div className="flex items-center gap-2">
-            <Check className="w-4 h-4" />
+            <Check className="w-4 h-4 shrink-0" />
             <span>{notification}</span>
           </div>
-          <button onClick={() => setNotification(null)} className="text-emerald-200 hover:text-white font-black text-sm">
+          <button onClick={() => setNotification(null)} className="text-emerald-100 hover:text-white font-black text-base leading-none px-1 cursor-pointer">
             &times;
           </button>
         </div>
       )}
 
-      {/* Admin Sub-Tabs Navigation */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-slate-200 scrollbar-none">
+      {/* Mobile Section Selector */}
+      <div className="lg:hidden">
         <button
-          onClick={() => { setActiveTab('master-setup'); setSearchQuery(''); }}
-          className={`px-4 py-2.5 rounded-2xl text-xs font-black whitespace-nowrap transition flex items-center gap-2 ${
-            activeTab === 'master-setup'
-              ? 'bg-gradient-to-r from-[#003893] to-slate-900 text-white shadow-md ring-2 ring-amber-400'
-              : 'bg-amber-50 text-slate-900 hover:bg-amber-100 border border-amber-300'
-          }`}
+          type="button"
+          onClick={() => setMobileNavOpen((prev) => !prev)}
+          className="w-full flex items-center justify-between bg-white border border-slate-200 rounded-xl px-4 py-3 text-xs font-bold text-slate-900 shadow-xs cursor-pointer"
         >
-          <Sparkles className="w-4 h-4 text-amber-500 animate-pulse" />
-          <span>⚡ One-Time Set Everything</span>
-        </button>
-
-        <button
-          onClick={() => { setActiveTab('notifications'); setSearchQuery(''); }}
-          className={`px-4 py-2.5 rounded-2xl text-xs font-bold whitespace-nowrap transition flex items-center gap-2 ${
-            activeTab === 'notifications'
-              ? 'bg-gradient-to-r from-red-600 to-rose-700 text-white shadow-md ring-2 ring-red-400'
-              : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
-          }`}
-        >
-          <Bell className="w-4 h-4 text-red-500" />
-          <span>Notifications &amp; Follows ({notifications.length})</span>
-          {unreadNotificationsCount > 0 && (
-            <span className="bg-red-500 text-white text-[10px] font-black px-1.5 py-0.5 rounded-full animate-pulse">
-              {unreadNotificationsCount} new
-            </span>
-          )}
-        </button>
-
-        <button
-          onClick={() => { setActiveTab('notices'); setSearchQuery(''); }}
-          className={`px-4 py-2.5 rounded-2xl text-xs font-bold whitespace-nowrap transition flex items-center gap-2 ${
-            activeTab === 'notices'
-              ? 'bg-[#DC143C] text-white shadow-sm'
-              : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
-          }`}
-        >
-          <Megaphone className="w-4 h-4 text-amber-400" />
-          <span>Posts &amp; Notices ({posts.length})</span>
-        </button>
-
-        <button
-          onClick={() => { setActiveTab('poll'); setSearchQuery(''); }}
-          className={`px-4 py-2.5 rounded-2xl text-xs font-bold whitespace-nowrap transition flex items-center gap-2 ${
-            activeTab === 'poll'
-              ? 'bg-gradient-to-r from-red-600 to-rose-700 text-white shadow-md ring-2 ring-amber-400'
-              : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
-          }`}
-        >
-          <Vote className="w-4 h-4 text-amber-400" />
-          <span>Live Community Voice ({communityPoll?.options?.length || 0} Options / {communityPoll?.totalVotes || 0} Votes)</span>
-        </button>
-
-        <button
-          onClick={() => { setActiveTab('leaders'); setSearchQuery(''); }}
-          className={`px-4 py-2.5 rounded-2xl text-xs font-bold whitespace-nowrap transition flex items-center gap-2 ${
-            activeTab === 'leaders'
-              ? 'bg-[#DC143C] text-white shadow-sm'
-              : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
-          }`}
-        >
-          <Users className="w-4 h-4" />
-          <span>Youth Leaders ({leaders.length})</span>
-        </button>
-
-        <button
-          onClick={() => { setActiveTab('history'); setSearchQuery(''); }}
-          className={`px-4 py-2.5 rounded-2xl text-xs font-bold whitespace-nowrap transition flex items-center gap-2 ${
-            activeTab === 'history'
-              ? 'bg-[#DC143C] text-white shadow-sm'
-              : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
-          }`}
-        >
-          <Clock className="w-4 h-4" />
-          <span>History &amp; Origins ({timelineEvents.length})</span>
-        </button>
-
-        <button
-          onClick={() => { setActiveTab('culture'); setSearchQuery(''); }}
-          className={`px-4 py-2.5 rounded-2xl text-xs font-bold whitespace-nowrap transition flex items-center gap-2 ${
-            activeTab === 'culture'
-              ? 'bg-[#DC143C] text-white shadow-sm'
-              : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
-          }`}
-        >
-          <Sparkles className="w-4 h-4" />
-          <span>Culture &amp; Rituals ({culturalTraditions.length})</span>
-        </button>
-
-        <button
-          onClick={() => { setActiveTab('language'); setSearchQuery(''); }}
-          className={`px-4 py-2.5 rounded-2xl text-xs font-bold whitespace-nowrap transition flex items-center gap-2 ${
-            activeTab === 'language'
-              ? 'bg-[#DC143C] text-white shadow-sm'
-              : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
-          }`}
-        >
-          <BookOpen className="w-4 h-4" />
-          <span>Bote Language ({dictionaryWords.length})</span>
-        </button>
-
-        <button
-          onClick={() => { setActiveTab('dress'); setSearchQuery(''); }}
-          className={`px-4 py-2.5 rounded-2xl text-xs font-bold whitespace-nowrap transition flex items-center gap-2 ${
-            activeTab === 'dress'
-              ? 'bg-[#DC143C] text-white shadow-sm'
-              : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
-          }`}
-        >
-          <Award className="w-4 h-4" />
-          <span>Dress &amp; Jewelry ({dressItems.length})</span>
-        </button>
-
-        <button
-          onClick={() => { setActiveTab('costumes'); setSearchQuery(''); }}
-          className={`px-4 py-2.5 rounded-2xl text-xs font-bold whitespace-nowrap transition flex items-center gap-2 ${
-            activeTab === 'costumes'
-              ? 'bg-[#DC143C] text-white shadow-sm'
-              : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
-          }`}
-        >
-          <Shirt className="w-4 h-4" />
-          <span>Costumes &amp; Regalia ({costumes.length})</span>
-        </button>
-
-        <button
-          onClick={() => { setActiveTab('members'); setSearchQuery(''); }}
-          className={`px-4 py-2.5 rounded-2xl text-xs font-bold whitespace-nowrap transition flex items-center gap-2 ${
-            activeTab === 'members'
-              ? 'bg-[#003893] text-white shadow-sm'
-              : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
-          }`}
-        >
-          <Users className="w-4 h-4 text-amber-400" />
-          <span>Registered Members ({registeredMembers.length})</span>
-        </button>
-
-        <button
-          onClick={() => { setActiveTab('gdrive'); setSearchQuery(''); }}
-          className={`px-4 py-2.5 rounded-2xl text-xs font-bold whitespace-nowrap transition flex items-center gap-2 ${
-            activeTab === 'gdrive'
-              ? 'bg-[#003893] text-white shadow-sm ring-2 ring-emerald-400'
-              : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
-          }`}
-        >
-          <HardDrive className="w-4 h-4 text-emerald-500" />
-          <span>Google Drive Cloud</span>
-        </button>
-
-        <button
-          onClick={() => { setActiveTab('bento'); setSearchQuery(''); }}
-          className={`px-4 py-2.5 rounded-2xl text-xs font-bold whitespace-nowrap transition flex items-center gap-2 ${
-            activeTab === 'bento'
-              ? 'bg-[#003893] text-white shadow-sm'
-              : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
-          }`}
-        >
-          <LayoutGrid className="w-4 h-4" />
-          <span>Bento Grid</span>
-        </button>
-
-        <button
-          onClick={() => { setActiveTab('pillars'); setSearchQuery(''); }}
-          className={`px-4 py-2.5 rounded-2xl text-xs font-bold whitespace-nowrap transition flex items-center gap-2 ${
-            activeTab === 'pillars'
-              ? 'bg-[#003893] text-white shadow-sm'
-              : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
-          }`}
-        >
-          <Columns className="w-4 h-4" />
-          <span>Core Pillars</span>
-        </button>
-
-        <button
-          onClick={() => { setActiveTab('central-office'); setSearchQuery(''); }}
-          className={`px-4 py-2.5 rounded-2xl text-xs font-bold whitespace-nowrap transition flex items-center gap-2 ${
-            activeTab === 'central-office'
-              ? 'bg-emerald-700 text-white shadow-sm ring-2 ring-emerald-400'
-              : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
-          }`}
-        >
-          <Building2 className="w-4 h-4 text-emerald-500" />
-          <span>Karmaiya Central Office</span>
-        </button>
-
-        <button
-          onClick={() => { setActiveTab('analytics-favicon'); setSearchQuery(''); }}
-          className={`px-4 py-2.5 rounded-2xl text-xs font-bold whitespace-nowrap transition flex items-center gap-2 ${
-            activeTab === 'analytics-favicon'
-              ? 'bg-gradient-to-r from-[#003893] via-indigo-900 to-[#DC143C] text-white shadow-md ring-2 ring-amber-400'
-              : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
-          }`}
-        >
-          <BarChart3 className="w-4 h-4 text-blue-500" />
-          <span>Google Analytics &amp; Favicon</span>
-          <span className="bg-amber-400 text-slate-900 text-[9.5px] font-black px-1.5 py-0.5 rounded-md uppercase tracking-wider">
-            Live Search
+          <span className="flex items-center gap-2">
+            {mobileNavOpen ? <X className="w-4 h-4 text-slate-500" /> : <Menu className="w-4 h-4 text-slate-500" />}
+            <span>Section: {activeNavMeta.label}</span>
           </span>
+          <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${mobileNavOpen ? 'rotate-180' : ''}`} />
         </button>
 
-        <button
-          onClick={() => { setActiveTab('settings'); setSearchQuery(''); }}
-          className={`px-4 py-2.5 rounded-2xl text-xs font-bold whitespace-nowrap transition flex items-center gap-2 ${
-            activeTab === 'settings' || activeTab === 'security'
-              ? 'bg-slate-900 text-white shadow-sm ring-2 ring-amber-400'
-              : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
-          }`}
-        >
-          <Settings className="w-4 h-4 text-amber-400" />
-          <span>Settings, Domains &amp; Identity</span>
-        </button>
+        {mobileNavOpen && (
+          <div className="mt-2 bg-white border border-slate-200 rounded-2xl p-3 shadow-sm space-y-4">
+            {adminNavGroups.map((group) => (
+              <div key={group.label} className="space-y-1">
+                <p className="px-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  {group.label}
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
+                  {group.items.map((item) => {
+                    const isActive =
+                      activeTab === item.id || (item.id === 'settings' && activeTab === 'security');
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => handleSelectAdminTab(item.id)}
+                        className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs font-semibold text-left transition cursor-pointer ${
+                          isActive
+                            ? 'bg-slate-900 text-white'
+                            : 'text-slate-700 hover:bg-slate-100'
+                        }`}
+                      >
+                        <span className="flex items-center gap-2 truncate">
+                          {item.icon}
+                          <span className="truncate">{item.label}</span>
+                        </span>
+                        {item.badge ? (
+                          <span className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-red-600 text-white">
+                            {item.badge}
+                          </span>
+                        ) : item.count !== undefined ? (
+                          <span className={`text-[11px] tabular-nums ${isActive ? 'text-slate-300' : 'text-slate-400'}`}>
+                            {item.count}
+                          </span>
+                        ) : null}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
+
+      {/* Main 4-Group Sidebar + Workspace Layout */}
+      <div className="grid grid-cols-1 lg:grid-cols-[248px_1fr] gap-6 items-start">
+        <aside className="hidden lg:block bg-white border border-slate-200 rounded-2xl p-3 space-y-5 shadow-xs">
+          {adminNavGroups.map((group) => (
+            <div key={group.label} className="space-y-1">
+              <p className="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                {group.label}
+              </p>
+              <nav className="space-y-0.5" aria-label={group.label}>
+                {group.items.map((item) => {
+                  const isActive =
+                    activeTab === item.id || (item.id === 'settings' && activeTab === 'security');
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => handleSelectAdminTab(item.id)}
+                      className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs font-semibold text-left transition cursor-pointer ${
+                        isActive
+                          ? 'bg-slate-900 text-white'
+                          : 'text-slate-700 hover:bg-slate-100'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2.5 truncate">
+                        <span className={isActive ? 'text-amber-300' : 'text-slate-400'}>
+                          {item.icon}
+                        </span>
+                        <span className="truncate">{item.label}</span>
+                      </span>
+                      {item.badge ? (
+                        <span className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-red-600 text-white shrink-0">
+                          {item.badge}
+                        </span>
+                      ) : item.count !== undefined ? (
+                        <span className={`text-[11px] tabular-nums shrink-0 ${isActive ? 'text-slate-300' : 'text-slate-400'}`}>
+                          {item.count}
+                        </span>
+                      ) : null}
+                    </button>
+                  );
+                })}
+              </nav>
+            </div>
+          ))}
+        </aside>
+
+        <div className="min-w-0 space-y-6">
 
       {/* ============================================================ */}
       {/* GOOGLE ANALYTICS MEASUREMENT ID & WEBSITE FAVICON (LIVE INTERNET & GOOGLE SEARCH) */}
       {/* ============================================================ */}
+      {activeTab === 'cms-hub' && (
+        <CmsQuickManagers
+          onNotify={showNotificationMsg}
+          setCurrentTab={setCurrentTab}
+          onJumpToAdminTab={(tab) => setActiveTab(tab)}
+        />
+      )}
+
+      {activeTab === 'domains' && <AdminDomainsManager />}
+
+      {activeTab === 'seo' && <AdminSeoSettingsManager onNotify={showNotificationMsg} />}
+
+      {activeTab === 'sms' && <AdminSmsToolsManager onNotify={showNotificationMsg} />}
+
+      {activeTab === 'live-alerts' && <AdminLiveAlertsManager onNotify={showNotificationMsg} />}
+
+      {activeTab === 'donations' && (
+        <AdminDonationsManager onNotify={showNotificationMsg} setCurrentTab={setCurrentTab} />
+      )}
+
+      {activeTab === 'navigation-menu' && (
+        <AdminNavigationMenuManager onNotify={showNotificationMsg} />
+      )}
+
+      {activeTab === 'user-roles' && <AdminUserRolesManager onNotify={showNotificationMsg} />}
+
       {activeTab === 'analytics-favicon' && (
         <div className="space-y-6">
           <AdminAnalyticsAndFaviconSettings
@@ -1158,7 +1227,7 @@ export default function AdminPanelView({ setCurrentTab }: AdminPanelViewProps) {
                   category: 'Sacred Water Ritual',
                   description: '',
                   significance: '',
-                  image: '/favicon.svg',
+                  image: DEFAULT_LOGO_URL,
                   rituals: ['Sanctification of water', 'River bank prayers']
                 });
                 setIsAddingTradition(true);
@@ -1590,7 +1659,7 @@ export default function AdminPanelView({ setCurrentTab }: AdminPanelViewProps) {
                   materials: 'Cotton, Silver Coin',
                   description: '',
                   significance: '',
-                  image: '/favicon.svg',
+                  image: DEFAULT_LOGO_URL,
                   features: ['Hand-woven', 'Ancestral Design']
                 });
                 setIsAddingDress(true);
@@ -2029,312 +2098,175 @@ export default function AdminPanelView({ setCurrentTab }: AdminPanelViewProps) {
           <AdminSettingsMetricsAndMembers />
 
           {/* ============================================================ */}
-          {/* OPTION 2: UPLOAD OWN LOGO (HEADER & FOOTER) */}
+          {/* UNIFIED OFFICIAL LOGO (HEADER, FOOTER, ID CARD & FAVICON)    */}
           {/* ============================================================ */}
-          <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6">
+          <div className="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-xs space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
               <div>
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-black uppercase tracking-wider text-[#003893] bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-full">
-                    Option 2
-                  </span>
-                  <h2 className="text-xl font-black text-slate-900 font-poppins flex items-center gap-2">
-                    <Upload className="w-5 h-5 text-[#003893]" />
-                    <span>Upload Own Logo (Header &amp; Footer)</span>
-                  </h2>
-                </div>
-                <p className="text-xs text-slate-500 mt-1">
-                  Upload custom official emblem logos for the site Header and Footer. Only the admin can upload, edit, or reset these logos.
+                <h2 className="text-lg font-black text-slate-900 font-poppins flex items-center gap-2">
+                  <Upload className="w-5 h-5 text-[#003893]" />
+                  <span>Official Logo</span>
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  One official emblem synced across the Header, Footer, Membership ID Cards, and browser favicon.
                 </p>
               </div>
               <button
                 type="button"
-                onClick={() => {
+                onClick={async () => {
+                  setUnifiedLogoDraft(DEFAULT_LOGO_URL);
                   resetLogos();
-                  showNotificationMsg('Reset both Header and Footer logos to authentic default BYCN emblem.');
+                  await saveUnifiedLogo(DEFAULT_LOGO_URL);
+                  showNotificationMsg('Official logo reset across header, footer, ID cards, and favicon.');
                 }}
-                className="text-xs font-bold text-slate-600 hover:text-red-600 bg-slate-50 hover:bg-red-50 border border-slate-200 hover:border-red-200 px-3 py-1.5 rounded-xl transition flex items-center gap-1.5 self-start sm:self-auto"
+                className="text-xs font-semibold text-slate-600 hover:text-red-700 bg-slate-50 hover:bg-red-50 border border-slate-200 hover:border-red-200 px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 self-start sm:self-auto cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                <span>Reset Both to Default Emblem</span>
+                <span>Reset to Official Default</span>
               </button>
             </div>
 
-            {/* 2-Column Responsive Logo Upload Grid */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {/* Box 1: Header Logo */}
-              <div className="bg-slate-50 rounded-2xl p-6 border border-slate-200 flex flex-col justify-between space-y-6">
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h3 className="text-base font-extrabold text-slate-900">
-                        Header Official Logo
-                      </h3>
-                      <p className="text-xs text-slate-500">
-                        Displayed in the top navigation bar across all website pages.
-                      </p>
-                    </div>
-                    <span className="text-[10px] font-black uppercase tracking-wider bg-red-100 text-[#DC143C] px-2.5 py-1 rounded-full">
-                      Header Bar
-                    </span>
-                  </div>
-
-                  {/* Header Bar Live Simulation Preview */}
-                  <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-sm flex items-center justify-between border-b-4 border-b-red-600">
-                    <div className="flex items-center space-x-3">
-                      <img
-                        src={headerLogo && headerLogo.trim() ? headerLogo.trim() : DEFAULT_LOGO_URL}
-                        alt="Header Logo Preview"
-                        className="w-12 h-12 rounded-full object-cover border-2 border-red-600 shadow-sm bg-white"
-                      />
-                      <div>
-                        <div className="text-xs font-black text-slate-900 leading-tight">
-                          Bote Youth Community Nepal
-                        </div>
-                        <div className="text-[10px] text-slate-500">
-                          Karmaiya, Sarlahi District
-                        </div>
-                      </div>
-                    </div>
-                    <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                      Live Preview
-                    </span>
-                  </div>
-
-                  {/* Header Logo Direct Uploader */}
-                  <DirectImageUploader
-                    label="Choose / Upload Header Logo Image"
-                    value={headerLogo}
-                    onChange={async (newVal) => {
-                      setHeaderLogo(newVal);
-                    }}
-                    aspectRatio="square"
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+              <div className="space-y-4">
+                <DirectImageUploader
+                  id="admin-unified-official-logo-uploader"
+                  label="Upload Official Logo (PNG, WebP, SVG)"
+                  value={unifiedLogoDraft}
+                  onChange={(newVal) => setUnifiedLogoDraft(newVal)}
+                  aspectRatio="square"
+                  maxDimension={512}
+                  hint="Auto-compressed to crisp WebP (max 512px) for fast page loads."
+                />
+                <div className="space-y-1">
+                  <label className="text-[11px] font-bold text-slate-600">Or paste image URL</label>
+                  <input
+                    type="url"
+                    value={unifiedLogoDraft}
+                    onChange={(e) => setUnifiedLogoDraft(e.target.value)}
+                    placeholder="https://... or /uploads/..."
+                    className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#003893] bg-white font-mono"
                   />
+                </div>
+                <button
+                  type="button"
+                  disabled={isSavingUnifiedLogo}
+                  onClick={async () => {
+                    try {
+                      setIsSavingUnifiedLogo(true);
+                      const safe = unifiedLogoDraft && unifiedLogoDraft.trim() ? unifiedLogoDraft.trim() : DEFAULT_LOGO_URL;
+                      const ok = await saveUnifiedLogo(safe);
+                      if (ok) {
+                        setHeaderLogo(safe);
+                        setFooterLogo(safe);
+                        showNotificationMsg('Official logo saved and applied everywhere.');
+                      } else {
+                        showNotificationMsg('Logo save failed. Check the sync error banner above and retry.');
+                      }
+                    } finally {
+                      setIsSavingUnifiedLogo(false);
+                    }
+                  }}
+                  className="w-full py-2.5 px-4 rounded-xl text-xs font-bold text-white bg-[#003893] hover:bg-blue-900 transition flex items-center justify-center gap-2 shadow-xs disabled:opacity-60 cursor-pointer"
+                >
+                  <Save className="w-4 h-4" />
+                  <span>{isSavingUnifiedLogo ? 'Saving Official Logo...' : 'Save Official Logo Everywhere'}</span>
+                </button>
+              </div>
 
-                  {/* Manual URL Input */}
-                  <div className="space-y-1">
-                    <label className="text-[11px] font-bold text-slate-600">Or Paste Direct Image / Emblem URL:</label>
+              {/* Live Unified Preview */}
+              <div className="space-y-3">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Live Preview</p>
+                <div className="bg-white rounded-xl p-4 border border-slate-200 flex items-center gap-3 border-b-2 border-b-[#DC143C]">
+                  <img
+                    src={resolveAssetUrl(unifiedLogoDraft || DEFAULT_LOGO_URL)}
+                    alt="Header preview"
+                    className="w-11 h-11 rounded-full object-cover border-2 border-[#DC143C] bg-white shrink-0"
+                  />
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-slate-900 truncate">Bote Youth Community Nepal</div>
+                    <div className="text-[11px] text-slate-500">Top Navigation Header</div>
+                  </div>
+                </div>
+                <div className="bg-[#0b1329] rounded-xl p-4 border border-slate-800 flex items-center gap-3">
+                  <img
+                    src={resolveAssetUrl(unifiedLogoDraft || DEFAULT_LOGO_URL)}
+                    alt="Footer preview"
+                    className="w-11 h-11 rounded-full object-cover border-2 border-amber-400 bg-white shrink-0"
+                  />
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-white truncate">Bote Youth Community Nepal</div>
+                    <div className="text-[11px] text-slate-400">Footer, Membership ID Card &amp; Favicon</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Collapsible Advanced Override */}
+            <div className="pt-4 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setShowAdvancedLogoOverrides((prev) => !prev)}
+                className="flex items-center gap-2 text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer"
+              >
+                {showAdvancedLogoOverrides ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                <span>Advanced: Set separate header &amp; footer logos</span>
+              </button>
+
+              {showAdvancedLogoOverrides && (
+                <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-3">
+                    <label className="block text-xs font-bold text-slate-800">Header Logo URL</label>
                     <input
                       type="url"
                       value={headerLogo}
                       onChange={(e) => setHeaderLogo(e.target.value)}
-                      placeholder="https://... or data:image/png..."
-                      className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#DC143C] bg-white font-mono"
+                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 bg-white font-mono"
                     />
-                  </div>
-
-                  {/* Dedicated Save Header Logo Button */}
-                  <button
-                    type="button"
-                    disabled={isSavingHeaderLogo}
-                    onClick={async () => {
-                      try {
-                        setIsSavingHeaderLogo(true);
-                        await saveHeaderLogo(headerLogo);
-                        showNotificationMsg('✅ Official Header Logo saved to cloud database and synced real-time!');
-                      } catch {
-                        showNotificationMsg('Header logo updated locally.');
-                      } finally {
-                        setIsSavingHeaderLogo(false);
-                      }
-                    }}
-                    className="w-full py-2.5 px-4 rounded-xl text-xs font-bold text-white bg-[#DC143C] hover:bg-red-700 active:scale-[0.99] transition flex items-center justify-center gap-2 shadow-sm disabled:opacity-50"
-                  >
-                    <Save className="w-4 h-4" />
-                    <span>{isSavingHeaderLogo ? 'Saving Header Logo...' : '💾 Save Official Header Logo'}</span>
-                  </button>
-                </div>
-
-                <div className="flex items-center justify-between pt-3 border-t border-slate-200 text-xs">
-                  <span className="text-slate-500">
-                    Status: <strong className="text-slate-700">{headerLogo === DEFAULT_LOGO_URL ? 'Official Default' : 'Custom Uploaded'}</strong>
-                  </span>
-                  {headerLogo !== DEFAULT_LOGO_URL && (
                     <button
                       type="button"
+                      disabled={isSavingHeaderLogo}
                       onClick={async () => {
-                        setHeaderLogo(DEFAULT_LOGO_URL);
-                        await saveHeaderLogo(DEFAULT_LOGO_URL);
-                        showNotificationMsg('Header logo reset to default emblem and synced across devices.');
+                        setIsSavingHeaderLogo(true);
+                        try {
+                          await saveHeaderLogo(headerLogo);
+                          showNotificationMsg('Header logo updated.');
+                        } finally {
+                          setIsSavingHeaderLogo(false);
+                        }
                       }}
-                      className="text-red-600 hover:text-red-800 font-bold text-xs flex items-center gap-1"
+                      className="px-3.5 py-2 rounded-lg text-xs font-bold text-white bg-slate-800 hover:bg-slate-900 disabled:opacity-50 cursor-pointer"
                     >
-                      <RotateCcw className="w-3 h-3" />
-                      <span>Reset Header to Default</span>
+                      {isSavingHeaderLogo ? 'Saving...' : 'Save Header Only'}
                     </button>
-                  )}
-                </div>
-              </div>
-
-              {/* Box 2: Footer Logo */}
-              <div className="bg-slate-50 rounded-2xl p-6 border border-slate-200 flex flex-col justify-between space-y-6">
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h3 className="text-base font-extrabold text-slate-900">
-                        Footer Official Logo
-                      </h3>
-                      <p className="text-xs text-slate-500">
-                        Displayed in the bottom footer of every page above contact coordinates.
-                      </p>
-                    </div>
-                    <span className="text-[10px] font-black uppercase tracking-wider bg-slate-900 text-white px-2.5 py-1 rounded-full">
-                      Footer Bar
-                    </span>
                   </div>
 
-                  {/* Footer Bar Live Simulation Preview */}
-                  <div className="bg-[#0b1329] rounded-xl p-4 border border-slate-800 shadow-sm flex items-center justify-between">
-                    <div className="flex items-center space-x-3">
-                      <img
-                        src={footerLogo && footerLogo.trim() ? footerLogo.trim() : DEFAULT_LOGO_URL}
-                        alt="Footer Logo Preview"
-                        className="w-12 h-12 rounded-full object-cover border-2 border-amber-400 shadow-sm bg-white"
-                      />
-                      <div>
-                        <div className="text-xs font-black text-white leading-tight">
-                          Bote Youth Community Nepal
-                        </div>
-                        <div className="text-[10px] text-slate-400">
-                          River Heritage &amp; Youth Council
-                        </div>
-                      </div>
-                    </div>
-                    <span className="text-[10px] font-bold text-amber-400 bg-amber-950/60 px-2 py-0.5 rounded border border-amber-800">
-                      Live Preview
-                    </span>
-                  </div>
-
-                  {/* Footer Logo Direct Uploader */}
-                  <DirectImageUploader
-                    label="Choose / Upload Footer Logo Image"
-                    value={footerLogo}
-                    onChange={async (newVal) => {
-                      setFooterLogo(newVal);
-                    }}
-                    aspectRatio="square"
-                  />
-
-                  {/* Manual URL Input & Copy Header */}
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between">
-                      <label className="text-[11px] font-bold text-slate-600">Or Paste Direct Image / Emblem URL:</label>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setFooterLogo(headerLogo);
-                          showNotificationMsg('Copied Header logo to Footer!');
-                        }}
-                        className="text-[10px] font-bold text-[#003893] hover:underline"
-                      >
-                        Copy from Header Logo
-                      </button>
-                    </div>
+                  <div className="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-3">
+                    <label className="block text-xs font-bold text-slate-800">Footer Logo URL</label>
                     <input
                       type="url"
                       value={footerLogo}
                       onChange={(e) => setFooterLogo(e.target.value)}
-                      placeholder="https://... or data:image/png..."
-                      className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#003893] bg-white font-mono"
+                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 bg-white font-mono"
                     />
-                  </div>
-
-                  {/* Dedicated Save Footer Logo Button */}
-                  <button
-                    type="button"
-                    disabled={isSavingFooterLogo}
-                    onClick={async () => {
-                      try {
-                        setIsSavingFooterLogo(true);
-                        await saveFooterLogo(footerLogo);
-                        showNotificationMsg('✅ Official Footer Logo saved to cloud database and synced real-time!');
-                      } catch {
-                        showNotificationMsg('Footer logo updated locally.');
-                      } finally {
-                        setIsSavingFooterLogo(false);
-                      }
-                    }}
-                    className="w-full py-2.5 px-4 rounded-xl text-xs font-bold text-white bg-[#003893] hover:bg-blue-900 active:scale-[0.99] transition flex items-center justify-center gap-2 shadow-sm disabled:opacity-50"
-                  >
-                    <Save className="w-4 h-4" />
-                    <span>{isSavingFooterLogo ? 'Saving Footer Logo...' : '💾 Save Official Footer Logo'}</span>
-                  </button>
-                </div>
-
-                <div className="flex items-center justify-between pt-3 border-t border-slate-200 text-xs">
-                  <span className="text-slate-500">
-                    Status: <strong className="text-slate-700">{footerLogo === DEFAULT_LOGO_URL ? 'Official Default' : 'Custom Uploaded'}</strong>
-                  </span>
-                  {footerLogo !== DEFAULT_LOGO_URL && (
                     <button
                       type="button"
+                      disabled={isSavingFooterLogo}
                       onClick={async () => {
-                        setFooterLogo(DEFAULT_LOGO_URL);
-                        await saveFooterLogo(DEFAULT_LOGO_URL);
-                        showNotificationMsg('Footer logo reset to default emblem and synced across devices.');
+                        setIsSavingFooterLogo(true);
+                        try {
+                          await saveFooterLogo(footerLogo);
+                          showNotificationMsg('Footer logo updated.');
+                        } finally {
+                          setIsSavingFooterLogo(false);
+                        }
                       }}
-                      className="text-red-600 hover:text-red-800 font-bold text-xs flex items-center gap-1"
+                      className="px-3.5 py-2 rounded-lg text-xs font-bold text-white bg-slate-800 hover:bg-slate-900 disabled:opacity-50 cursor-pointer"
                     >
-                      <RotateCcw className="w-3 h-3" />
-                      <span>Reset Footer to Default</span>
+                      {isSavingFooterLogo ? 'Saving...' : 'Save Footer Only'}
                     </button>
-                  )}
+                  </div>
                 </div>
-              </div>
-            </div>
-
-            {/* Master Action: Save Both Logos at Once */}
-            <div className="p-4 rounded-2xl bg-gradient-to-r from-slate-900 via-[#003893] to-slate-900 text-white flex flex-col sm:flex-row items-center justify-between gap-4 shadow-md">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center">
-                  <Sparkles className="w-5 h-5 text-amber-400" />
-                </div>
-                <div>
-                  <h4 className="text-xs font-black text-white uppercase tracking-wider">
-                    One-Click Dual Logo Sync
-                  </h4>
-                  <p className="text-[11px] text-white/80">
-                    Save both Header and Footer logos together and broadcast to all live clients simultaneously.
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                disabled={isSavingBothLogos}
-                onClick={async () => {
-                  try {
-                    setIsSavingBothLogos(true);
-                    await saveBothLogos(headerLogo, footerLogo);
-                    showNotificationMsg('⚡ Both Header and Footer logos saved and broadcast across all devices!');
-                  } catch {
-                    showNotificationMsg('Logos saved locally.');
-                  } finally {
-                    setIsSavingBothLogos(false);
-                  }
-                }}
-                className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs transition flex items-center justify-center gap-2 shadow disabled:opacity-50"
-              >
-                <Save className="w-4 h-4" />
-                <span>{isSavingBothLogos ? 'Broadcasting...' : '💾 Save Both Header & Footer Logos Now'}</span>
-              </button>
-            </div>
-
-            {/* Quick Live Preview Action */}
-            <div className="pt-2 flex flex-wrap items-center justify-between gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
-              <div className="flex items-center gap-2">
-                <CheckCircle className="w-4 h-4 text-emerald-600" />
-                <span className="text-xs font-bold text-slate-700">
-                  Logo changes apply instantly to the Header &amp; Footer across all pages.
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setCurrentTab('home')}
-                className="text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 px-4 py-2 rounded-xl transition flex items-center gap-1.5 shadow-sm"
-              >
-                <Globe className="w-3.5 h-3.5 text-amber-400" />
-                <span>View Changes on Live Site &rarr;</span>
-              </button>
+              )}
             </div>
           </div>
 
@@ -2451,6 +2383,8 @@ export default function AdminPanelView({ setCurrentTab }: AdminPanelViewProps) {
           </div>
         </div>
       )}
+        </div>
+      </div>
     </div>
   );
 }

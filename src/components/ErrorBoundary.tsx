@@ -34,6 +34,22 @@ export default class ErrorBoundary extends React.Component<Props, State> {
   public componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
     console.error('App Error Caught by ErrorBoundary:', error, errorInfo);
     this.setState({ errorInfo });
+
+    const msg = `${error?.name || ''} ${error?.message || ''}`;
+    const isDynamicImportError =
+      /Failed to fetch dynamically imported module|Importing a module script failed|Loading chunk \d+ failed|ChunkLoadError/i.test(
+        msg
+      );
+
+    if (isDynamicImportError && typeof window !== 'undefined') {
+      const key = 'bycn_chunk_reload_once';
+      const lastAttempt = Number(sessionStorage.getItem(key) || '0');
+      const now = Date.now();
+      if (now - lastAttempt > 15000) {
+        sessionStorage.setItem(key, String(now));
+        window.location.reload();
+      }
+    }
   }
 
   private handleReset = () => {

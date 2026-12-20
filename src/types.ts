@@ -11,6 +11,9 @@ export type TabType =
   | 'home'
   | 'about'
   | 'history'
+  | 'timeline'
+  | 'community'
+  | 'digital-id'
   | 'cultures'
   | 'language'
   | 'dress'
@@ -21,7 +24,17 @@ export type TabType =
   | 'follow'
   | 'themes-studio'
   | 'admin'
-  | 'notices';
+  | 'notices'
+  | 'donation';
+
+export interface NavigationMenuItem {
+  id: string;
+  tab: TabType;
+  labelEn: string;
+  labelNe: string;
+  visible: boolean;
+  order: number;
+}
 
 export interface LeaderProfile {
   id: string;
@@ -58,9 +71,12 @@ export interface CultureTradition {
   season: string;
   category: string;
   description: string;
+  descriptionNepali?: string;
   significance: string;
+  significanceNepali?: string;
   image: string;
   rituals: string[];
+  ritualsNepali?: string[];
 }
 
 export interface TraditionalDressItem {
@@ -70,9 +86,12 @@ export interface TraditionalDressItem {
   gender: 'women' | 'men' | 'both';
   materials: string;
   description: string;
+  descriptionNepali?: string;
   significance: string;
+  significanceNepali?: string;
   image: string;
   features: string[];
+  featuresNepali?: string[];
 }
 
 export interface ScholarshipProgram {
@@ -83,8 +102,11 @@ export interface ScholarshipProgram {
   awardAmount: string;
   deadline: string;
   eligibility: string;
+  eligibilityNepali?: string;
   description: string;
+  descriptionNepali?: string;
   criteria: string[];
+  criteriaNepali?: string[];
   status: 'open' | 'closed';
 }
 
@@ -138,7 +160,9 @@ export interface CostumeItem {
   wearer: 'men' | 'women' | 'both';
   fabric: string;
   description: string;
+  descriptionNepali?: string;
   culturalSignificance: string;
+  culturalSignificanceNepali?: string;
   accessories: string[];
   image: string;
   featured?: boolean;
@@ -248,6 +272,7 @@ export interface CommunityPost {
   content: string;
   contentNepali?: string;
   date?: string;
+  publishedDate?: string;
   priority?: PostPriority;
   author?: string;
   authorName?: string;
@@ -379,6 +404,7 @@ export interface SiteIdentityConfig {
   googleAnalyticsEnabled?: boolean;
   googleSiteVerificationCode?: string;
   favicon?: string;
+  navigationMenu?: NavigationMenuItem[];
 }
 
 export interface PollOption {
@@ -414,5 +440,172 @@ export interface CommunityPollConfig {
   voterLogs: PollVoterLog[];
   totalVotes: number;
   updatedAt?: string;
+}
+
+export type NoticeCategory = 'General' | 'Event' | 'Urgent' | 'Opportunity' | 'Meeting';
+
+export interface CustomMetricCounter {
+  id: string;
+  label: string;
+  labelNepali?: string;
+  value: number;
+  suffix?: string;
+  visible: boolean;
+}
+
+export interface ChapterRecord {
+  id: string;
+  name: string;
+  district: string;
+  coordinator?: string;
+  memberEstimate?: number;
+}
+
+export interface HeroContentConfig {
+  title: string;
+  titleNepali: string;
+  slogan?: string;
+  sloganNepali?: string;
+  subtitle: string;
+  subtitleNepali: string;
+  ctaPrimaryLabel: string;
+  ctaSecondaryLabel: string;
+  heroImage: string;
+}
+
+export interface MetricsVisibilityConfig {
+  showMembers: boolean;
+  showEvents: boolean;
+  showNotices: boolean;
+  showChapters: boolean;
+  customCounters: CustomMetricCounter[];
+}
+
+export interface SeoSettingsConfig {
+  metaTitleEn: string;
+  metaTitleNe: string;
+  metaDescriptionEn: string;
+  metaDescriptionNe: string;
+  keywords: string;
+  canonicalUrl: string;
+  ogImage: string;
+  indexingEnabled: boolean;
+  sitemapEnabled: boolean;
+  updatedAt?: string;
+}
+
+export interface SmsBroadcastRecord {
+  id: string;
+  targetGroup: 'all' | 'chapter' | 'volunteers' | 'urgent' | 'custom';
+  targetLabel: string;
+  recipientsCount: number;
+  message: string;
+  language: 'en' | 'ne' | 'both';
+  scheduledAt?: string;
+  sentAt: string;
+  status: 'queued' | 'simulated' | 'failed';
+  notes?: string;
+}
+
+export interface LiveTickerAlert {
+  id: string;
+  textEn: string;
+  textNe: string;
+  priority: 'urgent' | 'event' | 'info';
+  pinned: boolean;
+  active: boolean;
+  dismissible: boolean;
+  targetTab?: TabType;
+  scheduledAt?: string;
+  createdAt: string;
+}
+
+export type UserRoleType = 'admin' | 'editor' | 'volunteer' | 'member';
+
+export interface CommunityRoleAssignment {
+  memberId: string;
+  role: UserRoleType;
+  updatedAt: string;
+}
+
+export interface CmsDraftPayload {
+  hero: HeroContentConfig;
+  metricsConfig: MetricsVisibilityConfig;
+  chapters: ChapterRecord[];
+  updatedAt: string;
+  publishedAt?: string;
+}
+
+export type DonationPaymentMethod =
+  | 'esewa'
+  | 'khalti'
+  | 'fonepay'
+  | 'bank'
+  | 'cash'
+  | 'pledge';
+
+export type DonationStatus = 'pending_verification' | 'verified' | 'rejected';
+
+export interface DonationGatewaySettings {
+  enabled: boolean;
+  currency: 'NPR' | 'USD';
+  presetAmounts: number[];
+  headlineEn: string;
+  headlineNe: string;
+  instructionsEn: string;
+  instructionsNe: string;
+  requireTransactionRef: boolean;
+  esewa: {
+    enabled: boolean;
+    merchantId: string;
+    accountName: string;
+    qrImageUrl: string;
+    mode: 'sandbox' | 'live';
+  };
+  khalti: {
+    enabled: boolean;
+    merchantId: string;
+    accountName: string;
+    qrImageUrl: string;
+    mode: 'sandbox' | 'live';
+  };
+  fonepay: {
+    enabled: boolean;
+    merchantLabel: string;
+    qrImageUrl: string;
+  };
+  bank: {
+    enabled: boolean;
+    bankName: string;
+    accountName: string;
+    accountNumber: string;
+    branch: string;
+    swiftCode: string;
+  };
+  updatedAt?: string;
+}
+
+export interface DonationGatewayStatus {
+  esewaConfigured: boolean;
+  khaltiConfigured: boolean;
+  stripeConfigured: boolean;
+}
+
+export interface DonationRecord {
+  id: string;
+  refId: string;
+  donorName: string;
+  contact: string;
+  amount: number;
+  currency: 'NPR' | 'USD';
+  fund: string;
+  paymentMethod: DonationPaymentMethod;
+  transactionRef: string;
+  message: string;
+  status: DonationStatus;
+  source: 'public' | 'admin';
+  treasurerNote?: string;
+  createdAt: string;
+  verifiedAt?: string;
 }
 

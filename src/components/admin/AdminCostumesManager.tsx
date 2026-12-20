@@ -8,6 +8,7 @@ import { useCommunityData } from '../../context/CommunityDataContext';
 import { CostumeItem } from '../../types';
 import DirectImageUploader from '../DirectImageUploader';
 import { resolveAssetUrl } from '../../services/storagePersistence';
+import { DEFAULT_LOGO_URL } from '../../data/communityData';
 import { Plus, Edit3, Trash2, Shirt, Tag, Check, Sparkles, Search, CheckCircle } from 'lucide-react';
 
 export default function AdminCostumesManager() {
@@ -176,8 +177,10 @@ export default function AdminCostumesManager() {
             <div className="space-y-3">
               <div className="h-48 rounded-2xl overflow-hidden bg-slate-100 border border-slate-200 relative">
                 <img
-                  src={resolveAssetUrl(c.image && c.image.trim() && !c.image.includes('images.unsplash.com') ? c.image.trim() : '/favicon.svg')}
+                  src={resolveAssetUrl(c.image && c.image.trim() && !c.image.includes('images.unsplash.com') ? c.image.trim() : DEFAULT_LOGO_URL)}
                   alt={c.name}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover"
                 />
                 <span className="absolute bottom-2 left-2 bg-slate-900/80 text-amber-300 text-[10px] font-black uppercase px-2 py-0.5 rounded">

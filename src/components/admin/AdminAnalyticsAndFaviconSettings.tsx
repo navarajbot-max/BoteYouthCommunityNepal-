@@ -45,7 +45,7 @@ export default function AdminAnalyticsAndFaviconSettings({
   const { siteIdentity, saveFavicon, saveGoogleAnalytics, saveGoogleSiteVerification } = useCommunityData();
 
   // Favicon states
-  const [currentFavicon, setCurrentFavicon] = useState(siteIdentity.favicon || '/favicon.svg');
+  const [currentFavicon, setCurrentFavicon] = useState(siteIdentity.favicon || DEFAULT_LOGO_URL);
   const [isSavingFavicon, setIsSavingFavicon] = useState(false);
   const [faviconSuccess, setFaviconSuccess] = useState<string | null>(null);
   const [copiedFaviconUrl, setCopiedFaviconUrl] = useState(false);
@@ -77,7 +77,7 @@ export default function AdminAnalyticsAndFaviconSettings({
   // Sync with context if updated externally
   useEffect(() => {
     if (siteIdentity.favicon !== undefined) {
-      setCurrentFavicon(siteIdentity.favicon || '/favicon.svg');
+      setCurrentFavicon(siteIdentity.favicon || DEFAULT_LOGO_URL);
     }
     if (siteIdentity.googleAnalyticsId !== undefined) {
       setGaId(siteIdentity.googleAnalyticsId);
@@ -121,11 +121,11 @@ export default function AdminAnalyticsAndFaviconSettings({
 
   // Reset to default emblem
   const handleResetFavicon = async () => {
-    setCurrentFavicon('/favicon.svg');
+    setCurrentFavicon(DEFAULT_LOGO_URL);
     setHasNewCustomUpload(false);
-    applyFaviconToDocument('/favicon.svg');
-    await saveFavicon('/favicon.svg');
-    const msg = 'Custom favicon removed and reset to default vector emblem.';
+    applyFaviconToDocument(DEFAULT_LOGO_URL);
+    await saveFavicon(DEFAULT_LOGO_URL);
+    const msg = 'Custom favicon removed and reset to the official BYCN emblem.';
     setFaviconSuccess(msg);
     if (showNotification) showNotification(msg, 'info');
     setTimeout(() => setFaviconSuccess(null), 4000);
@@ -474,7 +474,8 @@ export default function AdminAnalyticsAndFaviconSettings({
                 value={currentFavicon}
                 onChange={handleCustomUploadChange}
                 aspectRatio="square"
-                hint="Recommended: 32x32px, 48x48px, or 64x64px. Supports .ico, .png, .svg, .webp, .jpg."
+                maxDimension={512}
+                hint="Recommended: square PNG/WebP/SVG (auto-optimized to max 512px WebP)."
               />
 
               {/* DEDICATED PROMINENT SAVE FAVICON BUTTON DIRECTLY UNDER UPLOADER */}

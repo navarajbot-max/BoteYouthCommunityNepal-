@@ -126,7 +126,7 @@ export default function AdminNoticesManager() {
     setMeetingMinutes('');
     setFiles([]);
     setPhotos([]);
-    setEventBanner('/uploads/header_logo_1789693983380_aok4s.png');
+    setEventBanner('/uploads/header_logo_1789693984575_mmutt.png');
     setEventStartDate(new Date(Date.now() + 86400000 * 7).toISOString().split('T')[0]);
     setEventEndDate(new Date(Date.now() + 86400000 * 7).toISOString().split('T')[0]);
     setEventVenue('Karmaiya, Sarlahi District, Madhesh Province');
@@ -198,7 +198,15 @@ export default function AdminNoticesManager() {
         try {
           const res = await fetch('/api/upload-file', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+              'Content-Type': 'application/json',
+              ...(localStorage.getItem('byc_admin_master_passcode_v3')
+                ? { 'x-admin-passcode': localStorage.getItem('byc_admin_master_passcode_v3') || '' }
+                : {}),
+              ...(localStorage.getItem('bycn_admin_email')
+                ? { 'x-admin-email': localStorage.getItem('bycn_admin_email') || '' }
+                : {})
+            },
             body: JSON.stringify({
               fileData: base64Data,
               fileName: file.name,
@@ -261,7 +269,15 @@ export default function AdminNoticesManager() {
         try {
           const res = await fetch('/api/upload-image', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+              'Content-Type': 'application/json',
+              ...(localStorage.getItem('byc_admin_master_passcode_v3')
+                ? { 'x-admin-passcode': localStorage.getItem('byc_admin_master_passcode_v3') || '' }
+                : {}),
+              ...(localStorage.getItem('bycn_admin_email')
+                ? { 'x-admin-email': localStorage.getItem('bycn_admin_email') || '' }
+                : {})
+            },
             body: JSON.stringify({
               image: base64Data,
               category: 'post_photo'

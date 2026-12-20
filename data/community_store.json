@@ -766,14 +766,14 @@
       "boteyouth.org",
       "botecommunity.com"
     ],
-    "headerLogo": "/api/uploads/header_logo_1789693984575_mmutt.png",
-    "footerLogo": "/api/uploads/footer_logo_1789693984591_rf4tp.png",
+    "headerLogo": "/uploads/header_logo_1789693984575_mmutt.png",
+    "footerLogo": "/uploads/header_logo_1789693984575_mmutt.png",
     "theme": "nepali-flag",
     "googleSiteVerificationCode": "ZZ8jKxT9NeljW8zcOXO1HjIn5-weF8pC0qVd4hsZoEw",
     "updatedAt": "2026-09-16T13:17:11.485Z",
-    "favicon": "/uploads/Select_or_Drag_Favicon_Image_File_1793940404301_mr0qw.png",
-    "googleAnalyticsId": "G-BYCN892024",
-    "googleAnalyticsEnabled": true
+    "favicon": "/uploads/header_logo_1789693984575_mmutt.png",
+    "googleAnalyticsId": "",
+    "googleAnalyticsEnabled": false
   },
   "customDomains": {
     "primaryDomain": "boteyouthcommunity.org.np",

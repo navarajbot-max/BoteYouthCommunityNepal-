@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { useCommunityData } from '../context/CommunityDataContext';
 import { resolveAssetUrl } from '../services/storagePersistence';
+import { DEFAULT_LOGO_URL } from '../data/communityData';
 
 export interface MembershipCardData {
   id?: string;
@@ -55,7 +56,9 @@ export default function MembershipIdCard({
   onClose,
   showAdminControls = false
 }: MembershipIdCardProps) {
-  const { updateMemberStatus } = useCommunityData();
+  const { updateMemberStatus, siteIdentity } = useCommunityData();
+  const officialLogoUrl =
+    (siteIdentity?.headerLogo && siteIdentity.headerLogo.trim()) || DEFAULT_LOGO_URL;
   const cardRef = useRef<HTMLDivElement>(null);
   const [isDownloading, setIsDownloading] = useState(false);
   const [saveSuccessMsg, setSaveSuccessMsg] = useState<string | null>(null);
@@ -292,14 +295,31 @@ export default function MembershipIdCard({
         }}
       >
         {/* Subtle Watermark Decorative Seal */}
-        <div className="absolute right-4 top-16 pointer-events-none opacity-10">
-          <span className="text-[120px] font-black leading-none">🇳🇵</span>
+        <div className="absolute right-4 top-14 pointer-events-none opacity-10">
+          <img
+            src={resolveAssetUrl(officialLogoUrl)}
+            alt=""
+            aria-hidden="true"
+            className="w-28 h-28 rounded-full object-cover grayscale brightness-150"
+          />
         </div>
 
         {/* Card Header */}
         <div className="flex items-start justify-between border-b border-white/20 pb-3 mb-4">
           <div className="flex items-center space-x-3">
-            <span className="text-3xl filter drop-shadow">🇳🇵</span>
+            <img
+              src={resolveAssetUrl(officialLogoUrl)}
+              alt="Bote Youth Community Nepal Logo"
+              className="w-11 h-11 rounded-full object-cover border-2 border-amber-300 bg-white shadow-md shrink-0"
+              crossOrigin="anonymous"
+              onError={(e) => {
+                const target = e.target as HTMLImageElement;
+                if (!target.dataset.fallbackApplied) {
+                  target.dataset.fallbackApplied = '1';
+                  target.src = resolveAssetUrl(DEFAULT_LOGO_URL);
+                }
+              }}
+            />
             <div>
               <h4 className="font-poppins font-black text-sm sm:text-base text-white tracking-wide leading-tight">
                 BOTE YOUTH COMMUNITY NEPAL

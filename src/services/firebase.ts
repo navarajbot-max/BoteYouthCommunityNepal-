@@ -241,26 +241,60 @@ const CONTENT_COLLECTION = 'community_content';
 const SITE_SETTINGS_DOC_ID = 'site_settings';
 const MASTER_CONTENT_DOC_ID = 'master_data';
 
+/**
+ * Strip large inline base64 data URLs before persisting to Firestore
+ * so documents never exceed Firestore's 1 MiB document size limit.
+ */
+function stripInlineBase64<T>(input: T): T {
+  if (typeof input === 'string') {
+    if (input.startsWith('data:') && input.length > 8192) {
+      return '' as unknown as T;
+    }
+    return input;
+  }
+  if (Array.isArray(input)) {
+    return input.map((item) => stripInlineBase64(item)) as unknown as T;
+  }
+  if (input && typeof input === 'object') {
+    const out: Record<string, any> = {};
+    for (const [k, v] of Object.entries(input)) {
+      if (v !== undefined) {
+        out[k] = stripInlineBase64(v);
+      }
+    }
+    return out as T;
+  }
+  return input;
+}
+
 export interface FirebaseSiteSettings {
   headerLogo?: string;
   footerLogo?: string;
+  favicon?: string;
   theme?: string;
   siteName?: string;
   tagline?: string;
   updatedAt?: string;
+  lastUpdated?: number;
   [key: string]: any;
 }
 
 /**
- * Save site identity settings (Header Logo, Footer Logo, Theme, etc.) to Firestore.
+ * Save site identity settings (Header Logo, Footer Logo, Favicon, Theme, etc.) to Firestore.
  */
-export async function saveSiteSettingsToFirebase(settings: FirebaseSiteSettings): Promise<boolean> {
+export async function saveSiteSettingsToFirebase(
+  settings: FirebaseSiteSettings,
+  versionTs?: number
+): Promise<boolean> {
   try {
     const firestore = getFirestoreDb();
     const docRef = doc(firestore, CONFIG_COLLECTION, SITE_SETTINGS_DOC_ID);
+    const ts = typeof versionTs === 'number' && versionTs > 0 ? versionTs : Date.now();
+    const safeSettings = stripInlineBase64(settings);
     await setDoc(docRef, {
-      ...settings,
-      updatedAt: new Date().toISOString()
+      ...safeSettings,
+      updatedAt: new Date(ts).toISOString(),
+      lastUpdated: ts
     }, { merge: true });
     return true;
   } catch (err) {
@@ -318,13 +352,19 @@ export function subscribeToSiteSettings(
 /**
  * Save master community content (Leaders, History, Dress, Language, Metrics) to Firestore.
  */
-export async function saveMasterDataToFirebase(data: Record<string, any>): Promise<boolean> {
+export async function saveMasterDataToFirebase(
+  data: Record<string, any>,
+  versionTs?: number
+): Promise<boolean> {
   try {
     const firestore = getFirestoreDb();
     const docRef = doc(firestore, CONTENT_COLLECTION, MASTER_CONTENT_DOC_ID);
+    const ts = typeof versionTs === 'number' && versionTs > 0 ? versionTs : Date.now();
+    const safeData = stripInlineBase64(data);
     await setDoc(docRef, {
-      ...data,
-      updatedAt: new Date().toISOString()
+      ...safeData,
+      updatedAt: new Date(ts).toISOString(),
+      lastUpdated: ts
     }, { merge: true });
     return true;
   } catch (err) {
@@ -384,13 +424,18 @@ export const LEADERS_DOC_ID = 'leaders_data';
 /**
  * Save Leaders list directly to Firestore (community_content/leaders_data)
  */
-export async function saveLeadersToFirebase(leaders: LeaderProfile[]): Promise<boolean> {
+export async function saveLeadersToFirebase(
+  leaders: LeaderProfile[],
+  versionTs?: number
+): Promise<boolean> {
   try {
     const firestore = getFirestoreDb();
     const docRef = doc(firestore, CONTENT_COLLECTION, LEADERS_DOC_ID);
+    const ts = typeof versionTs === 'number' && versionTs > 0 ? versionTs : Date.now();
     await setDoc(docRef, {
-      leaders,
-      updatedAt: new Date().toISOString()
+      leaders: stripInlineBase64(leaders),
+      updatedAt: new Date(ts).toISOString(),
+      lastUpdated: ts
     }, { merge: true });
     return true;
   } catch (err) {
@@ -425,13 +470,18 @@ export const CENTRAL_OFFICE_DOC_ID = 'central_office';
 /**
  * Save Karmaiya Central Office full details to Firestore.
  */
-export async function saveCentralOfficeToFirebase(office: KarmaiyaCentralOfficeDetails): Promise<boolean> {
+export async function saveCentralOfficeToFirebase(
+  office: KarmaiyaCentralOfficeDetails,
+  versionTs?: number
+): Promise<boolean> {
   try {
     const firestore = getFirestoreDb();
     const docRef = doc(firestore, CONFIG_COLLECTION, CENTRAL_OFFICE_DOC_ID);
+    const ts = typeof versionTs === 'number' && versionTs > 0 ? versionTs : Date.now();
     await setDoc(docRef, {
-      ...office,
-      updatedAt: new Date().toISOString()
+      ...stripInlineBase64(office),
+      updatedAt: new Date(ts).toISOString(),
+      lastUpdated: ts
     }, { merge: true });
     return true;
   } catch (err) {

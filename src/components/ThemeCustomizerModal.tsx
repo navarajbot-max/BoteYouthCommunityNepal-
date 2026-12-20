@@ -8,6 +8,7 @@ import { useTheme } from '../context/ThemeContext';
 import { ThemeType } from '../types';
 import { generateBloggerXmlTheme, generateWordPressThemeZip } from '../utils/themeGenerators';
 import { DEFAULT_LOGO_URL } from '../data/communityData';
+import { resolveAssetUrl } from '../services/storagePersistence';
 import {
   X,
   Palette,
@@ -386,7 +387,7 @@ ${wpFiles['functions.php']}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
                 <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 flex items-center gap-4">
                   <img
-                    src={headerLogo && headerLogo.trim() ? headerLogo.trim() : DEFAULT_LOGO_URL}
+                    src={resolveAssetUrl(headerLogo && headerLogo.trim() ? headerLogo.trim() : DEFAULT_LOGO_URL)}
                     alt="Header Logo Preview"
                     className="w-14 h-14 rounded-full object-cover border-2 border-[#DC143C] shadow-md bg-white shrink-0"
                   />
@@ -401,7 +402,7 @@ ${wpFiles['functions.php']}
 
                 <div className="bg-slate-900 p-4 rounded-2xl border border-slate-800 flex items-center gap-4 text-white">
                   <img
-                    src={footerLogo && footerLogo.trim() ? footerLogo.trim() : DEFAULT_LOGO_URL}
+                    src={resolveAssetUrl(footerLogo && footerLogo.trim() ? footerLogo.trim() : DEFAULT_LOGO_URL)}
                     alt="Footer Logo Preview"
                     className="w-14 h-14 rounded-full object-cover border-2 border-amber-400 shadow-md bg-white shrink-0"
                   />

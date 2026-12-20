@@ -4,6 +4,7 @@
  */
 
 import React, { useState } from 'react';
+import JSZip from 'jszip';
 import {
   Layout,
   Table,
@@ -248,8 +249,7 @@ export default function BloggerAdminPanelManager() {
 
   const handleDownloadZip = async () => {
     try {
-      const JSZipModule = (await import('jszip')).default;
-      const zip = new JSZipModule();
+      const zip = new JSZip();
       const xml = generateCustomXml();
 
       const readme = `================================================================================

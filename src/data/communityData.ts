@@ -15,7 +15,7 @@ import {
   CommunityPollConfig
 } from '../types';
 
-export const DEFAULT_LOGO_URL = '/uploads/header_logo_1789693983380_aok4s.png';
+export const DEFAULT_LOGO_URL = '/uploads/header_logo_1789693984575_mmutt.png';
 
 // 10 Detailed Leadership Profiles as explicitly requested by user
 export const LEADERSHIP_PROFILES: LeaderProfile[] = [
@@ -267,7 +267,7 @@ export const CULTURAL_TRADITIONS: CultureTradition[] = [
     category: 'Sacred River Ritual',
     description: 'The supreme spiritual assembly of the Bote community. Families gather on the banks of the Bagmati and Narayani rivers to worship Sansari Devi (Goddess of the Universe) and aquatic spirits. Elders offer red vermillion, flowers, and milk into the currents to ensure tranquil waters, safe boating lanes, and protection from monsoon floods.',
     significance: 'Protects boat operators and fishers from whirlpools and natural disasters while reinforcing clan solidarity.',
-    image: '/favicon.svg',
+    image: DEFAULT_LOGO_URL,
     rituals: [
       'Elder chants invoking river deities before dawn',
       'Sanctification of traditional dugout wooden boats with vermillion and ceremonial flags',
@@ -283,7 +283,7 @@ export const CULTURAL_TRADITIONS: CultureTradition[] = [
     category: 'Indigenous Engineering',
     description: 'The Bote canoe is an architectural marvel of indigenous woodworking. Carved from a single massive trunk of Simal (silk-cotton) or Sal timber, artisans use adzes (chari) to hollow out the hull uniformly so the boat remains buoyant and balanced through turbulent Himalayan river rapids.',
     significance: 'Demonstrates deep traditional ecological knowledge and woodworking heritage dating back centuries.',
-    image: '/uploads/header_logo_1789693983380_aok4s.png',
+    image: DEFAULT_LOGO_URL,
     rituals: [
       'Prayer to the forest spirits before tree harvesting',
       'Precision adze carving and uniform thickness balance testing',
@@ -298,7 +298,7 @@ export const CULTURAL_TRADITIONS: CultureTradition[] = [
     category: 'Ancestral Rites',
     description: 'On Maghe Sankranti, Bote community members wake before sunrise to take ritual baths in the sacred rivers. They offer prayers to ancestors, consume forest sweet potatoes (Tarul), sesame sweets, and organize riverbank archery and dugout rowing demonstrations.',
     significance: 'Celebrates the transition of the sun, family reunions, and homage to river ancestral souls.',
-    image: '/favicon.svg',
+    image: DEFAULT_LOGO_URL,
     rituals: [
       'Holy river dip at Bagmati Ghat at sunrise',
       'Offering of sesame and wild river herbs to departed elders',
@@ -313,7 +313,7 @@ export const CULTURAL_TRADITIONS: CultureTradition[] = [
     category: 'Handicraft Heritage',
     description: 'Harvesting wild elephant grass (choya and khar) along the river floodplains, Bote artisans weave specialized conical fish traps (Khungri) and storage baskets (Dhoko, Dala). These traps allow river water to flow freely while capturing specific adult fish without harming juveniles.',
     significance: 'Eco-friendly, biodegradable fishing gear exemplifying sustainable indigenous aquatic harvesting.',
-    image: '/uploads/header_logo_1789693983380_aok4s.png',
+    image: DEFAULT_LOGO_URL,
     rituals: [
       'Seasonal harvesting of mature river reeds',
       'Soaking and splitting bamboo fibers into pliable strands',
@@ -332,7 +332,7 @@ export const TRADITIONAL_DRESS_ITEMS: TraditionalDressItem[] = [
     materials: 'Handwoven coarse cotton, dyed in deep red, indigo blue, or dark black borders.',
     description: 'The Gunya is a traditional cotton wrap skirt draped gracefully slightly above the ankles, allowing women to wade into river waters while fishing or washing without soaking the hem. It is paired with a snug, contrasting red or blue cotton blouse (Cholo) and tied at the waist with a Patuka sash.',
     significance: 'Provides thermal ease in humid inner-Terai river valleys while upholding distinct indigenous modesty.',
-    image: '/favicon.svg',
+    image: DEFAULT_LOGO_URL,
     features: [
       'Raised hemline for riparian wading',
       'Wide waist-sash (Patuka) providing back support during heavy basket carrying',
@@ -347,7 +347,7 @@ export const TRADITIONAL_DRESS_ITEMS: TraditionalDressItem[] = [
     materials: 'Lightweight handloom khadi cotton and wool-blend waistcoat.',
     description: 'Bote men wear a short cotton loincloth or dhoti tied securely above the knees for unrestricted rowing and net casting. Over the torso, they wear a breathable bhoto (undershirt) and an open waistcoat with inner utility pockets for holding fishing hooks and tobacco.',
     significance: 'Optimized for agility in rapid river currents and single-log boat navigation.',
-    image: '/favicon.svg',
+    image: DEFAULT_LOGO_URL,
     features: [
       'Short knee-length wrap allowing athletic rowing balance',
       'Utility waistcoat designed for carrying river tools',
@@ -362,7 +362,7 @@ export const TRADITIONAL_DRESS_ITEMS: TraditionalDressItem[] = [
     materials: 'Pure silver, brass, and sacred glass bead strands (Pote).',
     description: 'During Sansari Puja, weddings, and communal assemblies, Bote women adorn themselves with heavy silver ornaments. The Hansuli is a solid, torc-like silver neckband sitting high on the collarbone, complemented by ornate nose rings (Bulaki) and carved silver anklets (Kalli).',
     significance: 'Symbols of marital grace, generational inheritance, and spiritual protection from water spirits.',
-    image: '/uploads/header_logo_1789693983380_aok4s.png',
+    image: DEFAULT_LOGO_URL,
     features: [
       'Hansuli: Solid hand-forged silver neck collar',
       'Bulaki: Filigree brass/gold septal ornament',
@@ -701,7 +701,7 @@ export const INITIAL_COMMUNITY_POSTS: CommunityPost[] = [
       {
         id: 'file-notice-ga-2026',
         name: 'General_Assembly_Circular_Notice_2026.pdf',
-        url: '/uploads/header_logo_1789693983380_aok4s.png',
+        url: DEFAULT_LOGO_URL,
         size: '1.2 MB',
         type: 'pdf'
       }
@@ -749,21 +749,21 @@ export const INITIAL_COMMUNITY_POSTS: CommunityPost[] = [
       {
         id: 'file-doc-bylaws-81',
         name: 'BYCN_Constitution_and_ByLaws_2081_Official.pdf',
-        url: '/uploads/header_logo_1789693983380_aok4s.png',
+        url: DEFAULT_LOGO_URL,
         size: '2.8 MB',
         type: 'pdf'
       },
       {
         id: 'file-doc-scholarship-guide',
         name: 'Student_Scholarship_Application_Guidelines_2026.docx',
-        url: '/uploads/header_logo_1789693983380_aok4s.png',
+        url: DEFAULT_LOGO_URL,
         size: '520 KB',
         type: 'document'
       },
       {
         id: 'file-doc-audit-report',
         name: 'Audited_Annual_Financial_Report_FY81_82.pdf',
-        url: '/uploads/header_logo_1789693983380_aok4s.png',
+        url: DEFAULT_LOGO_URL,
         size: '1.9 MB',
         type: 'pdf'
       }
@@ -783,9 +783,9 @@ export const INITIAL_COMMUNITY_POSTS: CommunityPost[] = [
     isPublished: true,
     pinned: false,
     photos: [
-      '/uploads/header_logo_1789693983380_aok4s.png',
+      DEFAULT_LOGO_URL,
       '/uploads/Leader_Profile_Photo_1789693773254_i4fzp.png',
-      '/favicon.svg'
+      DEFAULT_LOGO_URL
     ],
     createdAt: '2026-03-08T14:20:00.000Z'
   },
@@ -801,7 +801,7 @@ export const INITIAL_COMMUNITY_POSTS: CommunityPost[] = [
     eventTime: '08:00 AM onwards (Daily)',
     eventVenue: 'Bagmati Riverbank Confluence, Karmaiya, Ward No. 11, Sarlahi',
     eventOrganizer: 'Bote Youth Community Nepal in coordination with Bagmati Municipality',
-    eventBanner: '/uploads/header_logo_1789693983380_aok4s.png',
+    eventBanner: DEFAULT_LOGO_URL,
     registrationUrl: 'https://boteyouthcommunity.org.np',
     priority: 'high',
     author: 'Festival Organizing Committee',

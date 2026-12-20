@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import { resolveAssetUrl } from '../services/storagePersistence';
 import { useLanguage } from '../context/LanguageContext';
+import { DEFAULT_LOGO_URL } from '../data/communityData';
 
 export interface TimelineEvent {
   id: string;
@@ -59,7 +60,7 @@ export const HISTORICAL_EVENTS: TimelineEvent[] = [
       'Established the sacred relationship between the Bote people and Nepal’s river ecosystems, strictly forbidding the poisoning of waters.',
     riverLocation: 'Bagmati & Narayani River Basins',
     tag: 'Animist Roots',
-    image: '/favicon.svg',
+    image: DEFAULT_LOGO_URL,
     artifacts: ['Clay vermillion pots', 'Choya reed cast-nets', 'Sacred water river offerings']
   },
   {
@@ -76,7 +77,7 @@ export const HISTORICAL_EVENTS: TimelineEvent[] = [
       'Recognized Bote boatmen as indispensable state navigators, granting them tax exemptions and autonomous ghat governance.',
     riverLocation: 'Historic River Ghats (Bagmati, Trisuli, Narayani)',
     tag: 'Royal Charters',
-    image: '/uploads/header_logo_1789693983380_aok4s.png',
+    image: DEFAULT_LOGO_URL,
     artifacts: ['Copper royal seals', 'Traditional ferry oars', 'Customary ghat toll registers']
   },
   {
@@ -93,7 +94,7 @@ export const HISTORICAL_EVENTS: TimelineEvent[] = [
       'Created indigenous watercraft capable of safely navigating Class IV rapids carrying cargo, cattle, and dozens of passengers.',
     riverLocation: 'Karmaiya Old Ghat, Sarlahi',
     tag: 'Woodcraft Masterpiece',
-    image: '/uploads/header_logo_1789693983380_aok4s.png',
+    image: DEFAULT_LOGO_URL,
     artifacts: ['Iron carving adze (Chari)', 'Simal heartwood', 'Controlled fire-charring tools']
   },
   {
@@ -110,7 +111,7 @@ export const HISTORICAL_EVENTS: TimelineEvent[] = [
       'Spurred community introspection and the first grassroots meetings to protect indigenous linguistic identity and land claims.',
     riverLocation: 'Bagmati Highway Crossing, Sarlahi',
     tag: 'Highway Era',
-    image: '/favicon.svg',
+    image: DEFAULT_LOGO_URL,
     artifacts: ['Bridge displacement petitions', 'Community savings ledgers', 'Cast nets']
   },
   {
@@ -127,7 +128,7 @@ export const HISTORICAL_EVENTS: TimelineEvent[] = [
       'Granted formal constitutional recognition and state provisions for the safeguarding of the Bote language, customs, and educational quotas.',
     riverLocation: 'National Schedule of Nepal',
     tag: 'Constitutional Status',
-    image: '/uploads/header_logo_1789693983380_aok4s.png',
+    image: DEFAULT_LOGO_URL,
     artifacts: ['NFDIN Gazette', 'Endangered Janajati schedule', 'Tribal registration certs']
   },
   {
@@ -144,7 +145,7 @@ export const HISTORICAL_EVENTS: TimelineEvent[] = [
       'Began the creation of the first community-driven Tarahi Bote lexicon and oral folklore audio archives.',
     riverLocation: 'Karmaiya (Sarlahi) & Chitwan Valleys',
     tag: 'Linguistic Heritage',
-    image: '/favicon.svg',
+    image: DEFAULT_LOGO_URL,
     artifacts: ['Census records', 'Audio tape reels of elder folktales', 'Tarahi phonetic charts']
   },
   {
@@ -381,8 +382,10 @@ export default function InteractiveHistoryTimeline({
                 <div className="lg:col-span-5 space-y-4 flex flex-col justify-between">
                   <div className="relative rounded-2xl overflow-hidden h-64 sm:h-72 border border-slate-200 shadow-inner group">
                     <img
-                      src={resolveAssetUrl(activeEvent.image && activeEvent.image.trim() && !activeEvent.image.includes('images.unsplash.com') ? activeEvent.image.trim() : '/favicon.svg')}
+                      src={resolveAssetUrl(activeEvent.image && activeEvent.image.trim() && !activeEvent.image.includes('images.unsplash.com') ? activeEvent.image.trim() : DEFAULT_LOGO_URL)}
                       alt={activeEvent.title}
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent flex flex-col justify-end p-4 text-white">

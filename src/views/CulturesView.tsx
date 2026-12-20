@@ -9,6 +9,7 @@ import { useCommunityData } from '../context/CommunityDataContext';
 import { useLanguage } from '../context/LanguageContext';
 import { Anchor, Sparkles, Music, Volume2, VolumeX, ArrowRight } from 'lucide-react';
 import { resolveAssetUrl } from '../services/storagePersistence';
+import { DEFAULT_LOGO_URL } from '../data/communityData';
 
 interface CulturesViewProps {
   setCurrentTab: (tab: TabType) => void;
@@ -100,8 +101,10 @@ export default function CulturesView({ setCurrentTab }: CulturesViewProps) {
           >
             <div className="w-full md:w-56 h-48 rounded-2xl overflow-hidden shadow shrink-0 bg-slate-100 border border-slate-200">
               <img
-                src={resolveAssetUrl(trad.image && trad.image.trim() && !trad.image.includes('images.unsplash.com') ? trad.image.trim() : '/favicon.svg')}
+                src={resolveAssetUrl(trad.image && trad.image.trim() && !trad.image.includes('images.unsplash.com') ? trad.image.trim() : DEFAULT_LOGO_URL)}
                 alt={trad.title}
+                loading="lazy"
+                decoding="async"
                 className="w-full h-full object-cover"
               />
             </div>

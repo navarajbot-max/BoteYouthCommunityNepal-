@@ -8,6 +8,7 @@ import { TabType, LeaderProfile } from '../types';
 import { useCommunityData } from '../context/CommunityDataContext';
 import { useLanguage } from '../context/LanguageContext';
 import { resolveAssetUrl, getSynchronousCachedAsset } from '../services/storagePersistence';
+import { DEFAULT_LOGO_URL } from '../data/communityData';
 import {
   Sailboat,
   Waves,
@@ -206,14 +207,16 @@ export default function BentoGridSection({
             <span className="bg-slate-100 text-slate-700 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider font-nepali">
               {isNepali ? 'काष्ठकला' : 'Craftsmanship'}
             </span>
-            <span className="w-2.5 h-2.5 rounded-full bg-red-600 animate-pulse"></span>
+            <span className="w-2 h-2 rounded-full bg-red-600/80"></span>
           </div>
 
           <div className="h-36 bg-slate-100 rounded-2xl overflow-hidden relative group my-2">
             <img
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-              src={resolveAssetUrl('/uploads/header_logo_1789693983380_aok4s.png')}
-              alt="Dugout Canoe"
+              src={resolveAssetUrl(DEFAULT_LOGO_URL)}
+              alt="Bote Youth Community Nepal Emblem"
+              loading="lazy"
+              decoding="async"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/30 to-transparent flex items-end p-3">
               <p className="text-white text-xs font-bold leading-tight font-nepali">
