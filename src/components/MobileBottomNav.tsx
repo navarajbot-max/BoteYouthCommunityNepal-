@@ -4,9 +4,11 @@
  */
 
 import React from 'react';
-import { Home, Bell, Clock, IdCard, Users } from 'lucide-react';
+import { Home, Bell, HeartHandshake, IdCard, Users } from 'lucide-react';
 import { TabType } from '../types';
 import { useLanguage } from '../context/LanguageContext';
+import { useCommunityData } from '../context/CommunityDataContext';
+import { resolveNavigationMenu } from '../services/navigationConfig';
 
 interface MobileBottomNavProps {
   currentTab: TabType;
@@ -15,18 +17,26 @@ interface MobileBottomNavProps {
 
 export default function MobileBottomNav({ currentTab, setCurrentTab }: MobileBottomNavProps) {
   const { isNepali } = useLanguage();
+  const { siteIdentity } = useCommunityData();
+
+  const liveMenu = resolveNavigationMenu(siteIdentity?.navigationMenu);
+  const labelFor = (tab: TabType, fallbackEn: string, fallbackNe: string) => {
+    const match = liveMenu.find((m) => m.tab === tab);
+    if (match) return isNepali ? match.labelNe : match.labelEn;
+    return isNepali ? fallbackNe : fallbackEn;
+  };
 
   const items: Array<{ tab: TabType; label: string; icon: React.ReactNode }> = [
-    { tab: 'home', label: isNepali ? 'गृह' : 'Home', icon: <Home className="w-4 h-4" /> },
-    { tab: 'notices', label: isNepali ? 'सूचना' : 'Notices', icon: <Bell className="w-4 h-4" /> },
-    { tab: 'timeline', label: isNepali ? 'समयरेखा' : 'Timeline', icon: <Clock className="w-4 h-4" /> },
-    { tab: 'digital-id', label: isNepali ? 'कार्ड' : 'Digital ID', icon: <IdCard className="w-4 h-4" /> },
-    { tab: 'community', label: isNepali ? 'समुदाय' : 'Community', icon: <Users className="w-4 h-4" /> }
+    { tab: 'home', label: labelFor('home', 'Home', 'गृह'), icon: <Home className="w-4 h-4" /> },
+    { tab: 'notices', label: labelFor('notices', 'Notices', 'सूचना'), icon: <Bell className="w-4 h-4" /> },
+    { tab: 'donation', label: labelFor('donation', 'Donation', 'सहयोग'), icon: <HeartHandshake className="w-4 h-4" /> },
+    { tab: 'digital-id', label: labelFor('digital-id', 'Digital ID', 'कार्ड'), icon: <IdCard className="w-4 h-4" /> },
+    { tab: 'community', label: labelFor('community', 'Community', 'समुदाय'), icon: <Users className="w-4 h-4" /> }
   ];
 
   const isActive = (tab: TabType) => {
     if (tab === 'community') {
-      return ['community', 'leaders', 'cultures', 'language', 'dress', 'empower', 'scholarships', 'about', 'history'].includes(currentTab);
+      return ['community', 'leaders', 'cultures', 'language', 'dress', 'empower', 'scholarships', 'about', 'history', 'timeline'].includes(currentTab);
     }
     return currentTab === tab;
   };
@@ -46,12 +56,12 @@ export default function MobileBottomNav({ currentTab, setCurrentTab }: MobileBot
             aria-current={active ? 'page' : undefined}
             className={`min-w-[56px] min-h-[44px] px-1.5 rounded-lg flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold transition-colors cursor-pointer ${
               active
-                ? 'text-[#0E3B6E] dark:text-sky-400'
-                : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                ? 'text-[#DC143C] dark:text-rose-400'
+                : 'text-slate-600 dark:text-slate-400 hover:text-[#003893] dark:hover:text-sky-300'
             }`}
           >
             {item.icon}
-            <span className="whitespace-nowrap">{item.label}</span>
+            <span className="whitespace-nowrap truncate max-w-[68px]">{item.label}</span>
           </button>
         );
       })}

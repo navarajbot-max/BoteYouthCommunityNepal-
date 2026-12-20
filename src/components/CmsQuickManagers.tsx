@@ -20,7 +20,9 @@ import {
   Clock,
   Sparkles,
   ExternalLink,
-  Rocket
+  Rocket,
+  Menu,
+  HeartHandshake
 } from 'lucide-react';
 import {
   ChapterRecord,
@@ -40,7 +42,7 @@ import {
 interface CmsQuickManagersProps {
   onNotify: (msg: string) => void;
   setCurrentTab: (tab: TabType) => void;
-  onJumpToAdminTab: (tab: 'notices' | 'members' | 'history' | 'leaders') => void;
+  onJumpToAdminTab: (tab: 'notices' | 'members' | 'history' | 'leaders' | 'navigation-menu' | 'donations') => void;
 }
 
 export default function CmsQuickManagers({
@@ -272,6 +274,26 @@ export default function CmsQuickManagers({
             <ExternalLink className="w-3 h-3" />
           </button>
         </div>
+      </div>
+
+      {/* Quick Admin Shortcuts: Menu Editing & Donations */}
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => onJumpToAdminTab('navigation-menu')}
+          className="min-h-[38px] px-4 rounded-lg border border-[#003893]/30 dark:border-sky-700 bg-white dark:bg-slate-900 hover:bg-blue-50 dark:hover:bg-slate-800 text-[#003893] dark:text-sky-300 text-xs font-bold inline-flex items-center gap-2 cursor-pointer"
+        >
+          <Menu className="w-4 h-4" />
+          <span>{isNepali ? 'नेभिगेसन मेनु सम्पादन' : 'Edit Navigation Menu'}</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => onJumpToAdminTab('donations')}
+          className="min-h-[38px] px-4 rounded-lg border border-[#DC143C]/30 dark:border-rose-700 bg-white dark:bg-slate-900 hover:bg-rose-50 dark:hover:bg-slate-800 text-[#DC143C] dark:text-rose-300 text-xs font-bold inline-flex items-center gap-2 cursor-pointer"
+        >
+          <HeartHandshake className="w-4 h-4" />
+          <span>{isNepali ? 'दान र पेमेन्ट गेटवे' : 'Donations & Gateways'}</span>
+        </button>
       </div>
 
       {/* Live Data-Bound KPI Summary */}

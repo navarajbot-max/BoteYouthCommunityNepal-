@@ -64,14 +64,14 @@ export default function QuickSearchModal({
     const pageItems: SearchResultItem[] = [
       { id: 'pg-home', group: 'Pages', title: isNepali ? 'गृहपृष्ठ' : 'Home', subtitle: 'Overview & Live Metrics', action: () => { setCurrentTab('home'); onClose(); } },
       { id: 'pg-notices', group: 'Pages', title: isNepali ? 'सूचनाहरू' : 'Public Notices Board', subtitle: 'Search alerts, events, meetings & opportunities', action: () => { setCurrentTab('notices'); onClose(); } },
-      { id: 'pg-timeline', group: 'Pages', title: isNepali ? 'समयरेखा' : 'Interactive Timeline', subtitle: 'Explore heritage milestones & council history', action: () => { setCurrentTab('timeline'); onClose(); } },
+      { id: 'pg-donation', group: 'Pages', title: isNepali ? 'सहयोग / दान' : 'Donation & Support', subtitle: 'Support scholarships, language revival & relief', action: () => { setCurrentTab('donation'); onClose(); } },
       { id: 'pg-community', group: 'Pages', title: isNepali ? 'समुदाय' : 'Community Hub', subtitle: 'Leaders, chapters, rituals, dictionary & scholarships', action: () => { setCurrentTab('community'); onClose(); } },
       { id: 'pg-id', group: 'Pages', title: isNepali ? 'डिजिटल कार्ड' : 'Digital ID Card Portal', subtitle: 'Lookup, print ISO ID-1 card, export PNG/PDF', action: () => { setCurrentTab('digital-id'); onClose(); } },
       { id: 'pg-scholar', group: 'Pages', title: isNepali ? 'छात्रवृत्ति' : 'Scholarships & Grants', subtitle: 'Student eligibility & active funding', action: () => { setCurrentTab('scholarships'); onClose(); } },
       { id: 'pg-story', group: 'Pages', title: isNepali ? 'बोटे कथा' : 'Bote Story', subtitle: 'History, river origins & single-log canoe heritage', action: () => { setCurrentTab('history'); onClose(); } },
       { id: 'pg-dress', group: 'Pages', title: isNepali ? 'संस्कृति र पोशाक' : 'Culture & Dress', subtitle: 'Traditional attire, silver ornaments & costumes', action: () => { setCurrentTab('dress'); onClose(); } },
-      { id: 'pg-donation', group: 'Pages', title: isNepali ? 'सहयोग / दान' : 'Donation & Support', subtitle: 'Support scholarships, language revival & relief', action: () => { setCurrentTab('donation'); onClose(); } },
-      { id: 'pg-admin', group: 'Pages', title: isNepali ? 'व्यवस्थापक' : 'Admin CMS Dashboard', subtitle: 'Manage notices, timeline, members & metrics', action: () => { setCurrentTab('admin'); onClose(); } }
+      { id: 'pg-timeline', group: 'Pages', title: isNepali ? 'समयरेखा' : 'Interactive Timeline', subtitle: 'Explore heritage milestones & council history', action: () => { setCurrentTab('timeline'); onClose(); } },
+      { id: 'pg-admin', group: 'Pages', title: isNepali ? 'व्यवस्थापक' : 'Admin CMS Dashboard', subtitle: 'Manage notices, menu, donations, members & metrics', action: () => { setCurrentTab('admin'); onClose(); } }
     ];
 
     const noticeItems: SearchResultItem[] = posts
