@@ -118,7 +118,7 @@ export default function UrgentTickerBanner({
     >
       {/* Left Label */}
       <div
-        className={`self-stretch px-3 sm:px-4 flex items-center gap-1.5 text-white text-xs font-bold tracking-wide shrink-0 ${
+        className={`relative z-10 self-stretch px-3 sm:px-4 flex items-center gap-1.5 text-white text-xs font-bold tracking-wide shrink-0 border-r border-white/20 ${
           hasUrgent ? 'bg-[#B81031]' : 'bg-[#002B70]'
         }`}
       >
@@ -131,8 +131,17 @@ export default function UrgentTickerBanner({
       </div>
 
       {/* Slim Single-Line Legible Track (marquee pauses on hover/focus and stops under prefers-reduced-motion) */}
-      <div className="flex-1 overflow-hidden relative px-2">
-        <div className="hidden motion-reduce:flex items-center justify-center py-1.5">
+      <div className="flex-1 min-w-0 overflow-hidden relative">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 left-0 w-6 z-[5] bg-gradient-to-r from-[var(--surface-announcement)] to-transparent"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 w-6 z-[5] bg-gradient-to-l from-[var(--surface-announcement)] to-transparent"
+        />
+
+        <div className="hidden motion-reduce:flex items-center justify-center py-1.5 px-4">
           <button
             type="button"
             onClick={activeItem.onClick}
@@ -143,13 +152,13 @@ export default function UrgentTickerBanner({
           </button>
         </div>
 
-        <div className="bycn-ticker-track items-center motion-reduce:hidden py-1.5">
+        <div className="bycn-ticker-track items-center motion-reduce:hidden py-1.5 pl-6">
           {[...items, ...items].map((item, idx) => (
             <button
               key={`${item.id}-${idx}`}
               type="button"
               onClick={item.onClick}
-              className="inline-flex items-center gap-2 px-5 text-sm font-medium text-white hover:text-amber-200 transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-2 px-6 text-sm font-medium text-white hover:text-amber-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
               <span className="font-semibold text-amber-200">
                 {item.priority === 'urgent'
@@ -160,7 +169,7 @@ export default function UrgentTickerBanner({
               </span>
               <span className="text-blue-200/70" aria-hidden="true">·</span>
               <span>{item.text}</span>
-              <ArrowRight className="w-3 h-3 text-blue-200" aria-hidden="true" />
+              <ArrowRight className="w-3 h-3 text-blue-200 shrink-0" aria-hidden="true" />
             </button>
           ))}
         </div>
@@ -171,7 +180,7 @@ export default function UrgentTickerBanner({
         type="button"
         onClick={handleDismiss}
         aria-label={isNepali ? 'सूचना पट्टी बन्द गर्नुहोस्' : 'Dismiss announcement bar'}
-        className="self-stretch min-w-[40px] px-2.5 text-blue-100 hover:text-white hover:bg-white/15 transition-colors shrink-0 cursor-pointer border-l border-white/15 inline-flex items-center justify-center"
+        className="relative z-10 self-stretch min-w-[40px] px-2.5 text-blue-100 hover:text-white hover:bg-white/15 transition-colors shrink-0 cursor-pointer border-l border-white/15 inline-flex items-center justify-center"
       >
         <X className="w-3.5 h-3.5" aria-hidden="true" />
       </button>

@@ -4,7 +4,7 @@
  */
 
 import React from 'react';
-import { MapPin, Phone, Mail, ShieldCheck, ArrowUpRight } from 'lucide-react';
+import { MapPin, Phone, Mail, ShieldCheck, ArrowUpRight, Clock } from 'lucide-react';
 import { TabType } from '../types';
 import { useCommunityData } from '../context/CommunityDataContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -141,17 +141,19 @@ export default function Footer({ setCurrentTab }: FooterProps) {
                 >
                   {centralOffice?.primaryPhone || '+977-9806389212'}
                 </a>
-                {centralOffice?.secondaryPhone && centralOffice.secondaryPhone !== centralOffice.primaryPhone && (
-                  <>
-                    <span aria-hidden="true" className="text-blue-200/60">·</span>
-                    <a
-                      href={`tel:${centralOffice.secondaryPhone}`}
-                      className="hover:text-white tabular-nums"
-                    >
-                      {centralOffice.secondaryPhone}
-                    </a>
-                  </>
-                )}
+                {centralOffice?.secondaryPhone &&
+                  centralOffice.secondaryPhone !== centralOffice.primaryPhone &&
+                  !centralOffice.secondaryPhone.includes('9800000001') && (
+                    <>
+                      <span aria-hidden="true" className="text-blue-200/60">·</span>
+                      <a
+                        href={`tel:${centralOffice.secondaryPhone}`}
+                        className="hover:text-white tabular-nums"
+                      >
+                        {centralOffice.secondaryPhone}
+                      </a>
+                    </>
+                  )}
               </li>
               <li className="flex items-center gap-2">
                 <Mail className="w-4 h-4 shrink-0 text-amber-200" aria-hidden="true" />
@@ -161,6 +163,13 @@ export default function Footer({ setCurrentTab }: FooterProps) {
                 >
                   {centralOffice?.officialEmail || siteIdentity?.contactEmail || 'boteyouthcommunitynepal@gmail.com'}
                 </a>
+              </li>
+              <li className="flex items-start gap-2">
+                <Clock className="w-4 h-4 mt-0.5 shrink-0 text-amber-200" aria-hidden="true" />
+                <span className="leading-snug">
+                  {centralOffice?.officeHours ||
+                    (isNepali ? 'आइतबार – शुक्रबार: बिहान १०:०० – बेलुका ५:००' : 'Sun – Fri: 10:00 AM – 5:00 PM')}
+                </span>
               </li>
               <li className="pt-1">
                 <button
@@ -177,8 +186,17 @@ export default function Footer({ setCurrentTab }: FooterProps) {
           </div>
         </div>
 
-        <div className="mt-8 pt-5 border-t border-white/15 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs sm:text-sm text-blue-100">
-          <p>© {new Date().getFullYear()} Bote Youth Community Nepal. All rights reserved.</p>
+        <div className="mt-8 pt-5 border-t border-white/15 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs sm:text-sm text-blue-100 text-center sm:text-left">
+          <p>
+            © {new Date().getFullYear()} Bote Youth Community Nepal ·{' '}
+            {centralOffice?.daoRegistrationNo
+              ? centralOffice.daoRegistrationNo.split('(')[0].trim()
+              : 'DAO Reg. 142/080/081'}
+            {' · '}
+            {centralOffice?.swcAffiliationNo
+              ? centralOffice.swcAffiliationNo.split('(')[0].trim()
+              : 'SWC 56214'}
+          </p>
           <p>{t('footer.rights', 'Honoring Indigenous Water Traditions.')}</p>
         </div>
       </div>

@@ -359,7 +359,7 @@ export default function HomeView({
               {isNepali ? 'प्रत्यक्ष तथ्याङ्क तथा सामग्री विवरण' : 'Live Metrics & Community Counters'}
             </h2>
             <span className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
-              {isNepali ? 'CMS बाट सम्पादन योग्य' : 'Editable in Admin Panel'}
+              {isNepali ? 'राष्ट्रिय जनगणना २०२१ तथा प्रत्यक्ष अभिलेख' : 'NSO Census 2021 & Live Registry'}
             </span>
           </div>
           <LiveMetricsStrip setCurrentTab={setCurrentTab} compact />

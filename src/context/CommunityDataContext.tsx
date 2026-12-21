@@ -154,7 +154,7 @@ const DEFAULT_SITE_IDENTITY: SiteIdentityConfig = {
   siteName: 'BoteYouthCommunityNepal',
   tagline: 'Preserving Heritage • Empowering the Future',
   location: 'Karmaiya, Sarlahi Ward 11, Bagmati Municipality, Sarlahi, Nepal',
-  contactPhone: '+977-9800000001',
+  contactPhone: '+977-9806389212',
   contactEmail: 'boteyouthcommunitynepal@gmail.com',
   aboutSummary: 'The official collective of Bote youth and community elders dedicated to indigenous river protection, Tarahi Bote language preservation, and youth empowerment in Sarlahi and across Nepal.',
   authorizedEmails: ['navarajbot@gmail.com', 'boteyouthcommunitynepal@gmail.com'],

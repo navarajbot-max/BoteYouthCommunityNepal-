@@ -17,7 +17,7 @@ interface LiveMetricsStripProps {
 }
 
 export default function LiveMetricsStrip({ setCurrentTab, compact = false }: LiveMetricsStripProps) {
-  const { registeredMembers, posts } = useCommunityData();
+  const { registeredMembers, posts, leaders, communityMetrics } = useCommunityData();
   const { isNepali } = useLanguage();
 
   const [metricsConfig, setMetricsConfig] = useState(() => communityRepository.getMetricsConfig().data);
@@ -52,7 +52,32 @@ export default function LiveMetricsStrip({ setCurrentTab, compact = false }: Liv
     [registeredMembers, posts, chapters, metricsConfig.customCounters]
   );
 
-  const cards: Array<{
+  const verifiedMetricCards = useMemo(() => {
+    const tabMap: Record<string, TabType> = {
+      population: 'about',
+      wards: 'community',
+      scholarship: 'scholarships',
+      pride: 'cultures'
+    };
+    const neLabelMap: Record<string, { label: string; sub: string }> = {
+      population: { label: 'बोटे जनसंख्या', sub: 'राष्ट्रिय जनगणना २०२१ (NSO)' },
+      wards: { label: 'परिषद वडाहरू', sub: 'सर्लाही र नारायणी केन्द्र' },
+      scholarship: { label: 'छात्रवृत्ति कोष', sub: 'SEE तथा विश्वविद्यालय अनुदान' },
+      pride: { label: 'आदिवासी पहिचान', sub: 'जल पूजा र तराही भाषा' }
+    };
+    return (communityMetrics || []).slice(0, 4).map((m) => {
+      const ne = neLabelMap[m.id];
+      return {
+        id: `verified-${m.id}`,
+        label: isNepali && ne ? ne.label : m.title,
+        sublabel: isNepali && ne ? ne.sub : m.subtitle || m.lastUpdated || 'Verified record',
+        displayValue: m.value,
+        targetTab: tabMap[m.id] || 'about'
+      };
+    });
+  }, [communityMetrics, isNepali]);
+
+  const liveCards: Array<{
     id: string;
     label: string;
     sublabel: string;
@@ -62,72 +87,72 @@ export default function LiveMetricsStrip({ setCurrentTab, compact = false }: Liv
   }> = [];
 
   if (metricsConfig.showMembers) {
-    cards.push({
+    liveCards.push({
       id: 'members',
-      label: isNepali ? 'सक्रिय युवा सदस्य' : 'Registered Members',
-      sublabel: isNepali ? 'प्रत्यक्ष दर्ता रेकर्ड' : 'Active youth registry',
+      label: isNepali ? 'दर्ता भएका सदस्य' : 'Registered Members',
+      sublabel: isNepali ? 'प्रत्यक्ष सदस्य अभिलेख' : 'Live member registry',
       value: live.registeredMembers,
       targetTab: 'digital-id'
     });
   }
 
-  if (metricsConfig.showEvents) {
-    cards.push({
-      id: 'events',
-      label: isNepali ? 'सक्रिय कार्यक्रम' : 'Programs & Events',
-      sublabel: isNepali ? 'आगामी तथा चालु' : 'Scheduled initiatives',
-      value: live.activeEvents,
-      targetTab: 'notices'
-    });
-  }
-
   if (metricsConfig.showNotices) {
-    cards.push({
+    liveCards.push({
       id: 'notices',
       label: isNepali ? 'सार्वजनिक सूचना' : 'Published Notices',
-      sublabel: isNepali ? 'मान्य तथा सक्रिय' : 'Official notice board',
+      sublabel: isNepali ? 'सक्रिय सूचना पाटी' : 'Active official notices',
       value: live.publishedNotices,
       targetTab: 'notices'
     });
   }
 
+  if (leaders.length > 0) {
+    liveCards.push({
+      id: 'leaders',
+      label: isNepali ? 'कार्यसमिति नेतृत्व' : 'Executive Leaders',
+      sublabel: isNepali ? 'केन्द्रीय तथा स्थानीय प्रतिनिधि' : 'Verified committee profiles',
+      value: leaders.length,
+      targetTab: 'leaders'
+    });
+  }
+
   if (metricsConfig.showChapters) {
-    cards.push({
+    liveCards.push({
       id: 'chapters',
-      label: isNepali ? 'स्थानीय शाखाहरू' : 'Local Chapters',
-      sublabel: isNepali ? 'जिल्ला कार्यक्षेत्र' : 'Active working units',
+      label: isNepali ? 'स्थानीय शाखाहरू' : 'Active Chapters',
+      sublabel: isNepali ? 'सर्लाही, रौतहट, चितवन, नवलपुर' : 'Working regional units',
       value: live.localChapters,
       targetTab: 'community'
     });
   }
 
   for (const counter of live.customCounters) {
-    cards.push({
+    liveCards.push({
       id: counter.id,
       label: isNepali && counter.labelNepali ? counter.labelNepali : counter.label,
-      sublabel: isNepali ? 'समुदाय सूचक' : 'Community counter',
+      sublabel: isNepali ? 'समुदाय सूचक' : 'Community record',
       value: counter.value,
       suffix: counter.suffix,
       targetTab: 'community'
     });
   }
 
-  if (cards.length === 0) return null;
+  if (verifiedMetricCards.length === 0 && liveCards.length === 0) return null;
 
   return (
     <section
       aria-label={isNepali ? 'समुदायको प्रत्यक्ष तथ्याङ्क' : 'Live community metrics'}
       className="w-full"
     >
-      <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] overflow-hidden grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 divide-x divide-[var(--border-subtle)]">
-        {cards.map((card, idx) => (
+      <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--border-subtle)] overflow-hidden grid grid-cols-2 lg:grid-cols-4 gap-px">
+        {verifiedMetricCards.map((card) => (
           <button
             key={card.id}
             type="button"
             onClick={() => setCurrentTab(card.targetTab)}
             className={`group text-left bg-[var(--surface-elevated)] hover:bg-[var(--surface-subtle)] transition-colors flex flex-col justify-between cursor-pointer ${
               compact ? 'p-4' : 'p-5'
-            } ${idx >= 4 ? 'border-t border-[var(--border-subtle)]' : ''}`}
+            }`}
           >
             <div className="flex items-start justify-between gap-2">
               <p className="text-sm font-semibold text-[var(--text-secondary)] leading-snug">
@@ -139,11 +164,40 @@ export default function LiveMetricsStrip({ setCurrentTab, compact = false }: Liv
               />
             </div>
 
-            <div className="mt-2.5 text-3xl sm:text-[32px] font-display font-bold tracking-tight leading-none tabular-nums text-[var(--accent-navy)]">
+            <div className="mt-2.5 text-2xl sm:text-[28px] font-display font-bold tracking-tight leading-none tabular-nums text-[var(--accent-navy)]">
+              {card.displayValue}
+            </div>
+
+            <p className="mt-2 text-xs sm:text-[13px] text-[var(--text-muted)] leading-snug">
+              {card.sublabel}
+            </p>
+          </button>
+        ))}
+
+        {liveCards.map((card) => (
+          <button
+            key={card.id}
+            type="button"
+            onClick={() => setCurrentTab(card.targetTab)}
+            className={`group text-left bg-[var(--surface-elevated)] hover:bg-[var(--surface-subtle)] transition-colors flex flex-col justify-between cursor-pointer ${
+              compact ? 'p-4' : 'p-5'
+            }`}
+          >
+            <div className="flex items-start justify-between gap-2">
+              <p className="text-sm font-semibold text-[var(--text-secondary)] leading-snug">
+                {card.label}
+              </p>
+              <ArrowUpRight
+                className="w-4 h-4 text-[var(--text-muted)] opacity-60 group-hover:opacity-100 group-hover:text-[var(--accent-crimson)] transition-all shrink-0 mt-0.5"
+                aria-hidden="true"
+              />
+            </div>
+
+            <div className="mt-2.5 text-2xl sm:text-[28px] font-display font-bold tracking-tight leading-none tabular-nums text-[var(--accent-navy)]">
               <AnimatedCounter value={card.value} suffix={card.suffix} />
             </div>
 
-            <p className="mt-2 text-xs sm:text-[13px] text-[var(--text-muted)]">
+            <p className="mt-2 text-xs sm:text-[13px] text-[var(--text-muted)] leading-snug">
               {card.sublabel}
             </p>
           </button>

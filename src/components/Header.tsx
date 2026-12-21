@@ -118,9 +118,9 @@ export default function Header({
       </div>
 
       {/* Single-Row Sticky Navigation Bar */}
-      <div className="max-w-7xl mx-auto h-15 px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-4">
+      <div className="max-w-7xl mx-auto h-16 px-3 sm:px-5 lg:px-6 flex items-center justify-between gap-2 sm:gap-3 xl:gap-4">
         {/* Brand Wordmark + Official Unified Logo + Animated National Flag of Nepal */}
-        <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+        <div className="flex items-center gap-2 min-w-0 shrink-0">
           <button
             type="button"
             onClick={() => handleNavClick('home')}
@@ -135,21 +135,24 @@ export default function Header({
               height={36}
             />
             <div className="flex flex-col text-left leading-tight min-w-0">
-              <span className="font-display font-bold text-[15px] sm:text-base tracking-tight text-white whitespace-nowrap truncate">
+              <span className="font-display font-bold text-[15px] sm:text-base tracking-tight text-white whitespace-nowrap truncate max-w-[140px] sm:max-w-none">
                 {isNepali ? 'बोटे युवा समुदाय' : 'Bote Youth Community'}
               </span>
-              <span className="hidden xl:block text-xs text-blue-100 whitespace-nowrap truncate">
+              <span className="hidden 2xl:block text-xs text-blue-100 whitespace-nowrap truncate">
                 {isNepali ? 'नेपाल · कर्मैया, सर्लाही' : 'Nepal · Karmaiya, Sarlahi'}
               </span>
             </div>
           </button>
           <div className="pl-1 sm:pl-1.5 border-l border-white/20 flex items-center shrink-0">
-            <NepalFlagAnimated height={42} />
+            <NepalFlagAnimated height={38} />
           </div>
         </div>
 
-        {/* Primary Desktop Navigation — Clean Typographic Links with Underline States */}
-        <nav aria-label="Primary navigation" className="hidden lg:flex items-center gap-2.5 xl:gap-4 min-w-0">
+        {/* Primary Desktop Navigation — Shown on xl+ with hard flex containment so Admin never touches EN */}
+        <nav
+          aria-label="Primary navigation"
+          className="hidden xl:flex flex-1 items-center justify-center gap-3 2xl:gap-4 min-w-0 px-2 overflow-x-auto scrollbar-none"
+        >
           {linkNavItems.map((item) => {
             const active = isNavActive(item.tab);
             return (
@@ -158,14 +161,14 @@ export default function Header({
                 type="button"
                 onClick={() => handleNavClick(item.tab)}
                 aria-current={active ? 'page' : undefined}
-                className={`relative py-2 text-[13px] xl:text-sm whitespace-nowrap shrink-0 transition-colors cursor-pointer inline-flex items-center gap-1 border-b-2 ${
+                className={`relative py-2 text-[13px] 2xl:text-sm whitespace-nowrap shrink-0 transition-colors cursor-pointer inline-flex items-center gap-1 border-b-2 ${
                   active
                     ? 'border-amber-200 text-white font-semibold'
                     : 'border-transparent text-blue-50 hover:text-white hover:border-white/50 font-medium'
                 }`}
               >
-                {item.isAdmin && <ShieldCheck className="w-3.5 h-3.5 hidden xl:inline" aria-hidden="true" />}
-                {item.tab === 'digital-id' && <IdCard className="w-3.5 h-3.5 hidden xl:inline" aria-hidden="true" />}
+                {item.isAdmin && <ShieldCheck className="w-3.5 h-3.5 hidden 2xl:inline shrink-0" aria-hidden="true" />}
+                {item.tab === 'digital-id' && <IdCard className="w-3.5 h-3.5 hidden 2xl:inline shrink-0" aria-hidden="true" />}
                 <span>{item.label}</span>
               </button>
             );
@@ -207,13 +210,13 @@ export default function Header({
                 type="button"
                 onClick={onOpenSearch}
                 aria-label={t('action.search', 'Search')}
-                className="hidden sm:inline-flex items-center gap-2 h-9 w-36 md:w-44 lg:w-36 xl:w-48 px-3 rounded-md bg-white/12 hover:bg-white/20 border border-white/30 text-blue-50 text-xs sm:text-[13px] transition-colors cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-white"
+                className="hidden sm:inline-flex xl:hidden 2xl:inline-flex items-center gap-2 h-9 w-36 md:w-44 2xl:w-48 px-3 rounded-md bg-white/12 hover:bg-white/20 border border-white/30 text-blue-50 text-xs sm:text-[13px] transition-colors cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-white"
               >
                 <Search className="w-3.5 h-3.5 text-amber-200 shrink-0" aria-hidden="true" />
                 <span className="truncate flex-1 text-left">
                   {isNepali ? 'खोज्नुहोस्...' : 'Search...'}
                 </span>
-                <kbd className="hidden xl:inline-block px-1.5 py-0.5 rounded bg-[#00225C]/80 border border-white/20 text-xs font-mono text-blue-100 leading-none shrink-0">
+                <kbd className="hidden 2xl:inline-block px-1.5 py-0.5 rounded bg-[#00225C]/80 border border-white/20 text-xs font-mono text-blue-100 leading-none shrink-0">
                   ⌘K
                 </kbd>
               </button>
@@ -221,7 +224,7 @@ export default function Header({
                 type="button"
                 onClick={onOpenSearch}
                 aria-label={t('action.search', 'Search')}
-                className="sm:hidden min-w-[36px] min-h-[36px] rounded-md border border-white/25 hover:bg-white/15 text-white inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                className="sm:hidden xl:inline-flex 2xl:hidden min-w-[36px] min-h-[36px] rounded-md border border-white/25 hover:bg-white/15 text-white inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
               >
                 <Search className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -259,7 +262,7 @@ export default function Header({
             aria-label={drawerOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={drawerOpen}
             aria-controls="mobile-navigation-drawer"
-            className="lg:hidden min-w-[44px] min-h-[44px] -mr-1 rounded-md hover:bg-white/15 text-white inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            className="xl:hidden min-w-[44px] min-h-[44px] -mr-1 rounded-md hover:bg-white/15 text-white inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
           >
             {drawerOpen ? <X className="w-5 h-5" aria-hidden="true" /> : <Menu className="w-5 h-5" aria-hidden="true" />}
           </button>
@@ -278,7 +281,7 @@ export default function Header({
               transition={{ duration: 0.18 }}
               onClick={() => setDrawerOpen(false)}
               aria-hidden="true"
-              className="lg:hidden fixed inset-0 bg-slate-950/60 backdrop-blur-[2px] z-50"
+              className="xl:hidden fixed inset-0 bg-slate-950/60 backdrop-blur-[2px] z-50"
             />
             <motion.aside
               id="mobile-navigation-drawer"
@@ -289,7 +292,7 @@ export default function Header({
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-              className="lg:hidden fixed inset-y-0 right-0 w-[min(86vw,340px)] bg-[#00225C] text-white border-l-4 border-[#C81035] shadow-2xl z-50 flex flex-col"
+              className="xl:hidden fixed inset-y-0 right-0 w-[min(86vw,340px)] bg-[#00225C] text-white border-l-4 border-[#C81035] shadow-2xl z-50 flex flex-col"
             >
               {/* Drawer Header */}
               <div className="px-4 py-3.5 border-b border-white/15 flex items-center justify-between gap-2 shrink-0">

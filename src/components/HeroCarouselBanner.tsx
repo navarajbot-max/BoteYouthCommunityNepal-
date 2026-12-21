@@ -197,8 +197,8 @@ export default function HeroCarouselBanner({
         className="absolute inset-0 z-[1] pointer-events-none bg-gradient-to-t from-[#00102B]/88 via-transparent to-[#001336]/40"
       />
 
-      {/* Overlaid Hero Content */}
-      <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-14 pt-12 pb-20 sm:py-16 sm:pb-24 lg:py-20 lg:pb-24">
+      {/* Overlaid Hero Content (generous horizontal padding clears left/right nav arrows on sm+) */}
+      <div className="relative z-10 w-full max-w-7xl mx-auto px-5 sm:px-20 lg:px-24 pt-12 pb-20 sm:py-16 sm:pb-24 lg:py-20 lg:pb-24">
         <div className="max-w-3xl space-y-4 sm:space-y-5">
           <p className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold tracking-wide text-amber-200 drop-shadow-sm">
             <span className="w-2 h-2 rounded-full bg-[#DC143C] shrink-0" aria-hidden="true" />
@@ -261,7 +261,7 @@ export default function HeroCarouselBanner({
             type="button"
             onClick={handlePrev}
             aria-label={isNepali ? 'अघिल्लो तस्बिर' : 'Previous slide'}
-            className="hidden sm:inline-flex absolute left-3 lg:left-5 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-[#001842]/55 hover:bg-[#DC143C] border border-white/30 text-white items-center justify-center backdrop-blur-xs transition-colors cursor-pointer"
+            className="hidden sm:inline-flex absolute left-3 sm:left-4 lg:left-5 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-[#001842]/60 hover:bg-[#DC143C] border border-white/30 text-white items-center justify-center backdrop-blur-xs transition-colors cursor-pointer"
           >
             <ChevronLeft className="w-5 h-5" aria-hidden="true" />
           </button>
@@ -269,7 +269,7 @@ export default function HeroCarouselBanner({
             type="button"
             onClick={handleNext}
             aria-label={isNepali ? 'अर्को तस्बिर' : 'Next slide'}
-            className="hidden sm:inline-flex absolute right-3 lg:right-5 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-[#001842]/55 hover:bg-[#DC143C] border border-white/30 text-white items-center justify-center backdrop-blur-xs transition-colors cursor-pointer"
+            className="hidden sm:inline-flex absolute right-3 sm:right-4 lg:right-5 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-[#001842]/60 hover:bg-[#DC143C] border border-white/30 text-white items-center justify-center backdrop-blur-xs transition-colors cursor-pointer"
           >
             <ChevronRight className="w-5 h-5" aria-hidden="true" />
           </button>
@@ -278,7 +278,7 @@ export default function HeroCarouselBanner({
 
       {/* Bottom Bar: Slide Caption & Pagination Dots */}
       <div className="absolute inset-x-0 bottom-0 z-20 pointer-events-none">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-14 pb-4 sm:pb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-2.5">
+        <div className="max-w-7xl mx-auto px-5 sm:px-20 lg:px-24 pb-4 sm:pb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-2.5">
           <div className="space-y-1 pointer-events-auto" aria-live="polite">
             <p className="text-xs sm:text-sm font-medium text-white/95 drop-shadow">
               {isNepali ? activeSlide.captionNe : activeSlide.captionEn}

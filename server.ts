@@ -2,10 +2,9 @@ import express from 'express';
 import path from 'path';
 import fs from 'fs';
 import crypto from 'crypto';
-import { createServer as createViteServer } from 'vite';
 
 const app = express();
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 
 // Body parser with 50mb limit for base64 photo uploads
 app.use(express.json({ limit: '50mb' }));
@@ -725,7 +724,7 @@ const INITIAL_MEMBERS = [
     name: 'Navaraj Bot (Bote)',
     nameNepali: 'नवराज बोटे',
     email: 'navarajbot@gmail.com',
-    phone: '+977-9800000001',
+    phone: '+977-9806389212',
     ward: 'Ward 11, Karmaiya',
     municipality: 'Bagmati Municipality',
     district: 'Sarlahi',
@@ -1530,7 +1529,7 @@ const DEFAULT_CENTRAL_OFFICE_DATA = {
   country: 'Nepal (नेपाल)',
   postalCode: '45800',
   primaryPhone: '+977-9806389212',
-  secondaryPhone: '+977-9800000001',
+  secondaryPhone: '',
   hotline: '+977-9806389212',
   officialEmail: 'boteyouthcommunitynepal@gmail.com',
   secondaryEmail: 'navarajbot@gmail.com',
@@ -2969,6 +2968,7 @@ process.on('uncaughtException', (err) => {
 // ==========================================
 async function startServer() {
   if (process.env.NODE_ENV !== 'production') {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',

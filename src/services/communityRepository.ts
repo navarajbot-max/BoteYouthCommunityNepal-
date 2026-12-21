@@ -83,32 +83,7 @@ export const DEFAULT_METRICS_CONFIG: MetricsVisibilityConfig = {
   showEvents: true,
   showNotices: true,
   showChapters: true,
-  customCounters: [
-    {
-      id: 'cnt-volunteers',
-      label: 'Active Volunteers',
-      labelNepali: 'सक्रिय स्वयंसेवक',
-      value: 86,
-      suffix: '+',
-      visible: true
-    },
-    {
-      id: 'cnt-districts',
-      label: 'Districts Reached',
-      labelNepali: 'पुगेको जिल्लाहरू',
-      value: 9,
-      suffix: '',
-      visible: true
-    },
-    {
-      id: 'cnt-resources',
-      label: 'Resources Distributed',
-      labelNepali: 'वितरण गरिएका सामग्री',
-      value: 420,
-      suffix: '+',
-      visible: true
-    }
-  ]
+  customCounters: []
 };
 
 export const DEFAULT_SEO_SETTINGS: SeoSettingsConfig = {

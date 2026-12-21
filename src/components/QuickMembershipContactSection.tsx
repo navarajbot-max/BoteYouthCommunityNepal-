@@ -15,7 +15,8 @@ import {
   IdCard,
   ArrowRight,
   MessageCircle,
-  AlertCircle
+  AlertCircle,
+  Clock
 } from 'lucide-react';
 import { TabType } from '../types';
 import { useCommunityData } from '../context/CommunityDataContext';
@@ -210,6 +211,15 @@ export default function QuickMembershipContactSection({
                 {officeEmail}
               </a>
             </li>
+            <li className="flex items-start gap-2.5">
+              <Clock className="w-4 h-4 mt-1 text-amber-200 shrink-0" aria-hidden="true" />
+              <span className="leading-snug">
+                {centralOffice?.officeHours ||
+                  (isNepali
+                    ? 'आइतबार – शुक्रबार: बिहान १०:०० – बेलुका ५:००'
+                    : 'Sunday – Friday: 10:00 AM – 5:00 PM')}
+              </span>
+            </li>
           </ul>
         </div>
 
@@ -316,7 +326,7 @@ export default function QuickMembershipContactSection({
                   type="email"
                   value={memberEmail}
                   onChange={(e) => setMemberEmail(e.target.value)}
-                  placeholder="name@example.com"
+                  placeholder="your.email@gmail.com"
                   className="w-full min-h-[44px] px-3.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-base sm:text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#003893]"
                 />
               </div>
@@ -459,7 +469,7 @@ export default function QuickMembershipContactSection({
                     setContactEmailOrPhone(e.target.value);
                     if (contactSent) setContactSent(false);
                   }}
-                  placeholder={isNepali ? 'इमेल वा +977-98...' : 'you@example.com or +977...'}
+                  placeholder={isNepali ? 'इमेल वा +977-98...' : 'your.email@gmail.com or +977-98...'}
                   className="w-full min-h-[44px] px-3.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-base sm:text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#003893]"
                 />
               </div>
