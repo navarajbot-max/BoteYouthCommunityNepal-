@@ -409,6 +409,7 @@ export interface SiteIdentityConfig {
   headerFlagVersion?: string;
   header_flag_url?: string;
   header_flag_mime?: string;
+  headerFlagExplicitlyReset?: boolean;
   navigationMenu?: NavigationMenuItem[];
 }
 

@@ -86,13 +86,24 @@ function loadUploadsManifest() {
   }
 }
 
+function writeJsonAtomic(filePath: string, data: any) {
+  const dir = path.dirname(filePath);
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
+  }
+  const tmpPath = `${filePath}.tmp-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const serialized = JSON.stringify(data, null, 2);
+  fs.writeFileSync(tmpPath, serialized, 'utf-8');
+  fs.renameSync(tmpPath, filePath);
+}
+
 function saveUploadsManifest() {
   try {
-    fs.writeFileSync(UPLOADS_MANIFEST_FILE, JSON.stringify(uploadsManifest, null, 2), 'utf-8');
+    writeJsonAtomic(UPLOADS_MANIFEST_FILE, uploadsManifest);
     if (communityStore) {
       communityStore.uploadsManifest = uploadsManifest;
       try {
-        fs.writeFileSync(STORE_FILE, JSON.stringify(communityStore, null, 2), 'utf-8');
+        writeJsonAtomic(STORE_FILE, communityStore);
       } catch (e) {}
     }
   } catch (err) {
@@ -610,6 +621,38 @@ function sanitizeStoreImages(data: any): any {
 // In-memory cache with fallback to disk
 let communityStore: any = null;
 
+function getLatestHeaderFlagFromManifest(): { filename: string; mimeType: string; version: string } | null {
+  try {
+    const entries = Object.entries(uploadsManifest || {})
+      .filter(([name, item]) => name.startsWith('header_flag_') && item?.dataUrl)
+      .sort((a, b) => (Date.parse(b[1].createdAt || '') || 0) - (Date.parse(a[1].createdAt || '') || 0));
+    if (entries.length === 0) return null;
+    const [filename, item] = entries[0];
+    const hashMatch = filename.match(/_([a-f0-9]{8,16})\.[a-z0-9]+$/i);
+    const version = hashMatch ? hashMatch[1] : String(Date.parse(item.createdAt || '') || Date.now()).slice(-8);
+    // Ensure file exists on both data/uploads and public/uploads
+    const dataPath = path.join(UPLOADS_DIR, filename);
+    const pubPath = path.join(PUBLIC_UPLOADS_DIR, filename);
+    const dataMatch = item.dataUrl.match(/^data:([^;]+);base64,(.+)$/);
+    if (dataMatch) {
+      const buf = Buffer.from(dataMatch[2], 'base64');
+      if (!fs.existsSync(dataPath)) {
+        try { fs.writeFileSync(dataPath, buf); } catch {}
+      }
+      if (!fs.existsSync(pubPath)) {
+        try { fs.writeFileSync(pubPath, buf); } catch {}
+      }
+    }
+    return {
+      filename,
+      mimeType: item.mimeType || (filename.endsWith('.gif') ? 'image/gif' : 'image/png'),
+      version
+    };
+  } catch {
+    return null;
+  }
+}
+
 function loadCommunityStore() {
   try {
     if (fs.existsSync(STORE_FILE)) {
@@ -617,10 +660,39 @@ function loadCommunityStore() {
       const parsed = JSON.parse(raw);
       // Migrate any base64 images into disk files if needed
       const sanitized = sanitizeStoreImages(parsed);
+      let modified = raw.includes('data:image/');
+
+      // Auto-rehydrate the latest uploaded header flag if missing from store and not explicitly reset
+      const identity = sanitized.siteIdentity || {};
+      const currentFlagUrl = String(identity.headerFlagUrl || identity.header_flag_url || '').trim();
+      const explicitlyReset = Boolean(identity.headerFlagExplicitlyReset);
+      if (!currentFlagUrl && !explicitlyReset) {
+        const latestFlag = getLatestHeaderFlagFromManifest();
+        if (latestFlag) {
+          const versionedUrl = `/uploads/${latestFlag.filename}?v=${latestFlag.version}`;
+          sanitized.siteIdentity = {
+            ...identity,
+            headerFlagUrl: versionedUrl,
+            headerFlagMime: latestFlag.mimeType,
+            headerFlagVersion: latestFlag.version,
+            header_flag_url: versionedUrl,
+            header_flag_mime: latestFlag.mimeType,
+            headerFlagExplicitlyReset: false
+          };
+          sanitized.uploadsManifest = { ...(sanitized.uploadsManifest || {}), ...uploadsManifest };
+          sanitized.lastUpdated = Math.max(Date.now(), Number(sanitized.lastUpdated || 0) + 1);
+          modified = true;
+          console.log(`[rehydrate] Restored active header flag from manifest: ${versionedUrl}`);
+        }
+      }
+
       communityStore = sanitized;
-      // Save back sanitized version if changes occurred
-      if (raw.includes('data:image/')) {
-        fs.writeFileSync(STORE_FILE, JSON.stringify(sanitized, null, 2), 'utf-8');
+      if (modified) {
+        try {
+          writeJsonAtomic(STORE_FILE, sanitized);
+        } catch (e) {
+          console.warn('Could not persist sanitized/rehydrated store:', e);
+        }
       }
       return communityStore;
     }
@@ -647,7 +719,11 @@ function normalizeUploadUrl(url?: string): string | undefined {
   return trimmed;
 }
 
-function saveCommunityStore(data: any, versionTs?: number) {
+function saveCommunityStore(
+  data: any,
+  versionTs?: number,
+  options?: { allowHeaderFlagReset?: boolean; allowOgImageReset?: boolean }
+) {
   if (!communityStore) {
     loadCommunityStore();
   }
@@ -656,7 +732,8 @@ function saveCommunityStore(data: any, versionTs?: number) {
   // 1. Sanitize incoming images (persists base64 -> files and registers in uploadsManifest)
   const sanitized = sanitizeStoreImages(data);
 
-  // 2. Merge Site Identity & Official Logos: honor explicit admin updates and normalize /api/uploads/ paths
+  // 2. Merge Site Identity & Official Logos: honor explicit admin updates, normalize /api/uploads/ paths,
+  // and prevent stale empty fields from overwriting saved assets unless explicitly reset.
   const prevIdentity = prevStore.siteIdentity || {};
   const incomingIdentity = sanitized.siteIdentity || {};
 
@@ -664,19 +741,24 @@ function saveCommunityStore(data: any, versionTs?: number) {
   const incomingFooter = normalizeUploadUrl(incomingIdentity.footerLogo);
   const incomingFavicon = normalizeUploadUrl(incomingIdentity.favicon);
 
-  const finalHeaderLogo = incomingHeader !== undefined
-    ? (incomingHeader || DEFAULT_LOGO_FALLBACK)
-    : (normalizeUploadUrl(prevIdentity.headerLogo) || DEFAULT_LOGO_FALLBACK);
+  const prevHeader = normalizeUploadUrl(prevIdentity.headerLogo) || DEFAULT_LOGO_FALLBACK;
+  const prevFooter = normalizeUploadUrl(prevIdentity.footerLogo) || prevHeader;
+  const prevFavicon = normalizeUploadUrl(prevIdentity.favicon) || prevHeader;
 
-  const finalFooterLogo = incomingFooter !== undefined
-    ? (incomingFooter || finalHeaderLogo)
-    : (normalizeUploadUrl(prevIdentity.footerLogo) || finalHeaderLogo);
+  const finalHeaderLogo = incomingHeader ? incomingHeader : prevHeader;
+  const finalFooterLogo = incomingFooter ? incomingFooter : prevFooter;
+  const finalFavicon = incomingFavicon && incomingFavicon !== '/favicon.svg' ? incomingFavicon : prevFavicon;
 
-  const finalFavicon = incomingFavicon !== undefined
-    ? (incomingFavicon && incomingFavicon !== '/favicon.svg' ? incomingFavicon : finalHeaderLogo)
-    : (normalizeUploadUrl(prevIdentity.favicon) || finalHeaderLogo);
+  const allowHeaderFlagReset = Boolean(options?.allowHeaderFlagReset);
+  const allowOgImageReset = Boolean(options?.allowOgImageReset);
 
-  const hasIncomingFlagUrl = Object.prototype.hasOwnProperty.call(incomingIdentity, 'headerFlagUrl') ||
+  const prevFlagUrl = normalizeUploadUrl(prevIdentity.headerFlagUrl || prevIdentity.header_flag_url) || '';
+  const prevFlagMime = String(prevIdentity.headerFlagMime || prevIdentity.header_flag_mime || '');
+  const prevFlagVersion = String(prevIdentity.headerFlagVersion || '');
+  const prevFlagExplicitlyReset = Boolean(prevIdentity.headerFlagExplicitlyReset);
+
+  const hasIncomingFlagUrl =
+    Object.prototype.hasOwnProperty.call(incomingIdentity, 'headerFlagUrl') ||
     Object.prototype.hasOwnProperty.call(incomingIdentity, 'header_flag_url');
   const rawIncomingFlagUrl = hasIncomingFlagUrl
     ? normalizeUploadUrl(
@@ -685,37 +767,69 @@ function saveCommunityStore(data: any, versionTs?: number) {
           : incomingIdentity.header_flag_url
       )
     : undefined;
-  const finalHeaderFlagUrl = rawIncomingFlagUrl !== undefined
-    ? rawIncomingFlagUrl
-    : (normalizeUploadUrl(prevIdentity.headerFlagUrl || prevIdentity.header_flag_url) || '');
 
-  const hasIncomingFlagMime = Object.prototype.hasOwnProperty.call(incomingIdentity, 'headerFlagMime') ||
+  let finalHeaderFlagUrl = prevFlagUrl;
+  let finalHeaderFlagExplicitlyReset = prevFlagExplicitlyReset;
+
+  if (allowHeaderFlagReset) {
+    finalHeaderFlagUrl = rawIncomingFlagUrl || '';
+    finalHeaderFlagExplicitlyReset = !finalHeaderFlagUrl;
+  } else if (rawIncomingFlagUrl) {
+    finalHeaderFlagUrl = rawIncomingFlagUrl;
+    finalHeaderFlagExplicitlyReset = false;
+  }
+
+  const hasIncomingFlagMime =
+    Object.prototype.hasOwnProperty.call(incomingIdentity, 'headerFlagMime') ||
     Object.prototype.hasOwnProperty.call(incomingIdentity, 'header_flag_mime');
-  const finalHeaderFlagMime = hasIncomingFlagMime
-    ? String(incomingIdentity.headerFlagMime ?? incomingIdentity.header_flag_mime ?? '')
-    : (finalHeaderFlagUrl ? String(prevIdentity.headerFlagMime || prevIdentity.header_flag_mime || '') : '');
+  const rawIncomingFlagMime = hasIncomingFlagMime
+    ? String(incomingIdentity.headerFlagMime ?? incomingIdentity.header_flag_mime ?? '').trim()
+    : '';
 
-  const finalHeaderFlagVersion = Object.prototype.hasOwnProperty.call(incomingIdentity, 'headerFlagVersion')
-    ? String(incomingIdentity.headerFlagVersion || '')
-    : String(prevIdentity.headerFlagVersion || '');
+  const finalHeaderFlagMime = allowHeaderFlagReset
+    ? (finalHeaderFlagUrl ? (rawIncomingFlagMime || prevFlagMime) : '')
+    : (rawIncomingFlagUrl ? (rawIncomingFlagMime || prevFlagMime || 'image/gif') : (finalHeaderFlagUrl ? (rawIncomingFlagMime || prevFlagMime) : ''));
+
+  const rawIncomingFlagVersion = Object.prototype.hasOwnProperty.call(incomingIdentity, 'headerFlagVersion')
+    ? String(incomingIdentity.headerFlagVersion || '').trim()
+    : '';
+  const finalHeaderFlagVersion = allowHeaderFlagReset
+    ? (rawIncomingFlagVersion || prevFlagVersion)
+    : (rawIncomingFlagUrl ? (rawIncomingFlagVersion || prevFlagVersion) : prevFlagVersion);
+
+  const prevOgOriginal = String(prevIdentity.ogImageOriginalUrl ?? prevIdentity.og_image_original_url ?? '');
+  const prevOgNormalized = String(prevIdentity.ogImageNormalizedUrl ?? prevIdentity.og_image_normalized_url ?? '');
+  const prevOgUpdatedAt = String(prevIdentity.ogImageUpdatedAt || '');
 
   const hasIncomingOgOrig =
     Object.prototype.hasOwnProperty.call(incomingIdentity, 'ogImageOriginalUrl') ||
     Object.prototype.hasOwnProperty.call(incomingIdentity, 'og_image_original_url');
-  const finalOgOriginal = hasIncomingOgOrig
-    ? String(incomingIdentity.ogImageOriginalUrl ?? incomingIdentity.og_image_original_url ?? '')
-    : String(prevIdentity.ogImageOriginalUrl ?? prevIdentity.og_image_original_url ?? '');
+  const rawIncomingOgOriginal = hasIncomingOgOrig
+    ? String(incomingIdentity.ogImageOriginalUrl ?? incomingIdentity.og_image_original_url ?? '').trim()
+    : undefined;
 
   const hasIncomingOgNorm =
     Object.prototype.hasOwnProperty.call(incomingIdentity, 'ogImageNormalizedUrl') ||
     Object.prototype.hasOwnProperty.call(incomingIdentity, 'og_image_normalized_url');
-  const finalOgNormalized = hasIncomingOgNorm
-    ? String(incomingIdentity.ogImageNormalizedUrl ?? incomingIdentity.og_image_normalized_url ?? '')
-    : String(prevIdentity.ogImageNormalizedUrl ?? prevIdentity.og_image_normalized_url ?? '');
+  const rawIncomingOgNormalized = hasIncomingOgNorm
+    ? String(incomingIdentity.ogImageNormalizedUrl ?? incomingIdentity.og_image_normalized_url ?? '').trim()
+    : undefined;
 
-  const finalOgUpdatedAt = Object.prototype.hasOwnProperty.call(incomingIdentity, 'ogImageUpdatedAt')
-    ? String(incomingIdentity.ogImageUpdatedAt || '')
-    : String(prevIdentity.ogImageUpdatedAt || '');
+  const rawIncomingOgUpdatedAt = Object.prototype.hasOwnProperty.call(incomingIdentity, 'ogImageUpdatedAt')
+    ? String(incomingIdentity.ogImageUpdatedAt || '').trim()
+    : '';
+
+  const finalOgOriginal = allowOgImageReset
+    ? (rawIncomingOgOriginal ?? '')
+    : (rawIncomingOgOriginal ? rawIncomingOgOriginal : prevOgOriginal);
+
+  const finalOgNormalized = allowOgImageReset
+    ? (rawIncomingOgNormalized ?? '')
+    : (rawIncomingOgNormalized ? rawIncomingOgNormalized : prevOgNormalized);
+
+  const finalOgUpdatedAt = allowOgImageReset
+    ? (rawIncomingOgUpdatedAt || prevOgUpdatedAt)
+    : (rawIncomingOgNormalized || rawIncomingOgOriginal ? (rawIncomingOgUpdatedAt || prevOgUpdatedAt) : prevOgUpdatedAt);
 
   const mergedSiteIdentity = {
     ...prevIdentity,
@@ -728,6 +842,7 @@ function saveCommunityStore(data: any, versionTs?: number) {
     headerFlagVersion: finalHeaderFlagVersion,
     header_flag_url: finalHeaderFlagUrl,
     header_flag_mime: finalHeaderFlagMime,
+    headerFlagExplicitlyReset: finalHeaderFlagExplicitlyReset,
     ogImageOriginalUrl: finalOgOriginal,
     ogImageNormalizedUrl: finalOgNormalized,
     og_image_original_url: finalOgOriginal,
@@ -778,7 +893,7 @@ function saveCommunityStore(data: any, versionTs?: number) {
   };
 
   try {
-    fs.writeFileSync(STORE_FILE, JSON.stringify(communityStore, null, 2), 'utf-8');
+    writeJsonAtomic(STORE_FILE, communityStore);
   } catch (err) {
     console.warn('Could not save store file:', err);
   }
@@ -1424,15 +1539,20 @@ app.post('/api/header-flag', verifyAdmin, (req, res) => {
       headerFlagMime: '',
       headerFlagVersion: version,
       header_flag_url: '',
-      header_flag_mime: ''
+      header_flag_mime: '',
+      headerFlagExplicitlyReset: true
     };
-    const saved = saveCommunityStore({ ...currentStore, siteIdentity: updatedIdentity });
+    const saved = saveCommunityStore(
+      { ...currentStore, siteIdentity: updatedIdentity },
+      undefined,
+      { allowHeaderFlagReset: true }
+    );
     logSecurityEvent('HEADER_FLAG_RESET', clientIp, 'Header flag reset to default official Nepal flag.');
     broadcastServerEvent({
       type: 'GLOBAL_UPDATE',
       scope: 'site_identity',
       timestamp: saved.lastUpdated,
-      data: saved.siteIdentity
+      data: stripAdminOnlySiteIdentity(saved.siteIdentity)
     });
     return res.json({
       success: true,
@@ -1441,7 +1561,8 @@ app.post('/api/header-flag', verifyAdmin, (req, res) => {
       headerFlagUrl: '',
       headerFlagMime: '',
       headerFlagVersion: version,
-      siteIdentity: saved.siteIdentity,
+      headerFlagExplicitlyReset: true,
+      siteIdentity: stripAdminOnlySiteIdentity(saved.siteIdentity),
       lastUpdated: saved.lastUpdated,
       message: 'Header flag reset to the default animated flag of Nepal.'
     });
@@ -1516,16 +1637,21 @@ app.post('/api/header-flag', verifyAdmin, (req, res) => {
         headerFlagMime: normalizedMime,
         headerFlagVersion: hash,
         header_flag_url: versionedUrl,
-        header_flag_mime: normalizedMime
+        header_flag_mime: normalizedMime,
+        headerFlagExplicitlyReset: false
       };
-      const saved = saveCommunityStore({ ...currentStore, siteIdentity: updatedIdentity });
+      const saved = saveCommunityStore(
+        { ...currentStore, siteIdentity: updatedIdentity },
+        undefined,
+        { allowHeaderFlagReset: true }
+      );
       logSecurityEvent('HEADER_FLAG_UPDATE', clientIp, `Saved header flag ${filename} (${normalizedMime}, ${buffer.length} bytes)`);
 
       broadcastServerEvent({
         type: 'GLOBAL_UPDATE',
         scope: 'site_identity',
         timestamp: saved.lastUpdated,
-        data: saved.siteIdentity
+        data: stripAdminOnlySiteIdentity(saved.siteIdentity)
       });
 
       return res.json({
@@ -1535,8 +1661,9 @@ app.post('/api/header-flag', verifyAdmin, (req, res) => {
         headerFlagUrl: versionedUrl,
         headerFlagMime: normalizedMime,
         headerFlagVersion: hash,
+        headerFlagExplicitlyReset: false,
         sizeBytes: buffer.length,
-        siteIdentity: saved.siteIdentity,
+        siteIdentity: stripAdminOnlySiteIdentity(saved.siteIdentity),
         lastUpdated: saved.lastUpdated,
         message: normalizedMime === 'image/gif'
           ? 'Animated GIF header flag saved intact and live across all devices.'
@@ -1768,7 +1895,11 @@ app.delete('/api/admin/og-image-settings', verifyAdmin, (req, res) => {
     ogImageUpdatedAt: updatedAt
   };
 
-  const saved = saveCommunityStore({ ...currentStore, siteIdentity: updatedIdentity });
+  const saved = saveCommunityStore(
+    { ...currentStore, siteIdentity: updatedIdentity },
+    undefined,
+    { allowOgImageReset: true }
+  );
   invalidateHtmlMetaCache();
   logSecurityEvent('OG_IMAGE_SETTINGS_RESET', clientIp, 'Reset OG image to default fallback.');
 
@@ -1820,18 +1951,19 @@ app.post('/api/site-logo', verifyAdmin, (req, res) => {
   const saved = saveCommunityStore(updatedStore);
   logSecurityEvent('SITE_IDENTITY_UPDATE', clientIp, 'Site logo, favicon or Google Analytics updated and synchronized.');
 
+  const publicSiteIdentity = stripAdminOnlySiteIdentity(saved.siteIdentity);
   // Broadcast site logo update globally across all sessions immediately
   broadcastServerEvent({
     type: 'GLOBAL_UPDATE',
     scope: 'site_identity',
     timestamp: saved.lastUpdated,
-    data: saved.siteIdentity
+    data: publicSiteIdentity
   });
 
   res.json({
     success: true,
     message: 'Logo updated successfully across all connected devices.',
-    siteIdentity: saved.siteIdentity,
+    siteIdentity: publicSiteIdentity,
     lastUpdated: saved.lastUpdated
   });
 });
@@ -1866,12 +1998,16 @@ app.post('/api/community-data', verifyAdmin, (req, res) => {
   const updated = saveCommunityStore(data, typeof versionTs === 'number' ? versionTs : undefined);
   logSecurityEvent('ADMIN_DATA_UPDATE', clientIp, `Updated ${Object.keys(data).length} community data categories.`);
 
+  const publicUpdated = {
+    ...updated,
+    siteIdentity: stripAdminOnlySiteIdentity(updated.siteIdentity)
+  };
   // Broadcast full or partial community data update globally across all user sessions
   broadcastServerEvent({
     type: 'GLOBAL_UPDATE',
     scope: 'master_data',
     timestamp: updated.lastUpdated,
-    data: updated
+    data: publicUpdated
   });
 
   res.json({
