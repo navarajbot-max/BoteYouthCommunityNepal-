@@ -192,43 +192,55 @@ input[type="range"].timeline-scrubber::-moz-range-thumb {
   border-color: #0F172A;
 }
 
-/* Animated National Flag of Nepal — GPU-friendly left-anchored wave & silk ripple */
+/* Animated National Flag of Nepal — natural harmonic breeze wave & dual-crest silk ripple */
+.nepal-flag-stage {
+  perspective: 260px;
+}
+
 @keyframes nepal-flag-wave {
   0% {
-    transform: perspective(180px) rotateY(0deg) skewY(0deg) scaleX(1);
+    transform: rotateY(0deg) rotateZ(0deg) skewY(0deg) scaleX(1);
   }
-  25% {
-    transform: perspective(180px) rotateY(-12deg) skewY(-3.2deg) scaleX(0.96);
+  18% {
+    transform: rotateY(-13deg) rotateZ(-0.6deg) skewY(-2.8deg) scaleX(0.965);
   }
-  50% {
-    transform: perspective(180px) rotateY(5deg) skewY(2.2deg) scaleX(0.99);
+  38% {
+    transform: rotateY(4deg) rotateZ(0.4deg) skewY(1.6deg) scaleX(0.992);
   }
-  75% {
-    transform: perspective(180px) rotateY(-8deg) skewY(-2.4deg) scaleX(0.97);
+  58% {
+    transform: rotateY(-10deg) rotateZ(-0.4deg) skewY(-2.2deg) scaleX(0.972);
+  }
+  78% {
+    transform: rotateY(6deg) rotateZ(0.5deg) skewY(2deg) scaleX(0.99);
   }
   100% {
-    transform: perspective(180px) rotateY(0deg) skewY(0deg) scaleX(1);
+    transform: rotateY(0deg) rotateZ(0deg) skewY(0deg) scaleX(1);
   }
 }
 
 @keyframes nepal-flag-ripple {
   0% {
-    transform: translateX(-115%);
+    transform: translateX(-62%);
+    opacity: 0.72;
+  }
+  50% {
+    opacity: 0.92;
   }
   100% {
-    transform: translateX(145%);
+    transform: translateX(62%);
+    opacity: 0.72;
   }
 }
 
 .nepal-flag-cloth {
   transform-origin: left center;
-  animation: nepal-flag-wave 3.4s ease-in-out infinite;
+  animation: nepal-flag-wave 4.2s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
   will-change: transform;
 }
 
 .nepal-flag-sheen {
-  animation: nepal-flag-ripple 3.4s linear infinite;
-  will-change: transform;
+  animation: nepal-flag-ripple 2.8s linear infinite;
+  will-change: transform, opacity;
 }
 
 @media (prefers-reduced-motion: reduce) {

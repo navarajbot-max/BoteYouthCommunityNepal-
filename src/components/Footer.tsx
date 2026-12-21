@@ -30,14 +30,15 @@ export default function Footer({ setCurrentTab }: FooterProps) {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
           {/* Brand */}
           <div className="space-y-3">
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-3.5">
               <img
                 src={logoSrc}
                 alt="Bote Youth Community official logo"
-                className="w-10 h-10 rounded-lg object-contain bg-white border border-white/80 p-0.5 shrink-0"
-                width={40}
-                height={40}
+                className="w-14 h-14 sm:w-16 sm:h-16 md:w-[72px] md:h-[72px] rounded-xl object-contain bg-white border-2 border-white/85 shadow-md p-1 shrink-0"
+                width={72}
+                height={72}
                 loading="lazy"
+                decoding="async"
               />
               <div>
                 <p className="font-display font-bold text-base text-white leading-tight">

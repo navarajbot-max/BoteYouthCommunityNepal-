@@ -118,21 +118,22 @@ export default function Header({
       </div>
 
       {/* Single-Row Sticky Navigation Bar */}
-      <div className="max-w-7xl mx-auto h-16 px-3 sm:px-5 lg:px-6 flex items-center justify-between gap-2 sm:gap-3 xl:gap-4">
+      <div className="max-w-7xl mx-auto min-h-[68px] sm:min-h-[74px] py-1.5 px-3 sm:px-5 lg:px-6 flex items-center justify-between gap-2 sm:gap-3 xl:gap-4">
         {/* Brand Wordmark + Official Unified Logo + Animated National Flag of Nepal */}
-        <div className="flex items-center gap-2 min-w-0 shrink-0">
+        <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 shrink-0">
           <button
             type="button"
             onClick={() => handleNavClick('home')}
-            className="flex items-center gap-2 min-w-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-white rounded-md"
+            className="flex items-center gap-2.5 min-w-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-white rounded-lg"
             aria-label="Bote Youth Community Nepal — Go to home"
           >
             <img
               src={logoSrc}
               alt="Bote Youth Community official logo"
-              className="w-9 h-9 rounded-md object-contain bg-white border border-white/80 shrink-0 p-0.5"
-              width={36}
-              height={36}
+              className="w-11 h-11 sm:w-12 sm:h-12 md:w-[52px] md:h-[52px] rounded-lg object-contain bg-white border border-white/85 shadow-sm shrink-0 p-0.5"
+              width={52}
+              height={52}
+              decoding="async"
             />
             <div className="flex flex-col text-left leading-tight min-w-0">
               <span className="font-display font-bold text-[15px] sm:text-base tracking-tight text-white whitespace-nowrap truncate max-w-[140px] sm:max-w-none">
@@ -143,8 +144,8 @@ export default function Header({
               </span>
             </div>
           </button>
-          <div className="pl-1 sm:pl-1.5 border-l border-white/20 flex items-center shrink-0">
-            <NepalFlagAnimated height={38} />
+          <div className="pl-1.5 sm:pl-2 border-l border-white/20 flex items-center shrink-0">
+            <NepalFlagAnimated height={44} />
           </div>
         </div>
 
@@ -300,9 +301,10 @@ export default function Header({
                   <img
                     src={logoSrc}
                     alt=""
-                    className="w-8 h-8 rounded-md object-contain bg-white border border-white/80 shrink-0 p-0.5"
-                    width={32}
-                    height={32}
+                    className="w-10 h-10 rounded-lg object-contain bg-white border border-white/85 shrink-0 p-0.5 shadow-sm"
+                    width={40}
+                    height={40}
+                    decoding="async"
                   />
                   <span className="font-display font-bold text-base text-white truncate">
                     {isNepali ? 'बोटे युवा समुदाय' : 'Bote Youth Menu'}
