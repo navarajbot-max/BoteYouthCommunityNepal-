@@ -404,6 +404,11 @@ export interface SiteIdentityConfig {
   googleAnalyticsEnabled?: boolean;
   googleSiteVerificationCode?: string;
   favicon?: string;
+  headerFlagUrl?: string;
+  headerFlagMime?: string;
+  headerFlagVersion?: string;
+  header_flag_url?: string;
+  header_flag_mime?: string;
   navigationMenu?: NavigationMenuItem[];
 }
 

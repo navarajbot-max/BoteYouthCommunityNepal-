@@ -22,6 +22,9 @@ import AdminMembersManager from '../components/admin/AdminMembersManager';
 import MemberDirectoryView from '../components/admin/MemberDirectoryView';
 import AdminDomainsManager from '../components/admin/AdminDomainsManager';
 import AdminSiteIdentityForm from '../components/admin/AdminSiteIdentityForm';
+import AdminHeaderFlagManager from '../components/admin/AdminHeaderFlagManager';
+import AdminOgImageSettings from '../components/admin/AdminOgImageSettings';
+import HeaderFlag from '../components/HeaderFlag';
 import AdminGmailAccessManager from '../components/admin/AdminGmailAccessManager';
 import AdminGoogleDriveManager from '../components/admin/AdminGoogleDriveManager';
 import AdminSettingsMetricsAndMembers from '../components/admin/AdminSettingsMetricsAndMembers';
@@ -407,46 +410,65 @@ export default function AdminPanelView({ setCurrentTab }: AdminPanelViewProps) {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
       {/* Top Admin Header Bar */}
-      <div className="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="inline-flex items-center gap-1.5 font-semibold text-[#003893]">
-              <Shield className="w-3.5 h-3.5" />
-              <span>Admin Workspace</span>
-            </span>
-            <span className="text-slate-300">/</span>
-            <span
-              className={`inline-flex items-center gap-1.5 font-medium ${
-                syncStatus === 'error'
-                  ? 'text-red-700'
-                  : syncStatus === 'syncing'
-                  ? 'text-amber-700'
-                  : 'text-emerald-700'
+      <div className="bg-[#003893] dark:bg-[#00225C] text-white rounded-2xl p-5 sm:p-6 border border-[#00225C] border-b-4 border-b-[#DC143C] shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5 min-w-0">
+          <span className="w-12 h-12 sm:w-14 sm:h-14 rounded-full overflow-hidden bg-transparent border-0 p-0 shrink-0 flex items-center justify-center">
+            <img
+              src={resolveAssetUrl(headerLogo || DEFAULT_LOGO_URL)}
+              alt="Bote Youth Community official logo"
+              className={`w-full h-full object-contain bg-transparent ${
+                (headerLogo || DEFAULT_LOGO_URL).includes('header_logo_1789693984575_mmutt') ? 'scale-[1.15]' : ''
               }`}
-            >
-              <span
-                className={`w-1.5 h-1.5 rounded-full ${
-                  syncStatus === 'error'
-                    ? 'bg-red-600'
-                    : syncStatus === 'syncing'
-                    ? 'bg-amber-500'
-                    : 'bg-emerald-600'
-                }`}
-              />
-              <span>
-                {syncStatus === 'error'
-                  ? 'Sync failed'
-                  : syncStatus === 'syncing'
-                  ? 'Saving to cloud...'
-                  : lastSyncedTime
-                  ? `Synced ${lastSyncedTime}`
-                  : 'Cloud ready'}
+              width={56}
+              height={56}
+              decoding="async"
+            />
+          </span>
+          <div className="space-y-1 min-w-0">
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-amber-200">
+                <Shield className="w-3.5 h-3.5" />
+                <span>Admin Workspace</span>
               </span>
-            </span>
+              <span className="text-white/35">/</span>
+              <span
+                className={`inline-flex items-center gap-1.5 font-medium ${
+                  syncStatus === 'error'
+                    ? 'text-rose-200'
+                    : syncStatus === 'syncing'
+                    ? 'text-amber-200'
+                    : 'text-emerald-200'
+                }`}
+              >
+                <span
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    syncStatus === 'error'
+                      ? 'bg-rose-400'
+                      : syncStatus === 'syncing'
+                      ? 'bg-amber-300'
+                      : 'bg-emerald-400'
+                  }`}
+                />
+                <span>
+                  {syncStatus === 'error'
+                    ? 'Sync failed'
+                    : syncStatus === 'syncing'
+                    ? 'Saving to cloud...'
+                    : lastSyncedTime
+                    ? `Synced ${lastSyncedTime}`
+                    : 'Cloud ready'}
+                </span>
+              </span>
+            </div>
+            <div className="flex items-center gap-3">
+              <h1 className="text-xl sm:text-2xl font-black text-white font-poppins tracking-tight truncate">
+                {activeNavMeta.label}
+              </h1>
+              <div className="pl-2.5 border-l border-white/20 flex items-center bg-transparent shrink-0">
+                <HeaderFlag height={40} className="bg-transparent" />
+              </div>
+            </div>
           </div>
-          <h1 className="text-xl sm:text-2xl font-black text-slate-900 font-poppins tracking-tight">
-            {activeNavMeta.label}
-          </h1>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -459,8 +481,8 @@ export default function AdminPanelView({ setCurrentTab }: AdminPanelViewProps) {
             disabled={syncStatus === 'syncing'}
             className={`px-3.5 py-2 rounded-xl border text-xs font-bold transition flex items-center gap-1.5 cursor-pointer disabled:opacity-60 ${
               syncStatus === 'error'
-                ? 'bg-red-600 hover:bg-red-700 border-red-600 text-white'
-                : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-800'
+                ? 'bg-red-600 hover:bg-red-700 border-red-400 text-white'
+                : 'bg-white/12 hover:bg-white/20 border-white/25 text-white'
             }`}
           >
             <RefreshCw className={`w-3.5 h-3.5 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`} />
@@ -469,9 +491,9 @@ export default function AdminPanelView({ setCurrentTab }: AdminPanelViewProps) {
           <button
             type="button"
             onClick={() => setCurrentTab('home')}
-            className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 transition flex items-center gap-1.5 cursor-pointer"
+            className="px-3.5 py-2 rounded-xl border border-white/25 bg-white/12 hover:bg-white/20 text-xs font-bold text-white transition flex items-center gap-1.5 cursor-pointer"
           >
-            <Globe className="w-3.5 h-3.5 text-[#003893]" />
+            <Globe className="w-3.5 h-3.5 text-amber-200" />
             <span>Public Site</span>
           </button>
           <button
@@ -480,7 +502,7 @@ export default function AdminPanelView({ setCurrentTab }: AdminPanelViewProps) {
               adminLogout();
               showNotificationMsg('Logged out of Admin Panel.');
             }}
-            className="px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-xs font-bold text-red-700 transition flex items-center gap-1.5 cursor-pointer"
+            className="px-3.5 py-2 rounded-xl bg-[#DC143C] hover:bg-[#B81031] border border-[#DC143C] text-xs font-bold text-white transition flex items-center gap-1.5 cursor-pointer"
           >
             <LogOut className="w-3.5 h-3.5" />
             <span>Logout</span>
@@ -2269,6 +2291,12 @@ export default function AdminPanelView({ setCurrentTab }: AdminPanelViewProps) {
               )}
             </div>
           </div>
+
+          {/* Header Flag (Animated GIF Supported - Raw Frame Preservation) */}
+          <AdminHeaderFlagManager showNotification={showNotificationMsg} />
+
+          {/* Site Logo & Open Graph (og:image) Settings */}
+          <AdminOgImageSettings showNotification={showNotificationMsg} />
 
           {/* Option 3 & Option 4: Direct Public Live Update & Republic Options */}
           <AdminDirectPublicAndRepublicOptions

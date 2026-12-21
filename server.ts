@@ -2,6 +2,11 @@ import express from 'express';
 import path from 'path';
 import fs from 'fs';
 import crypto from 'crypto';
+import {
+  DEFAULT_OG_IMAGE_URL,
+  escapeHtmlAttribute,
+  normalizeOgImageUrl
+} from './src/utils/ogImageUrl';
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -334,6 +339,9 @@ app.get(['/api/uploads/:filename', '/uploads/:filename'], (req, res) => {
   }
 
   // 1. If present on disk in public/uploads or data/uploads, send directly with long-term immutable cache
+  if (filename.toLowerCase().endsWith('.gif')) {
+    res.setHeader('Content-Type', 'image/gif');
+  }
   if (fs.existsSync(publicFilePath)) {
     res.setHeader('Cache-Control', 'public, max-age=604800, immutable');
     return res.sendFile(publicFilePath);
@@ -363,6 +371,11 @@ app.get(['/api/uploads/:filename', '/uploads/:filename'], (req, res) => {
   // 3. Smart Category Rehydration Fallback from Uploads Manifest:
   // If the exact filename was generated in another session, find the latest real uploaded file in the manifest matching this type!
   const manifestKeys = Object.keys(uploadsManifest);
+
+  // Never cross-serve a logo when a specific header flag asset is missing
+  if (filename.toLowerCase().includes('header_flag')) {
+    return res.status(404).send('Header flag not found.');
+  }
 
   if (filename.toLowerCase().includes('header') || filename.toLowerCase().includes('choose___upload_header')) {
     const matchingKey = manifestKeys.reverse().find(k => k.toLowerCase().includes('header') || k.toLowerCase().includes('logo'));
@@ -426,11 +439,12 @@ function persistBase64Image(dataUrl: string, prefix = 'img'): string {
     return dataUrl;
   }
   try {
-    const match = dataUrl.match(/^data:(image\/[a-zA-Z0-9+]+);base64,(.+)$/);
+    const match = dataUrl.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
     if (!match) return dataUrl;
     const mimeType = match[1].toLowerCase();
     let ext = 'jpg';
-    if (mimeType.includes('png')) ext = 'png';
+    if (mimeType.includes('gif')) ext = 'gif';
+    else if (mimeType.includes('png')) ext = 'png';
     else if (mimeType.includes('svg')) ext = 'svg';
     else if (mimeType.includes('webp')) ext = 'webp';
     else if (mimeType.includes('jpeg') || mimeType.includes('jpg')) ext = 'jpg';
@@ -556,6 +570,10 @@ function sanitizeStoreImages(data: any): any {
     if (clone.siteIdentity.footerLogo) {
       clone.siteIdentity.footerLogo = persistBase64Image(clone.siteIdentity.footerLogo, 'footer_logo');
     }
+    if (clone.siteIdentity.headerFlagUrl && clone.siteIdentity.headerFlagUrl.startsWith('data:image/')) {
+      clone.siteIdentity.headerFlagUrl = persistBase64Image(clone.siteIdentity.headerFlagUrl, 'header_flag');
+      clone.siteIdentity.header_flag_url = clone.siteIdentity.headerFlagUrl;
+    }
   }
 
   // Sanitize posts (banners, photos, new member avatars, documents/PDFs)
@@ -658,12 +676,63 @@ function saveCommunityStore(data: any, versionTs?: number) {
     ? (incomingFavicon && incomingFavicon !== '/favicon.svg' ? incomingFavicon : finalHeaderLogo)
     : (normalizeUploadUrl(prevIdentity.favicon) || finalHeaderLogo);
 
+  const hasIncomingFlagUrl = Object.prototype.hasOwnProperty.call(incomingIdentity, 'headerFlagUrl') ||
+    Object.prototype.hasOwnProperty.call(incomingIdentity, 'header_flag_url');
+  const rawIncomingFlagUrl = hasIncomingFlagUrl
+    ? normalizeUploadUrl(
+        incomingIdentity.headerFlagUrl !== undefined
+          ? incomingIdentity.headerFlagUrl
+          : incomingIdentity.header_flag_url
+      )
+    : undefined;
+  const finalHeaderFlagUrl = rawIncomingFlagUrl !== undefined
+    ? rawIncomingFlagUrl
+    : (normalizeUploadUrl(prevIdentity.headerFlagUrl || prevIdentity.header_flag_url) || '');
+
+  const hasIncomingFlagMime = Object.prototype.hasOwnProperty.call(incomingIdentity, 'headerFlagMime') ||
+    Object.prototype.hasOwnProperty.call(incomingIdentity, 'header_flag_mime');
+  const finalHeaderFlagMime = hasIncomingFlagMime
+    ? String(incomingIdentity.headerFlagMime ?? incomingIdentity.header_flag_mime ?? '')
+    : (finalHeaderFlagUrl ? String(prevIdentity.headerFlagMime || prevIdentity.header_flag_mime || '') : '');
+
+  const finalHeaderFlagVersion = Object.prototype.hasOwnProperty.call(incomingIdentity, 'headerFlagVersion')
+    ? String(incomingIdentity.headerFlagVersion || '')
+    : String(prevIdentity.headerFlagVersion || '');
+
+  const hasIncomingOgOrig =
+    Object.prototype.hasOwnProperty.call(incomingIdentity, 'ogImageOriginalUrl') ||
+    Object.prototype.hasOwnProperty.call(incomingIdentity, 'og_image_original_url');
+  const finalOgOriginal = hasIncomingOgOrig
+    ? String(incomingIdentity.ogImageOriginalUrl ?? incomingIdentity.og_image_original_url ?? '')
+    : String(prevIdentity.ogImageOriginalUrl ?? prevIdentity.og_image_original_url ?? '');
+
+  const hasIncomingOgNorm =
+    Object.prototype.hasOwnProperty.call(incomingIdentity, 'ogImageNormalizedUrl') ||
+    Object.prototype.hasOwnProperty.call(incomingIdentity, 'og_image_normalized_url');
+  const finalOgNormalized = hasIncomingOgNorm
+    ? String(incomingIdentity.ogImageNormalizedUrl ?? incomingIdentity.og_image_normalized_url ?? '')
+    : String(prevIdentity.ogImageNormalizedUrl ?? prevIdentity.og_image_normalized_url ?? '');
+
+  const finalOgUpdatedAt = Object.prototype.hasOwnProperty.call(incomingIdentity, 'ogImageUpdatedAt')
+    ? String(incomingIdentity.ogImageUpdatedAt || '')
+    : String(prevIdentity.ogImageUpdatedAt || '');
+
   const mergedSiteIdentity = {
     ...prevIdentity,
     ...incomingIdentity,
     headerLogo: finalHeaderLogo,
     footerLogo: finalFooterLogo,
-    favicon: finalFavicon
+    favicon: finalFavicon,
+    headerFlagUrl: finalHeaderFlagUrl,
+    headerFlagMime: finalHeaderFlagMime,
+    headerFlagVersion: finalHeaderFlagVersion,
+    header_flag_url: finalHeaderFlagUrl,
+    header_flag_mime: finalHeaderFlagMime,
+    ogImageOriginalUrl: finalOgOriginal,
+    ogImageNormalizedUrl: finalOgNormalized,
+    og_image_original_url: finalOgOriginal,
+    og_image_normalized_url: finalOgNormalized,
+    ogImageUpdatedAt: finalOgUpdatedAt
   };
 
   // 3. Preserve existing arrays only when omitted in incoming payload; normalize upload URLs
@@ -1117,6 +1186,20 @@ app.get('/api/security/status', (req, res) => {
   });
 });
 
+// Helper to strip admin-only OG configuration fields from public JSON responses
+function stripAdminOnlySiteIdentity(identity: any): any {
+  if (!identity || typeof identity !== 'object') return identity;
+  const {
+    ogImageOriginalUrl: _a,
+    ogImageNormalizedUrl: _b,
+    og_image_original_url: _c,
+    og_image_normalized_url: _d,
+    ogImageUpdatedAt: _e,
+    ...publicIdentity
+  } = identity;
+  return publicIdentity;
+}
+
 // Get Live Community Data (Public Real-time Endpoint)
 app.get('/api/community-data', (req, res) => {
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
@@ -1128,9 +1211,16 @@ app.get('/api/community-data', (req, res) => {
     loadCommunityStore();
   }
 
+  const publicData = communityStore
+    ? {
+        ...communityStore,
+        siteIdentity: stripAdminOnlySiteIdentity(communityStore.siteIdentity)
+      }
+    : communityStore;
+
   res.json({
     success: true,
-    data: communityStore,
+    data: publicData,
     lastUpdated: communityStore?.lastUpdated || 0,
     syncedAt: new Date().toISOString()
   });
@@ -1211,8 +1301,492 @@ app.get('/api/site-logo', (req, res) => {
     success: true,
     headerLogo: currentIdentity.headerLogo || null,
     footerLogo: currentIdentity.footerLogo || null,
-    siteIdentity: currentIdentity,
+    headerFlagUrl: currentIdentity.headerFlagUrl || currentIdentity.header_flag_url || '',
+    headerFlagMime: currentIdentity.headerFlagMime || currentIdentity.header_flag_mime || '',
+    headerFlagVersion: currentIdentity.headerFlagVersion || '',
+    header_flag_url: currentIdentity.headerFlagUrl || currentIdentity.header_flag_url || '',
+    header_flag_mime: currentIdentity.headerFlagMime || currentIdentity.header_flag_mime || '',
+    siteIdentity: stripAdminOnlySiteIdentity(currentIdentity),
     lastUpdated: (communityStore && communityStore.lastUpdated) || Date.now()
+  });
+});
+
+const HEADER_FLAG_MAX_BYTES = 5 * 1024 * 1024; // 5 MB
+const ALLOWED_HEADER_FLAG_MIMES: Record<string, string> = {
+  'image/gif': 'gif',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/jpeg': 'jpg',
+  'image/jpg': 'jpg'
+};
+
+function validateHeaderFlagMagicBytes(buf: Buffer, mimeType: string): boolean {
+  if (!buf || buf.length < 12) return false;
+  if (mimeType === 'image/gif') {
+    const header = buf.subarray(0, 6).toString('ascii');
+    return header === 'GIF87a' || header === 'GIF89a';
+  }
+  if (mimeType === 'image/png') {
+    return (
+      buf[0] === 0x89 &&
+      buf[1] === 0x50 &&
+      buf[2] === 0x4e &&
+      buf[3] === 0x47 &&
+      buf[4] === 0x0d &&
+      buf[5] === 0x0a &&
+      buf[6] === 0x1a &&
+      buf[7] === 0x0a
+    );
+  }
+  if (mimeType === 'image/jpeg' || mimeType === 'image/jpg') {
+    return buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+  }
+  if (mimeType === 'image/webp') {
+    return buf.subarray(0, 4).toString('ascii') === 'RIFF' && buf.subarray(8, 12).toString('ascii') === 'WEBP';
+  }
+  return false;
+}
+
+function cleanupOldHeaderFlagFiles(keepFilename?: string) {
+  const dirs = [path.resolve(UPLOADS_DIR), path.resolve(PUBLIC_UPLOADS_DIR)];
+  for (const dir of dirs) {
+    try {
+      if (!fs.existsSync(dir)) continue;
+      for (const entry of fs.readdirSync(dir)) {
+        if (!entry.startsWith('header_flag_') || entry === keepFilename) continue;
+        const resolved = path.resolve(dir, entry);
+        if (!resolved.startsWith(dir + path.sep)) continue;
+        try { fs.unlinkSync(resolved); } catch {}
+      }
+    } catch {}
+  }
+  for (const key of Object.keys(uploadsManifest)) {
+    if (key.startsWith('header_flag_') && key !== keepFilename) {
+      delete uploadsManifest[key];
+    }
+  }
+}
+
+function isSafeExternalHeaderFlagUrl(rawUrl: string): boolean {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return false;
+  if (trimmed.startsWith('/uploads/')) {
+    return /^\/uploads\/[A-Za-z0-9._-]+(\?v=[A-Za-z0-9._-]+)?$/.test(trimmed);
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// Get persisted Header Flag (public read)
+app.get('/api/header-flag', (req, res) => {
+  if (!communityStore) {
+    loadCommunityStore();
+  }
+  const currentIdentity = (communityStore && communityStore.siteIdentity) || {};
+  const url = currentIdentity.headerFlagUrl || currentIdentity.header_flag_url || '';
+  const mime = currentIdentity.headerFlagMime || currentIdentity.header_flag_mime || '';
+  const version = currentIdentity.headerFlagVersion || '';
+  res.json({
+    success: true,
+    header_flag_url: url,
+    header_flag_mime: mime,
+    headerFlagUrl: url,
+    headerFlagMime: mime,
+    headerFlagVersion: version,
+    lastUpdated: (communityStore && communityStore.lastUpdated) || Date.now()
+  });
+});
+
+// Upload, Replace, or Reset Header Flag (Admin Protected - preserves animated GIFs verbatim!)
+app.post('/api/header-flag', verifyAdmin, (req, res) => {
+  const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+  const { flagDataUrl, externalUrl, reset } = req.body || {};
+
+  if (!communityStore) {
+    loadCommunityStore();
+  }
+  const currentStore = communityStore || {};
+  const currentIdentity = currentStore.siteIdentity || {};
+
+  // Explicit reset / remove: revert to default Schedule 1 Nepal SVG flag
+  if (reset === true) {
+    cleanupOldHeaderFlagFiles();
+    saveUploadsManifest();
+    const version = String(Date.now());
+    const updatedIdentity = {
+      ...currentIdentity,
+      headerFlagUrl: '',
+      headerFlagMime: '',
+      headerFlagVersion: version,
+      header_flag_url: '',
+      header_flag_mime: ''
+    };
+    const saved = saveCommunityStore({ ...currentStore, siteIdentity: updatedIdentity });
+    logSecurityEvent('HEADER_FLAG_RESET', clientIp, 'Header flag reset to default official Nepal flag.');
+    broadcastServerEvent({
+      type: 'GLOBAL_UPDATE',
+      scope: 'site_identity',
+      timestamp: saved.lastUpdated,
+      data: saved.siteIdentity
+    });
+    return res.json({
+      success: true,
+      header_flag_url: '',
+      header_flag_mime: '',
+      headerFlagUrl: '',
+      headerFlagMime: '',
+      headerFlagVersion: version,
+      siteIdentity: saved.siteIdentity,
+      lastUpdated: saved.lastUpdated,
+      message: 'Header flag reset to the default animated flag of Nepal.'
+    });
+  }
+
+  // Raw base64 data URL upload — NO compression, cropping, or re-encoding!
+  if (typeof flagDataUrl === 'string' && flagDataUrl.trim()) {
+    const match = flagDataUrl.trim().match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,([A-Za-z0-9+/=\s]+)$/);
+    if (!match) {
+      return res.status(400).json({
+        success: false,
+        error: 'Invalid image payload. Expected a base64-encoded GIF, PNG, WebP, or JPEG image.'
+      });
+    }
+
+    const normalizedMime = match[1].toLowerCase() === 'image/jpg' ? 'image/jpeg' : match[1].toLowerCase();
+    const ext = ALLOWED_HEADER_FLAG_MIMES[normalizedMime];
+    if (!ext) {
+      return res.status(400).json({
+        success: false,
+        error: 'Unsupported format. Please upload an animated GIF (.gif), PNG, WebP, or JPEG file.'
+      });
+    }
+
+    const rawBase64 = match[2].replace(/\s+/g, '');
+    const buffer = Buffer.from(rawBase64, 'base64');
+    if (buffer.length === 0) {
+      return res.status(400).json({ success: false, error: 'Uploaded image file is empty.' });
+    }
+    if (buffer.length > HEADER_FLAG_MAX_BYTES) {
+      return res.status(413).json({
+        success: false,
+        error: `Image exceeds the 5 MB limit (${(buffer.length / (1024 * 1024)).toFixed(2)} MB).`
+      });
+    }
+    if (!validateHeaderFlagMagicBytes(buffer, normalizedMime)) {
+      return res.status(400).json({
+        success: false,
+        error: `File contents do not match a valid ${normalizedMime.toUpperCase()} image header.`
+      });
+    }
+
+    const hash = crypto.createHash('sha256').update(buffer).digest('hex').slice(0, 10);
+    const filename = `header_flag_${Date.now()}_${hash}.${ext}`;
+    const uploadsRoot = path.resolve(UPLOADS_DIR);
+    const publicRoot = path.resolve(PUBLIC_UPLOADS_DIR);
+    const dataFilePath = path.resolve(uploadsRoot, filename);
+    const publicFilePath = path.resolve(publicRoot, filename);
+    if (!dataFilePath.startsWith(uploadsRoot + path.sep) || !publicFilePath.startsWith(publicRoot + path.sep)) {
+      return res.status(400).json({ success: false, error: 'Invalid target filename.' });
+    }
+
+    try {
+      // Remove previous flag files before storing the new verified asset
+      cleanupOldHeaderFlagFiles(filename);
+      // Write exact original unmodified bytes (preserves ALL animated GIF frames!)
+      fs.writeFileSync(dataFilePath, buffer);
+      try { fs.writeFileSync(publicFilePath, buffer); } catch {}
+
+      const canonicalDataUrl = `data:${normalizedMime};base64,${rawBase64}`;
+      uploadsManifest[filename] = {
+        dataUrl: canonicalDataUrl,
+        mimeType: normalizedMime,
+        createdAt: new Date().toISOString()
+      };
+      saveUploadsManifest();
+
+      const versionedUrl = `/uploads/${filename}?v=${hash}`;
+      const updatedIdentity = {
+        ...currentIdentity,
+        headerFlagUrl: versionedUrl,
+        headerFlagMime: normalizedMime,
+        headerFlagVersion: hash,
+        header_flag_url: versionedUrl,
+        header_flag_mime: normalizedMime
+      };
+      const saved = saveCommunityStore({ ...currentStore, siteIdentity: updatedIdentity });
+      logSecurityEvent('HEADER_FLAG_UPDATE', clientIp, `Saved header flag ${filename} (${normalizedMime}, ${buffer.length} bytes)`);
+
+      broadcastServerEvent({
+        type: 'GLOBAL_UPDATE',
+        scope: 'site_identity',
+        timestamp: saved.lastUpdated,
+        data: saved.siteIdentity
+      });
+
+      return res.json({
+        success: true,
+        header_flag_url: versionedUrl,
+        header_flag_mime: normalizedMime,
+        headerFlagUrl: versionedUrl,
+        headerFlagMime: normalizedMime,
+        headerFlagVersion: hash,
+        sizeBytes: buffer.length,
+        siteIdentity: saved.siteIdentity,
+        lastUpdated: saved.lastUpdated,
+        message: normalizedMime === 'image/gif'
+          ? 'Animated GIF header flag saved intact and live across all devices.'
+          : 'Header flag image saved and live across all devices.'
+      });
+    } catch (err) {
+      console.warn('Header flag write error:', err);
+      return res.status(500).json({ success: false, error: 'Failed to save header flag to server storage.' });
+    }
+  }
+
+  // External HTTPS/HTTP or existing /uploads/ URL
+  if (typeof externalUrl === 'string' && externalUrl.trim()) {
+    const trimmed = externalUrl.trim();
+    if (!isSafeExternalHeaderFlagUrl(trimmed)) {
+      return res.status(400).json({
+        success: false,
+        error: 'Please provide a valid https://, http://, or /uploads/ image URL.'
+      });
+    }
+    const version = String(Date.now()).slice(-8);
+    const sep = trimmed.includes('?') ? '&' : '?';
+    const versionedUrl = /[?&]v=/.test(trimmed)
+      ? trimmed.replace(/([?&]v=)[^&]*/, `$1${version}`)
+      : `${trimmed}${sep}v=${version}`;
+    const inferredMime = trimmed.toLowerCase().includes('.gif')
+      ? 'image/gif'
+      : trimmed.toLowerCase().includes('.png')
+      ? 'image/png'
+      : trimmed.toLowerCase().includes('.webp')
+      ? 'image/webp'
+      : 'image/*';
+
+    const updatedIdentity = {
+      ...currentIdentity,
+      headerFlagUrl: versionedUrl,
+      headerFlagMime: inferredMime,
+      headerFlagVersion: version,
+      header_flag_url: versionedUrl,
+      header_flag_mime: inferredMime
+    };
+    const saved = saveCommunityStore({ ...currentStore, siteIdentity: updatedIdentity });
+    logSecurityEvent('HEADER_FLAG_URL_UPDATE', clientIp, `Set header flag URL -> ${versionedUrl}`);
+
+    broadcastServerEvent({
+      type: 'GLOBAL_UPDATE',
+      scope: 'site_identity',
+      timestamp: saved.lastUpdated,
+      data: saved.siteIdentity
+    });
+
+    return res.json({
+      success: true,
+      header_flag_url: versionedUrl,
+      header_flag_mime: inferredMime,
+      headerFlagUrl: versionedUrl,
+      headerFlagMime: inferredMime,
+      headerFlagVersion: version,
+      siteIdentity: saved.siteIdentity,
+      lastUpdated: saved.lastUpdated,
+      message: 'Header flag URL saved and live across all devices.'
+    });
+  }
+
+  return res.status(400).json({ success: false, error: 'Provide flagDataUrl, externalUrl, or reset: true.' });
+});
+
+// ==========================================
+// SITE LOGO & OPEN GRAPH (og:image) SETTINGS (ADMIN-ONLY + SSR META INJECTION)
+// ==========================================
+let cachedProdIndexHtml: string | null = null;
+
+function invalidateHtmlMetaCache() {
+  cachedProdIndexHtml = null;
+}
+
+function getActiveOgImageUrl(): string {
+  if (!communityStore) {
+    loadCommunityStore();
+  }
+  const identity = communityStore?.siteIdentity || {};
+  const candidate = String(
+    identity.ogImageNormalizedUrl || identity.og_image_normalized_url || ''
+  ).trim();
+  if (candidate) {
+    const check = normalizeOgImageUrl(candidate);
+    if (check.valid) return check.normalizedUrl;
+  }
+  return DEFAULT_OG_IMAGE_URL;
+}
+
+function upsertHtmlMetaTag(
+  html: string,
+  attrType: 'property' | 'name',
+  attrValue: string,
+  content: string,
+  idAttr?: string
+): string {
+  const escapedContent = escapeHtmlAttribute(content);
+  const tagHtml = idAttr
+    ? `<meta ${attrType}="${attrValue}" id="${idAttr}" content="${escapedContent}" />`
+    : `<meta ${attrType}="${attrValue}" content="${escapedContent}" />`;
+
+  const escapedAttrVal = attrValue.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const pattern = new RegExp(
+    `<meta\\b[^>]*\\b${attrType}\\s*=\\s*["']${escapedAttrVal}["'][^>]*>`,
+    'i'
+  );
+  if (pattern.test(html)) {
+    return html.replace(pattern, tagHtml);
+  }
+  return html.replace(/<\/head>/i, `    ${tagHtml}\n  </head>`);
+}
+
+function injectOpenGraphMetaTags(rawHtml: string): string {
+  const ogUrl = getActiveOgImageUrl();
+  let html = rawHtml;
+  html = upsertHtmlMetaTag(html, 'property', 'og:image', ogUrl, 'bycn-og-image');
+  html = upsertHtmlMetaTag(html, 'property', 'og:image:secure_url', ogUrl);
+  html = upsertHtmlMetaTag(html, 'name', 'twitter:card', 'summary_large_image');
+  html = upsertHtmlMetaTag(html, 'name', 'twitter:image', ogUrl, 'bycn-twitter-image');
+  return html;
+}
+
+// Admin-only GET: read current OG image / Google Drive URL configuration
+app.get('/api/admin/og-image-settings', verifyAdmin, (req, res) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  if (!communityStore) {
+    loadCommunityStore();
+  }
+  const identity = communityStore?.siteIdentity || {};
+  const originalUrl = String(
+    identity.ogImageOriginalUrl || identity.og_image_original_url || ''
+  ).trim();
+  const normalizedUrlRaw = String(
+    identity.ogImageNormalizedUrl || identity.og_image_normalized_url || ''
+  ).trim();
+  const check = normalizedUrlRaw ? normalizeOgImageUrl(normalizedUrlRaw) : null;
+  const normalizedUrl = check?.valid ? check.normalizedUrl : DEFAULT_OG_IMAGE_URL;
+
+  res.json({
+    success: true,
+    originalUrl,
+    normalizedUrl,
+    fallbackUrl: DEFAULT_OG_IMAGE_URL,
+    isCustom: Boolean(normalizedUrlRaw && check?.valid),
+    isGoogleDrive: Boolean(check?.isGoogleDrive),
+    fileId: check?.fileId || null,
+    updatedAt: String(identity.ogImageUpdatedAt || '')
+  });
+});
+
+// Admin-only POST: validate, normalize Google Drive share link / HTTPS URL, persist & invalidate cache
+app.post('/api/admin/og-image-settings', verifyAdmin, (req, res) => {
+  const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+  const rawUrl = typeof req.body?.url === 'string' ? req.body.url : '';
+
+  const check = normalizeOgImageUrl(rawUrl);
+  if (!check.valid) {
+    return res.status(400).json({
+      success: false,
+      error: check.error || 'Please provide a valid HTTPS image URL or Google Drive share link.'
+    });
+  }
+
+  if (!communityStore) {
+    loadCommunityStore();
+  }
+  const currentStore = communityStore || {};
+  const currentIdentity = currentStore.siteIdentity || {};
+  const updatedAt = new Date().toISOString();
+
+  const updatedIdentity = {
+    ...currentIdentity,
+    ogImageOriginalUrl: check.originalUrl,
+    ogImageNormalizedUrl: check.normalizedUrl,
+    og_image_original_url: check.originalUrl,
+    og_image_normalized_url: check.normalizedUrl,
+    ogImageUpdatedAt: updatedAt
+  };
+
+  const saved = saveCommunityStore({ ...currentStore, siteIdentity: updatedIdentity });
+  invalidateHtmlMetaCache();
+  logSecurityEvent(
+    'OG_IMAGE_SETTINGS_UPDATE',
+    clientIp,
+    `Updated OG image -> ${check.normalizedUrl} (drive=${check.isGoogleDrive})`
+  );
+
+  // Broadcast safe notification so connected clients refresh SEO meta tags cleanly
+  broadcastServerEvent({
+    type: 'GLOBAL_UPDATE',
+    scope: 'og_image_updated',
+    timestamp: saved.lastUpdated,
+    data: { ogImage: check.normalizedUrl, updatedAt }
+  });
+
+  res.json({
+    success: true,
+    originalUrl: check.originalUrl,
+    normalizedUrl: check.normalizedUrl,
+    fallbackUrl: DEFAULT_OG_IMAGE_URL,
+    isCustom: true,
+    isGoogleDrive: check.isGoogleDrive,
+    fileId: check.fileId,
+    updatedAt,
+    message: check.isGoogleDrive
+      ? 'Google Drive link normalized & saved. Open Graph meta tags updated immediately.'
+      : 'Open Graph image URL saved. Meta tags updated immediately.'
+  });
+});
+
+// Admin-only DELETE: reset OG image to default site logo / fallback URL
+app.delete('/api/admin/og-image-settings', verifyAdmin, (req, res) => {
+  const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+  if (!communityStore) {
+    loadCommunityStore();
+  }
+  const currentStore = communityStore || {};
+  const currentIdentity = currentStore.siteIdentity || {};
+  const updatedAt = new Date().toISOString();
+
+  const updatedIdentity = {
+    ...currentIdentity,
+    ogImageOriginalUrl: '',
+    ogImageNormalizedUrl: '',
+    og_image_original_url: '',
+    og_image_normalized_url: '',
+    ogImageUpdatedAt: updatedAt
+  };
+
+  const saved = saveCommunityStore({ ...currentStore, siteIdentity: updatedIdentity });
+  invalidateHtmlMetaCache();
+  logSecurityEvent('OG_IMAGE_SETTINGS_RESET', clientIp, 'Reset OG image to default fallback.');
+
+  broadcastServerEvent({
+    type: 'GLOBAL_UPDATE',
+    scope: 'og_image_updated',
+    timestamp: saved.lastUpdated,
+    data: { ogImage: DEFAULT_OG_IMAGE_URL, updatedAt }
+  });
+
+  res.json({
+    success: true,
+    originalUrl: '',
+    normalizedUrl: DEFAULT_OG_IMAGE_URL,
+    fallbackUrl: DEFAULT_OG_IMAGE_URL,
+    isCustom: false,
+    updatedAt,
+    message: 'Reset to default site logo / Open Graph image.'
   });
 });
 
@@ -2973,22 +3547,64 @@ async function startServer() {
       server: { middlewareMode: true },
       appType: 'spa',
     });
+
+    // Inject live server-side Open Graph & Twitter meta tags on HTML page requests in dev mode
+    app.use(async (req, res, next) => {
+      if (req.method !== 'GET') return next();
+      const p = req.path || '';
+      const accept = String(req.headers.accept || '');
+      const isHtmlRoute =
+        (p === '/' || p.endsWith('.html') || (!p.includes('.') && accept.includes('text/html'))) &&
+        !p.startsWith('/api') &&
+        !p.startsWith('/uploads') &&
+        !p.startsWith('/assets') &&
+        !p.startsWith('/images') &&
+        !p.startsWith('/@') &&
+        !p.startsWith('/src') &&
+        !p.startsWith('/node_modules');
+      if (!isHtmlRoute) return next();
+
+      try {
+        const indexPath = path.join(process.cwd(), 'index.html');
+        const rawTemplate = fs.readFileSync(indexPath, 'utf-8');
+        const transformed = await vite.transformIndexHtml(req.originalUrl, rawTemplate);
+        const withMeta = injectOpenGraphMetaTags(transformed);
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+        return res.status(200).send(withMeta);
+      } catch (e) {
+        return next(e);
+      }
+    });
+
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), 'dist');
+    const indexPath = path.join(distPath, 'index.html');
     app.use(
       express.static(distPath, {
+        index: false,
         maxAge: '7d',
         setHeaders: (res, filePath) => {
           if (filePath.endsWith('.html')) {
-            res.setHeader('Cache-Control', 'no-cache');
+            res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
           }
         }
       })
     );
     app.get('*', (req, res) => {
-      res.setHeader('Cache-Control', 'no-cache');
-      res.sendFile(path.join(distPath, 'index.html'));
+      try {
+        if (!cachedProdIndexHtml) {
+          cachedProdIndexHtml = fs.readFileSync(indexPath, 'utf-8');
+        }
+        const withMeta = injectOpenGraphMetaTags(cachedProdIndexHtml);
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+        return res.status(200).send(withMeta);
+      } catch {
+        res.setHeader('Cache-Control', 'no-cache');
+        return res.sendFile(indexPath);
+      }
     });
   }
 

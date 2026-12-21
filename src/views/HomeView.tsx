@@ -135,15 +135,15 @@ export default function HomeView({
       />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-10">
-        {/* Unified Card Container: Two-Column Row (Join the Community + Digital Member ID) & Public Notices */}
+        {/* Unified Card Container: Two-Column Row (Join the Community + Digital Member ID) */}
         <section
           id="community-notices-digital-id"
           aria-label={
             isNepali
-              ? 'समुदायमा आबद्ध हुनुहोस्, डिजिटल परिचयपत्र तथा सार्वजनिक सूचना'
-              : 'Join the Community, Digital Member ID, and Public Notices'
+              ? 'समुदायमा आबद्ध हुनुहोस् तथा डिजिटल परिचयपत्र'
+              : 'Join the Community and Digital Member ID'
           }
-          className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-6 space-y-6 shadow-sm"
+          className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-6 shadow-sm"
         >
           {/* Two-Column Row: Join the Community & Digital Member ID side-by-side */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
@@ -201,96 +201,19 @@ export default function HomeView({
               </button>
             </div>
           </div>
-
-          {/* Public Notices (full width beneath two-column row, inside same unified card) */}
-          <div className="pt-5 border-t border-slate-200 dark:border-slate-800 space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="font-display font-bold text-lg sm:text-xl text-[#003893] dark:text-sky-300">
-                {isNepali ? 'सार्वजनिक सूचना तथा कार्यक्रम' : 'Public Notices'}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setCurrentTab('notices')}
-                className="text-sm font-semibold text-[#DC143C] dark:text-rose-400 inline-flex items-center gap-1 hover:underline cursor-pointer"
-              >
-                <span>{isNepali ? 'सबै हेर्नुहोस्' : 'All notices'}</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/40 divide-y divide-slate-200/80 dark:divide-slate-800">
-              {latestNotices.length === 0 ? (
-                <div className="p-6 text-center text-base text-slate-600 dark:text-slate-300">
-                  {isNepali ? 'हाल कुनै सक्रिय सूचना छैन।' : 'No active public notices right now.'}
-                </div>
-              ) : (
-                latestNotices.map((post) => {
-                  const cat = getNoticeCategory(post);
-                  const dateLabel = (post.publishedDate || post.date || post.createdAt).slice(0, 10);
-                  return (
-                    <button
-                      key={post.id}
-                      type="button"
-                      onClick={() => (onOpenNotice ? onOpenNotice(post) : setCurrentTab('notices'))}
-                      className="w-full px-4 py-3 text-left hover:bg-white dark:hover:bg-slate-800/60 transition-colors cursor-pointer flex items-start justify-between gap-3"
-                    >
-                      <div className="min-w-0 space-y-1">
-                        <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
-                          <span
-                            className={
-                              cat === 'Urgent'
-                                ? 'text-[#DC143C] dark:text-rose-400 font-bold'
-                                : 'text-[#003893] dark:text-sky-400 font-bold'
-                            }
-                          >
-                            {cat}
-                          </span>
-                          {' · '}
-                          <span className="tabular-nums">{dateLabel}</span>
-                        </p>
-                        <h4 className="text-base font-semibold text-slate-900 dark:text-slate-100 line-clamp-2 leading-snug">
-                          {isNepali && post.titleNepali ? post.titleNepali : post.title}
-                        </h4>
-                        {(post.summary || post.content) && (
-                          <p className="text-sm text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed">
-                            {post.summary || post.content}
-                          </p>
-                        )}
-                      </div>
-                      <ArrowRight className="w-3.5 h-3.5 text-slate-400 mt-1 shrink-0" />
-                    </button>
-                  );
-                })
-              )}
-            </div>
-          </div>
         </section>
 
-      {/* Resources & Downloads */}
-      <section className="space-y-3">
-        <h2 className="font-display font-bold text-lg sm:text-xl text-[#003893] dark:text-sky-300 inline-flex items-center gap-2">
-          <FileText className="w-5 h-5 text-[#DC143C]" />
-          <span>{isNepali ? 'स्रोत तथा डाउनलोड' : 'Resources & Downloads'}</span>
-        </h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          {[
-            { tab: 'language' as TabType, title: isNepali ? 'तराही बोटे शब्दकोश संग्रह' : 'Tarahi Bote Language Lexicon', sub: isNepali ? 'उच्चारण सहित नेपाली-अंग्रेजी' : 'Bilingual dictionary archive' },
-            { tab: 'scholarships' as TabType, title: isNepali ? 'छात्रवृत्ति आवेदन निर्देशिका' : 'Scholarship Guidelines & Forms', sub: isNepali ? 'योग्यता र आवश्यक कागजात' : 'Eligibility & deadlines' },
-            { tab: 'dress' as TabType, title: isNepali ? 'परम्परागत पोशाक तथा गहना अभिलेख' : 'Cultural Dress & Silver Catalog', sub: isNepali ? 'फोटो र ऐतिहासिक परिचय' : 'Heritage attire documentation' }
-          ].map((res) => (
-            <button
-              key={res.title}
-              type="button"
-              onClick={() => setCurrentTab(res.tab)}
-              className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-[#003893]/50 dark:hover:border-sky-500/40 text-left flex items-center justify-between gap-3 transition-colors cursor-pointer"
-            >
-              <div className="min-w-0">
-                <p className="text-[15px] font-semibold text-slate-900 dark:text-slate-100 truncate">{res.title}</p>
-                <p className="text-sm text-slate-600 dark:text-slate-300 truncate">{res.sub}</p>
-              </div>
-              <ArrowRight className="w-4 h-4 text-[#DC143C] shrink-0" />
-            </button>
-          ))}
+      {/* Live Metrics & Community Counters (moved higher up in the layout) */}
+      <section id="program-metrics" className="space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-display font-bold text-lg sm:text-xl text-[#003893] dark:text-sky-300">
+            {isNepali ? 'प्रत्यक्ष तथ्याङ्क तथा सामग्री विवरण' : 'Live Metrics & Community Counters'}
+          </h2>
+          <span className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+            {isNepali ? 'राष्ट्रिय जनगणना २०२१ तथा प्रत्यक्ष अभिलेख' : 'NSO Census 2021 & Live Registry'}
+          </span>
         </div>
+        <LiveMetricsStrip setCurrentTab={setCurrentTab} compact />
       </section>
 
       {/* Interactive Historical Timeline */}
@@ -487,17 +410,100 @@ export default function HomeView({
         </div>
       </section>
 
-      {/* Program Metrics & Live Community Counters (above footer) */}
-      <div id="program-metrics" className="space-y-2.5 pb-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-display font-bold text-lg sm:text-xl text-[#003893] dark:text-sky-300">
-            {isNepali ? 'प्रत्यक्ष तथ्याङ्क तथा सामग्री विवरण' : 'Live Metrics & Community Counters'}
+      {/* Public Notices & Resources & Downloads (right above the footer) */}
+      <div
+        id="notices-and-resources"
+        className="space-y-8 pt-6 pb-2 border-t border-slate-200 dark:border-slate-800"
+      >
+        {/* Public Notices */}
+        <section id="public-notices-section" className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-display font-bold text-lg sm:text-xl text-[#003893] dark:text-sky-300">
+              {isNepali ? 'सार्वजनिक सूचना तथा कार्यक्रम' : 'Public Notices'}
+            </h2>
+            <button
+              type="button"
+              onClick={() => setCurrentTab('notices')}
+              className="text-sm font-semibold text-[#DC143C] dark:text-rose-400 inline-flex items-center gap-1 hover:underline cursor-pointer"
+            >
+              <span>{isNepali ? 'सबै हेर्नुहोस्' : 'All notices'}</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 divide-y divide-slate-200/80 dark:divide-slate-800 shadow-xs">
+            {latestNotices.length === 0 ? (
+              <div className="p-6 text-center text-base text-slate-600 dark:text-slate-300">
+                {isNepali ? 'हाल कुनै सक्रिय सूचना छैन।' : 'No active public notices right now.'}
+              </div>
+            ) : (
+              latestNotices.map((post) => {
+                const cat = getNoticeCategory(post);
+                const dateLabel = (post.publishedDate || post.date || post.createdAt).slice(0, 10);
+                return (
+                  <button
+                    key={post.id}
+                    type="button"
+                    onClick={() => (onOpenNotice ? onOpenNotice(post) : setCurrentTab('notices'))}
+                    className="w-full px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors cursor-pointer flex items-start justify-between gap-3"
+                  >
+                    <div className="min-w-0 space-y-1">
+                      <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
+                        <span
+                          className={
+                            cat === 'Urgent'
+                              ? 'text-[#DC143C] dark:text-rose-400 font-bold'
+                              : 'text-[#003893] dark:text-sky-400 font-bold'
+                          }
+                        >
+                          {cat}
+                        </span>
+                        {' · '}
+                        <span className="tabular-nums">{dateLabel}</span>
+                      </p>
+                      <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100 line-clamp-2 leading-snug">
+                        {isNepali && post.titleNepali ? post.titleNepali : post.title}
+                      </h3>
+                      {(post.summary || post.content) && (
+                        <p className="text-sm text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed">
+                          {post.summary || post.content}
+                        </p>
+                      )}
+                    </div>
+                    <ArrowRight className="w-3.5 h-3.5 text-slate-400 mt-1 shrink-0" />
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </section>
+
+        {/* Resources & Downloads */}
+        <section id="resources-and-downloads" className="space-y-3">
+          <h2 className="font-display font-bold text-lg sm:text-xl text-[#003893] dark:text-sky-300 inline-flex items-center gap-2">
+            <FileText className="w-5 h-5 text-[#DC143C]" />
+            <span>{isNepali ? 'स्रोत तथा डाउनलोड' : 'Resources & Downloads'}</span>
           </h2>
-          <span className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
-            {isNepali ? 'राष्ट्रिय जनगणना २०२१ तथा प्रत्यक्ष अभिलेख' : 'NSO Census 2021 & Live Registry'}
-          </span>
-        </div>
-        <LiveMetricsStrip setCurrentTab={setCurrentTab} compact />
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {[
+              { tab: 'language' as TabType, title: isNepali ? 'तराही बोटे शब्दकोश संग्रह' : 'Tarahi Bote Language Lexicon', sub: isNepali ? 'उच्चारण सहित नेपाली-अंग्रेजी' : 'Bilingual dictionary archive' },
+              { tab: 'scholarships' as TabType, title: isNepali ? 'छात्रवृत्ति आवेदन निर्देशिका' : 'Scholarship Guidelines & Forms', sub: isNepali ? 'योग्यता र आवश्यक कागजात' : 'Eligibility & deadlines' },
+              { tab: 'dress' as TabType, title: isNepali ? 'परम्परागत पोशाक तथा गहना अभिलेख' : 'Cultural Dress & Silver Catalog', sub: isNepali ? 'फोटो र ऐतिहासिक परिचय' : 'Heritage attire documentation' }
+            ].map((res) => (
+              <button
+                key={res.title}
+                type="button"
+                onClick={() => setCurrentTab(res.tab)}
+                className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-[#003893]/50 dark:hover:border-sky-500/40 text-left flex items-center justify-between gap-3 transition-colors cursor-pointer"
+              >
+                <div className="min-w-0">
+                  <p className="text-[15px] font-semibold text-slate-900 dark:text-slate-100 truncate">{res.title}</p>
+                  <p className="text-sm text-slate-600 dark:text-slate-300 truncate">{res.sub}</p>
+                </div>
+                <ArrowRight className="w-4 h-4 text-[#DC143C] shrink-0" />
+              </button>
+            ))}
+          </div>
+        </section>
       </div>
       </div>
 

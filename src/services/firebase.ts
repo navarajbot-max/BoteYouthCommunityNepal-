@@ -271,6 +271,13 @@ export interface FirebaseSiteSettings {
   headerLogo?: string;
   footerLogo?: string;
   favicon?: string;
+  headerFlagUrl?: string;
+  headerFlagMime?: string;
+  headerFlagVersion?: string;
+  header_flag_url?: string;
+  header_flag_mime?: string;
+  ogImageNormalizedUrl?: string;
+  ogImageUpdatedAt?: string;
   theme?: string;
   siteName?: string;
   tagline?: string;

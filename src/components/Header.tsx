@@ -13,7 +13,7 @@ import { useColorMode } from '../context/ColorModeContext';
 import { DEFAULT_LOGO_URL } from '../data/communityData';
 import { resolveNavigationMenu } from '../services/navigationConfig';
 import SocialLinksBar from './SocialLinksBar';
-import NepalFlagAnimated from './NepalFlagAnimated';
+import HeaderFlag from './HeaderFlag';
 
 const OFFICIAL_HEADER_SLOGAN =
   'हाम्रो पहिचान, हाम्रो अभियान; संस्कृति बचाउने बोटे युवाको योगदान। परम्परा जगेर्ना, युवाको काँध; बोटे संस्कृति, रीतिरिवाज जोगाउने हाम्रो अभियान।';
@@ -120,22 +120,26 @@ export default function Header({
       {/* Single-Row Sticky Navigation Bar */}
       <div className="max-w-7xl mx-auto min-h-[68px] sm:min-h-[74px] py-1.5 px-3 sm:px-5 lg:px-6 flex items-center justify-between gap-2 sm:gap-3 xl:gap-4">
         {/* Brand Wordmark + Official Unified Logo + Animated National Flag of Nepal */}
-        <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 shrink-0">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0 shrink-0 bg-transparent">
           <button
             type="button"
             onClick={() => handleNavClick('home')}
-            className="flex items-center gap-2.5 min-w-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-white rounded-lg"
+            className="flex items-center gap-2.5 sm:gap-3 min-w-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-white rounded-lg"
             aria-label="Bote Youth Community Nepal — Go to home"
           >
-            <img
-              src={logoSrc}
-              alt="Bote Youth Community official logo"
-              className="w-11 h-11 sm:w-12 sm:h-12 md:w-[52px] md:h-[52px] rounded-lg object-contain bg-white border border-white/85 shadow-sm shrink-0 p-0.5"
-              width={52}
-              height={52}
-              decoding="async"
-            />
-            <div className="flex flex-col text-left leading-tight min-w-0">
+            <span className="w-12 h-12 sm:w-14 sm:h-14 md:w-[60px] md:h-[60px] rounded-full overflow-hidden bg-transparent border-0 p-0 shadow-none shrink-0 flex items-center justify-center">
+              <img
+                src={logoSrc}
+                alt="Bote Youth Community official logo"
+                className={`w-full h-full object-contain bg-transparent ${
+                  logoSrc.includes('header_logo_1789693984575_mmutt') ? 'scale-[1.15]' : ''
+                }`}
+                width={60}
+                height={60}
+                decoding="async"
+              />
+            </span>
+            <div className="flex flex-col justify-center text-left leading-tight min-w-0">
               <span className="font-display font-bold text-[15px] sm:text-base tracking-tight text-white whitespace-nowrap truncate max-w-[140px] sm:max-w-none">
                 {isNepali ? 'बोटे युवा समुदाय' : 'Bote Youth Community'}
               </span>
@@ -144,8 +148,8 @@ export default function Header({
               </span>
             </div>
           </button>
-          <div className="pl-1.5 sm:pl-2 border-l border-white/20 flex items-center shrink-0">
-            <NepalFlagAnimated height={44} />
+          <div className="pl-2 sm:pl-2.5 border-l border-white/20 flex items-center bg-transparent shrink-0">
+            <HeaderFlag height={44} className="bg-transparent" />
           </div>
         </div>
 
@@ -298,14 +302,18 @@ export default function Header({
               {/* Drawer Header */}
               <div className="px-4 py-3.5 border-b border-white/15 flex items-center justify-between gap-2 shrink-0">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <img
-                    src={logoSrc}
-                    alt=""
-                    className="w-10 h-10 rounded-lg object-contain bg-white border border-white/85 shrink-0 p-0.5 shadow-sm"
-                    width={40}
-                    height={40}
-                    decoding="async"
-                  />
+                  <span className="w-11 h-11 rounded-full overflow-hidden bg-transparent border-0 p-0 shrink-0 flex items-center justify-center">
+                    <img
+                      src={logoSrc}
+                      alt=""
+                      className={`w-full h-full object-contain bg-transparent ${
+                        logoSrc.includes('header_logo_1789693984575_mmutt') ? 'scale-[1.15]' : ''
+                      }`}
+                      width={44}
+                      height={44}
+                      decoding="async"
+                    />
+                  </span>
                   <span className="font-display font-bold text-base text-white truncate">
                     {isNepali ? 'बोटे युवा समुदाय' : 'Bote Youth Menu'}
                   </span>

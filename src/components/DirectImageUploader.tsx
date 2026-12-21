@@ -25,10 +25,18 @@ interface DirectImageUploaderProps {
  */
 function processImageFile(file: File, maxDimension = 1200): Promise<string> {
   return new Promise((resolve, reject) => {
-    // Keep SVGs untouched to preserve vector quality
-    if (file.type === 'image/svg+xml') {
+    // Keep SVGs and GIFs untouched to preserve vector quality and animated GIF frames
+    const isGif = file.type === 'image/gif' || (file.name || '').toLowerCase().endsWith('.gif');
+    if (file.type === 'image/svg+xml' || isGif) {
       const reader = new FileReader();
-      reader.onload = (e) => resolve(e.target?.result as string);
+      reader.onload = (e) => {
+        const result = (e.target?.result as string) || '';
+        resolve(
+          isGif && result.startsWith('data:application/octet-stream;base64,')
+            ? result.replace('data:application/octet-stream;base64,', 'data:image/gif;base64,')
+            : result
+        );
+      };
       reader.onerror = reject;
       reader.readAsDataURL(file);
       return;

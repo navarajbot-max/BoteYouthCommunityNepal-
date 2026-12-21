@@ -118,6 +118,11 @@ export interface SiteIdentityConfig {
   googleAnalyticsEnabled?: boolean;
   googleSiteVerificationCode?: string;
   favicon?: string;
+  headerFlagUrl?: string;
+  headerFlagMime?: string;
+  headerFlagVersion?: string;
+  header_flag_url?: string;
+  header_flag_mime?: string;
   navigationMenu?: NavigationMenuItem[];
 }
 
@@ -165,7 +170,12 @@ const DEFAULT_SITE_IDENTITY: SiteIdentityConfig = {
   googleAnalyticsId: '',
   googleAnalyticsEnabled: false,
   googleSiteVerificationCode: 'ZZ8jKxT9NeljW8zcOXO1HjIn5-weF8pC0qVd4hsZoEw',
-  favicon: DEFAULT_LOGO_URL
+  favicon: DEFAULT_LOGO_URL,
+  headerFlagUrl: '',
+  headerFlagMime: '',
+  headerFlagVersion: '',
+  header_flag_url: '',
+  header_flag_mime: ''
 };
 
 const DEFAULT_CUSTOM_DOMAINS: CustomDomainConfig = {
@@ -269,6 +279,17 @@ interface CommunityDataContextType {
   saveHeaderLogo: (logoUrl: string) => Promise<boolean>;
   saveFooterLogo: (logoUrl: string) => Promise<boolean>;
   saveBothLogos: (headerUrl: string, footerUrl: string) => Promise<boolean>;
+
+  // Dedicated Header Flag (Animated GIF Supported) Save & Reset Options
+  saveHeaderFlag: (payload: { flagDataUrl?: string; externalUrl?: string; fileName?: string; mimeType?: string }) => Promise<{
+    success: boolean;
+    url?: string;
+    mime?: string;
+    version?: string;
+    message?: string;
+    error?: string;
+  }>;
+  resetHeaderFlag: () => Promise<boolean>;
 
   // Dedicated Favicon & Google Analytics / Search Console Save Options
   saveFavicon: (faviconUrl: string) => Promise<boolean>;
@@ -1429,6 +1450,18 @@ export const CommunityDataProvider: React.FC<{ children: React.ReactNode }> = ({
                 localStorage.setItem('bycn_footer_logo', unifiedFooter);
                 localStorage.setItem('bycn_favicon', unifiedFavicon);
                 localStorage.setItem('bycn_theme', nextTheme);
+                const nextFlagUrl = s.siteIdentity.headerFlagUrl ?? s.siteIdentity.header_flag_url ?? '';
+                const nextFlagMime = s.siteIdentity.headerFlagMime ?? s.siteIdentity.header_flag_mime ?? '';
+                const nextFlagVersion = s.siteIdentity.headerFlagVersion ?? '';
+                if (nextFlagUrl) {
+                  localStorage.setItem('bycn_header_flag_url', nextFlagUrl);
+                  localStorage.setItem('bycn_header_flag_mime', nextFlagMime);
+                  localStorage.setItem('bycn_header_flag_version', nextFlagVersion);
+                } else {
+                  localStorage.removeItem('bycn_header_flag_url');
+                  localStorage.removeItem('bycn_header_flag_mime');
+                  localStorage.removeItem('bycn_header_flag_version');
+                }
 
                 window.dispatchEvent(
                   new CustomEvent('bycn_theme_updated', {
@@ -1731,6 +1764,23 @@ export const CommunityDataProvider: React.FC<{ children: React.ReactNode }> = ({
             if (payload.headerLogo) localStorage.setItem('bycn_header_logo', payload.headerLogo);
             if (payload.footerLogo) localStorage.setItem('bycn_footer_logo', payload.footerLogo);
             if (payload.theme) localStorage.setItem('bycn_theme', payload.theme);
+            if (
+              Object.prototype.hasOwnProperty.call(payload, 'headerFlagUrl') ||
+              Object.prototype.hasOwnProperty.call(payload, 'header_flag_url')
+            ) {
+              const flagUrl = payload.headerFlagUrl ?? payload.header_flag_url ?? '';
+              const flagMime = payload.headerFlagMime ?? payload.header_flag_mime ?? '';
+              const flagVer = payload.headerFlagVersion ?? '';
+              if (flagUrl) {
+                localStorage.setItem('bycn_header_flag_url', flagUrl);
+                localStorage.setItem('bycn_header_flag_mime', flagMime);
+                localStorage.setItem('bycn_header_flag_version', flagVer);
+              } else {
+                localStorage.removeItem('bycn_header_flag_url');
+                localStorage.removeItem('bycn_header_flag_mime');
+                localStorage.removeItem('bycn_header_flag_version');
+              }
+            }
           }
           break;
         case 'master_data':
@@ -2587,6 +2637,144 @@ export const CommunityDataProvider: React.FC<{ children: React.ReactNode }> = ({
     const ok = await pushToCloud(snap);
     if (ok) triggerGlobalUpdate('site_identity', updated);
     return ok;
+  };
+
+  // Dedicated Header Flag (Animated GIF Supported) Save & Reset
+  const saveHeaderFlag = async (payload: {
+    flagDataUrl?: string;
+    externalUrl?: string;
+    fileName?: string;
+    mimeType?: string;
+  }): Promise<{
+    success: boolean;
+    url?: string;
+    mime?: string;
+    version?: string;
+    message?: string;
+    error?: string;
+  }> => {
+    try {
+      const res = await fetch('/api/header-flag', {
+        method: 'POST',
+        headers: getAdminHeaders(),
+        body: JSON.stringify(payload)
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json?.success) {
+        return {
+          success: false,
+          error: json?.error || `Failed to save header flag (HTTP ${res.status}).`
+        };
+      }
+
+      const nextUrl = String(json.headerFlagUrl || json.header_flag_url || '');
+      const nextMime = String(json.headerFlagMime || json.header_flag_mime || '');
+      const nextVersion = String(json.headerFlagVersion || '');
+
+      const updated: SiteIdentityConfig = {
+        ...siteIdentity,
+        ...(json.siteIdentity || {}),
+        headerFlagUrl: nextUrl,
+        headerFlagMime: nextMime,
+        headerFlagVersion: nextVersion,
+        header_flag_url: nextUrl,
+        header_flag_mime: nextMime
+      };
+      setSiteIdentity(updated);
+      const snap = { ...(latestSnapshotRef.current || getSnapshot()), siteIdentity: updated };
+      latestSnapshotRef.current = snap;
+
+      try {
+        localStorage.setItem(DATA_STORAGE_KEY, JSON.stringify(snap));
+        if (nextUrl) {
+          localStorage.setItem('bycn_header_flag_url', nextUrl);
+          localStorage.setItem('bycn_header_flag_mime', nextMime);
+          localStorage.setItem('bycn_header_flag_version', nextVersion);
+        }
+      } catch (e) {
+        console.warn('Header flag localStorage cache error:', e);
+      }
+
+      // Sync lightweight URL & MIME reference to Firestore (never inline base64)
+      saveSiteSettingsToFirebase(
+        {
+          headerFlagUrl: nextUrl,
+          headerFlagMime: nextMime,
+          headerFlagVersion: nextVersion,
+          header_flag_url: nextUrl,
+          header_flag_mime: nextMime
+        },
+        json.lastUpdated || Date.now()
+      ).catch((e) => console.warn('Firestore header flag sync error:', e));
+
+      triggerGlobalUpdate('site_identity', updated);
+      return {
+        success: true,
+        url: nextUrl,
+        mime: nextMime,
+        version: nextVersion,
+        message: json.message || 'Header flag saved and live across all devices.'
+      };
+    } catch (err: any) {
+      return {
+        success: false,
+        error: err?.message || 'Network error while saving header flag.'
+      };
+    }
+  };
+
+  const resetHeaderFlag = async (): Promise<boolean> => {
+    try {
+      const res = await fetch('/api/header-flag', {
+        method: 'POST',
+        headers: getAdminHeaders(),
+        body: JSON.stringify({ reset: true })
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json?.success) {
+        return false;
+      }
+
+      const nextVersion = String(json.headerFlagVersion || Date.now());
+      const updated: SiteIdentityConfig = {
+        ...siteIdentity,
+        ...(json.siteIdentity || {}),
+        headerFlagUrl: '',
+        headerFlagMime: '',
+        headerFlagVersion: nextVersion,
+        header_flag_url: '',
+        header_flag_mime: ''
+      };
+      setSiteIdentity(updated);
+      const snap = { ...(latestSnapshotRef.current || getSnapshot()), siteIdentity: updated };
+      latestSnapshotRef.current = snap;
+
+      try {
+        localStorage.setItem(DATA_STORAGE_KEY, JSON.stringify(snap));
+        localStorage.removeItem('bycn_header_flag_url');
+        localStorage.removeItem('bycn_header_flag_mime');
+        localStorage.removeItem('bycn_header_flag_version');
+      } catch (e) {
+        console.warn('Header flag localStorage clear error:', e);
+      }
+
+      saveSiteSettingsToFirebase(
+        {
+          headerFlagUrl: '',
+          headerFlagMime: '',
+          headerFlagVersion: nextVersion,
+          header_flag_url: '',
+          header_flag_mime: ''
+        },
+        json.lastUpdated || Date.now()
+      ).catch((e) => console.warn('Firestore header flag reset sync error:', e));
+
+      triggerGlobalUpdate('site_identity', updated);
+      return true;
+    } catch (err) {
+      console.warn('Header flag reset error:', err);
+      return false;
+    }
   };
 
   const saveFooterLogo = async (logoUrl: string): Promise<boolean> => {
@@ -3577,6 +3765,8 @@ export const CommunityDataProvider: React.FC<{ children: React.ReactNode }> = ({
         saveHeaderLogo,
         saveFooterLogo,
         saveBothLogos,
+        saveHeaderFlag,
+        resetHeaderFlag,
         saveFavicon,
         saveGoogleAnalytics,
         saveGoogleSiteVerification,

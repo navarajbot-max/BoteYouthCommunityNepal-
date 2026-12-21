@@ -216,6 +216,7 @@ export function updatePageSeo(params: {
       ? seoOverride.ogImage
       : `${baseUrl}${seoOverride.ogImage.startsWith('/') ? '' : '/'}${seoOverride.ogImage}`;
     upsertMetaTag('property', 'og:image', ogAbs);
+    upsertMetaTag('property', 'og:image:secure_url', ogAbs);
     upsertMetaTag('name', 'twitter:image', ogAbs);
   }
   upsertMetaTag('name', 'twitter:card', 'summary_large_image');
