@@ -85,9 +85,22 @@ export default function HeroCarouselBanner({
 
   const slides: HeroSlide[] = React.useMemo(() => {
     const cleanCustom = (customFirstImage || '').trim();
-    if (!cleanCustom || cleanCustom.includes('unsplash.com')) {
+    if (!cleanCustom) {
       return HERO_SLIDES;
     }
+
+    let isUnsplashHost = false;
+    try {
+      const { hostname } = new URL(cleanCustom);
+      isUnsplashHost = hostname === 'unsplash.com' || hostname.endsWith('.unsplash.com');
+    } catch {
+      return HERO_SLIDES;
+    }
+
+    if (isUnsplashHost) {
+      return HERO_SLIDES;
+    }
+
     return HERO_SLIDES.map((slide, idx) =>
       idx === 0 ? { ...slide, image: cleanCustom } : slide
     );
