@@ -4,7 +4,7 @@
  */
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { Users, Calendar, FileText, MapPin, ArrowUpRight, BarChart3 } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { TabType } from '../types';
 import { useCommunityData } from '../context/CommunityDataContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -58,8 +58,6 @@ export default function LiveMetricsStrip({ setCurrentTab, compact = false }: Liv
     sublabel: string;
     value: number;
     suffix?: string;
-    accentCrimson?: boolean;
-    icon: React.ReactNode;
     targetTab: TabType;
   }> = [];
 
@@ -69,8 +67,6 @@ export default function LiveMetricsStrip({ setCurrentTab, compact = false }: Liv
       label: isNepali ? 'सक्रिय युवा सदस्य' : 'Registered Members',
       sublabel: isNepali ? 'प्रत्यक्ष दर्ता रेकर्ड' : 'Active youth registry',
       value: live.registeredMembers,
-      accentCrimson: true,
-      icon: <Users className="w-4 h-4 text-[#DC143C] dark:text-rose-400" />,
       targetTab: 'digital-id'
     });
   }
@@ -81,7 +77,6 @@ export default function LiveMetricsStrip({ setCurrentTab, compact = false }: Liv
       label: isNepali ? 'सक्रिय कार्यक्रम' : 'Programs & Events',
       sublabel: isNepali ? 'आगामी तथा चालु' : 'Scheduled initiatives',
       value: live.activeEvents,
-      icon: <Calendar className="w-4 h-4 text-[#003893] dark:text-sky-400" />,
       targetTab: 'notices'
     });
   }
@@ -92,7 +87,6 @@ export default function LiveMetricsStrip({ setCurrentTab, compact = false }: Liv
       label: isNepali ? 'सार्वजनिक सूचना' : 'Published Notices',
       sublabel: isNepali ? 'मान्य तथा सक्रिय' : 'Official notice board',
       value: live.publishedNotices,
-      icon: <FileText className="w-4 h-4 text-[#003893] dark:text-sky-400" />,
       targetTab: 'notices'
     });
   }
@@ -103,8 +97,6 @@ export default function LiveMetricsStrip({ setCurrentTab, compact = false }: Liv
       label: isNepali ? 'स्थानीय शाखाहरू' : 'Local Chapters',
       sublabel: isNepali ? 'जिल्ला कार्यक्षेत्र' : 'Active working units',
       value: live.localChapters,
-      accentCrimson: true,
-      icon: <MapPin className="w-4 h-4 text-[#DC143C] dark:text-rose-400" />,
       targetTab: 'community'
     });
   }
@@ -113,10 +105,9 @@ export default function LiveMetricsStrip({ setCurrentTab, compact = false }: Liv
     cards.push({
       id: counter.id,
       label: isNepali && counter.labelNepali ? counter.labelNepali : counter.label,
-      sublabel: isNepali ? 'समुदाय सूचक' : 'Material counter',
+      sublabel: isNepali ? 'समुदाय सूचक' : 'Community counter',
       value: counter.value,
       suffix: counter.suffix,
-      icon: <BarChart3 className="w-4 h-4 text-[#003893] dark:text-sky-400" />,
       targetTab: 'community'
     });
   }
@@ -124,34 +115,35 @@ export default function LiveMetricsStrip({ setCurrentTab, compact = false }: Liv
   if (cards.length === 0) return null;
 
   return (
-    <section aria-label={isNepali ? 'समुदायको प्रत्यक्ष तथ्याङ्क' : 'Animated live community metrics'} className="w-full">
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-        {cards.map((card) => (
+    <section
+      aria-label={isNepali ? 'समुदायको प्रत्यक्ष तथ्याङ्क' : 'Live community metrics'}
+      className="w-full"
+    >
+      <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] overflow-hidden grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 divide-x divide-[var(--border-subtle)]">
+        {cards.map((card, idx) => (
           <button
             key={card.id}
             type="button"
             onClick={() => setCurrentTab(card.targetTab)}
-            className={`group text-left rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-[#DC143C]/60 dark:hover:border-rose-500/50 transition-all hover:shadow-sm cursor-pointer ${
-              compact ? 'p-3.5' : 'p-4'
-            }`}
+            className={`group text-left bg-[var(--surface-elevated)] hover:bg-[var(--surface-subtle)] transition-colors flex flex-col justify-between cursor-pointer ${
+              compact ? 'p-4' : 'p-5'
+            } ${idx >= 4 ? 'border-t border-[var(--border-subtle)]' : ''}`}
           >
-            <div className="flex items-center justify-between gap-2 mb-2">
-              {card.icon}
-              <ArrowUpRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 group-hover:text-[#DC143C] dark:group-hover:text-rose-400 transition-colors" />
+            <div className="flex items-start justify-between gap-2">
+              <p className="text-sm font-semibold text-[var(--text-secondary)] leading-snug">
+                {card.label}
+              </p>
+              <ArrowUpRight
+                className="w-4 h-4 text-[var(--text-muted)] opacity-60 group-hover:opacity-100 group-hover:text-[var(--accent-crimson)] transition-all shrink-0 mt-0.5"
+                aria-hidden="true"
+              />
             </div>
-            <div
-              className={`text-2xl sm:text-[26px] font-display font-bold tracking-tight leading-none ${
-                card.accentCrimson
-                  ? 'text-[#DC143C] dark:text-rose-400'
-                  : 'text-[#003893] dark:text-sky-300'
-              }`}
-            >
+
+            <div className="mt-2.5 text-3xl sm:text-[32px] font-display font-bold tracking-tight leading-none tabular-nums text-[var(--accent-navy)]">
               <AnimatedCounter value={card.value} suffix={card.suffix} />
             </div>
-            <p className="mt-1.5 text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
-              {card.label}
-            </p>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+
+            <p className="mt-2 text-xs sm:text-[13px] text-[var(--text-muted)]">
               {card.sublabel}
             </p>
           </button>

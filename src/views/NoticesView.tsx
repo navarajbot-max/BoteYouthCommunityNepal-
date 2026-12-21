@@ -73,13 +73,13 @@ export default function NoticesView({ onOpenNotice }: NoticesViewProps) {
           <h1 className="font-display font-bold text-2xl sm:text-3xl tracking-tight text-slate-900 dark:text-slate-100 mt-0.5">
             {isNepali ? 'सार्वजनिक सूचना तथा कार्यक्रम' : 'Live Public Notices Board'}
           </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
+          <p className="text-base text-slate-600 dark:text-slate-300 mt-1 max-w-[65ch]">
             {isNepali
               ? 'CMS मार्फत प्रकाशित गरिएका ताजा सूचना, बैठक, कार्यक्रम र अवसरहरू।'
               : 'Search and filter announcements, meetings, opportunities, and upcoming community events.'}
           </p>
         </div>
-        <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums shrink-0">
+        <p className="text-sm text-slate-600 dark:text-slate-300 tabular-nums shrink-0 font-medium">
           {filtered.length} {isNepali ? 'सूचना फेला पर्यो' : filtered.length === 1 ? 'notice' : 'notices'}
         </p>
       </div>
@@ -95,7 +95,7 @@ export default function NoticesView({ onOpenNotice }: NoticesViewProps) {
               onChange={(e) => setQuery(e.target.value)}
               placeholder={isNepali ? 'शीर्षक, विषय वा दर्ता नम्बर खोज्नुहोस्...' : 'Search by keyword, topic, or reference...'}
               aria-label="Search public notices"
-              className="w-full h-10 pl-9 pr-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0E3B6E]/30"
+              className="w-full min-h-[44px] pl-9 pr-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-base sm:text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#0E3B6E]/30"
             />
           </div>
 
@@ -104,7 +104,7 @@ export default function NoticesView({ onOpenNotice }: NoticesViewProps) {
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as 'all' | 'active' | 'expired')}
               aria-label="Filter notices by status"
-              className="h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-800 dark:text-slate-200 focus:outline-none"
+              className="min-h-[44px] px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-medium text-slate-800 dark:text-slate-200 focus:outline-none"
             >
               <option value="all">{isNepali ? 'सबै अवस्था' : 'All Status'}</option>
               <option value="active">{isNepali ? 'सक्रिय' : 'Active'}</option>
@@ -115,7 +115,7 @@ export default function NoticesView({ onOpenNotice }: NoticesViewProps) {
               value={sortOrder}
               onChange={(e) => setSortOrder(e.target.value as 'newest' | 'oldest')}
               aria-label="Sort notices by date"
-              className="h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-800 dark:text-slate-200 focus:outline-none"
+              className="min-h-[44px] px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-medium text-slate-800 dark:text-slate-200 focus:outline-none"
             >
               <option value="newest">{isNepali ? 'नयाँ पहिले' : 'Newest First'}</option>
               <option value="oldest">{isNepali ? 'पुरानो पहिले' : 'Oldest First'}</option>
@@ -149,10 +149,10 @@ export default function NoticesView({ onOpenNotice }: NoticesViewProps) {
               key={cat}
               type="button"
               onClick={() => setCategory(cat)}
-              className={`min-h-[34px] px-3 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+              className={`min-h-[38px] px-3.5 rounded-lg text-sm font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                 category === cat
                   ? 'bg-[#0E3B6E] text-white'
-                  : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                  : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
               }`}
             >
               {cat}
@@ -194,7 +194,7 @@ export default function NoticesView({ onOpenNotice }: NoticesViewProps) {
                   className="w-full text-left flex flex-col sm:flex-row sm:items-start justify-between gap-2 cursor-pointer"
                 >
                   <div className="space-y-1 min-w-0 flex-1">
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-x-1.5">
+                    <p className="text-xs text-slate-600 dark:text-slate-300 flex flex-wrap items-center gap-x-1.5">
                       <span
                         className={`font-semibold ${
                           cat === 'Urgent'
@@ -227,16 +227,16 @@ export default function NoticesView({ onOpenNotice }: NoticesViewProps) {
                         </>
                       )}
                     </p>
-                    <h2 className="font-display font-semibold text-base text-slate-900 dark:text-slate-100 leading-snug">
+                    <h2 className="font-display font-semibold text-base sm:text-lg text-slate-900 dark:text-slate-100 leading-snug">
                       {isNepali && post.titleNepali ? post.titleNepali : post.title}
                     </h2>
-                    <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-2 leading-relaxed">
+                    <p className="text-sm text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed max-w-[65ch]">
                       {post.summary || post.content}
                     </p>
                   </div>
-                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#0E3B6E] dark:text-sky-400 shrink-0 pt-0.5">
+                  <span className="inline-flex items-center gap-1 text-sm font-semibold text-[#0E3B6E] dark:text-sky-400 shrink-0 pt-0.5">
                     {isNepali ? 'विवरण' : 'Details'}
-                    <ArrowRight className="w-3.5 h-3.5" />
+                    <ArrowRight className="w-4 h-4" />
                   </span>
                 </button>
               </article>
@@ -255,7 +255,7 @@ export default function NoticesView({ onOpenNotice }: NoticesViewProps) {
                 className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 flex flex-col justify-between gap-3 hover:border-[#0E3B6E]/40 dark:hover:border-sky-500/40 transition-colors"
               >
                 <div className="space-y-1.5">
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  <p className="text-xs text-slate-600 dark:text-slate-300">
                     <span className={`font-semibold ${cat === 'Urgent' ? 'text-[#B91C1C] dark:text-red-400' : 'text-[#0E3B6E] dark:text-sky-400'}`}>
                       {cat}
                     </span>
@@ -264,20 +264,20 @@ export default function NoticesView({ onOpenNotice }: NoticesViewProps) {
                     {' · '}
                     <span>{expired ? 'Expired' : 'Active'}</span>
                   </p>
-                  <h2 className="font-display font-semibold text-sm text-slate-900 dark:text-slate-100 leading-snug">
+                  <h2 className="font-display font-semibold text-base text-slate-900 dark:text-slate-100 leading-snug">
                     {isNepali && post.titleNepali ? post.titleNepali : post.title}
                   </h2>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-3 leading-relaxed">
+                  <p className="text-sm text-slate-600 dark:text-slate-300 line-clamp-3 leading-relaxed">
                     {post.summary || post.content}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => onOpenNotice?.(post)}
-                  className="text-xs font-semibold text-[#0E3B6E] dark:text-sky-400 inline-flex items-center gap-1 hover:underline self-start cursor-pointer"
+                  className="text-sm font-semibold text-[#0E3B6E] dark:text-sky-400 inline-flex items-center gap-1 hover:underline self-start cursor-pointer"
                 >
                   <span>{isNepali ? 'पूरा पढ्नुहोस्' : 'Read notice'}</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  <ArrowRight className="w-4 h-4" />
                 </button>
               </article>
             );

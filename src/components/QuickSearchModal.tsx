@@ -40,11 +40,13 @@ export default function QuickSearchModal({
 }: QuickSearchModalProps) {
   const { isNepali } = useLanguage();
   const [query, setQuery] = useState('');
+  const [groupFilter, setGroupFilter] = useState<'All' | SearchResultItem['group']>('All');
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (isOpen) {
       setQuery('');
+      setGroupFilter('All');
       setTimeout(() => inputRef.current?.focus(), 40);
     }
   }, [isOpen]);
@@ -118,10 +120,13 @@ export default function QuickSearchModal({
     }));
 
     const all = [...pageItems, ...noticeItems, ...timelineItems, ...leaderItems];
+    const scoped = groupFilter === 'All' ? all : all.filter((item) => item.group === groupFilter);
     if (!q) {
-      return [...pageItems.slice(0, 5), ...noticeItems.slice(0, 3)];
+      return groupFilter === 'All'
+        ? [...pageItems.slice(0, 5), ...noticeItems.slice(0, 3)]
+        : scoped.slice(0, 10);
     }
-    return all
+    return scoped
       .filter(
         (item) =>
           item.title.toLowerCase().includes(q) ||
@@ -129,7 +134,7 @@ export default function QuickSearchModal({
           item.group.toLowerCase().includes(q)
       )
       .slice(0, 12);
-  }, [query, posts, timelineEvents, leaders, isNepali, setCurrentTab, onClose, onOpenNotice, onSelectLeader]);
+  }, [query, groupFilter, posts, timelineEvents, leaders, isNepali, setCurrentTab, onClose, onOpenNotice, onSelectLeader]);
 
   const groupIcon = (group: SearchResultItem['group']) => {
     switch (group) {
@@ -166,8 +171,8 @@ export default function QuickSearchModal({
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-2xl overflow-hidden"
           >
-            <div className="flex items-center gap-3 px-4 h-12 border-b border-slate-200 dark:border-slate-800">
-              <Search className="w-4 h-4 text-slate-400 shrink-0" />
+            <div className="flex items-center gap-3 px-4 h-13 border-b border-slate-200 dark:border-slate-800">
+              <Search className="w-4 h-4 text-slate-500 shrink-0" />
               <input
                 ref={inputRef}
                 type="text"
@@ -179,16 +184,34 @@ export default function QuickSearchModal({
                     : 'Search notices, timeline milestones, leaders, or pages...'
                 }
                 aria-label="Search site content"
-                className="flex-1 bg-transparent text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none"
+                className="flex-1 bg-transparent text-base sm:text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-500 focus:outline-none"
               />
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Close search"
-                className="p-1.5 rounded-md text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                className="p-2 rounded-md text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
+            </div>
+
+            <div className="px-4 py-2 border-b border-slate-100 dark:border-slate-800 flex items-center gap-1.5 overflow-x-auto scrollbar-none" role="group" aria-label="Filter search results">
+              {(['All', 'Pages', 'Notices', 'Timeline', 'Leaders'] as const).map((grp) => (
+                <button
+                  key={grp}
+                  type="button"
+                  aria-pressed={groupFilter === grp}
+                  onClick={() => setGroupFilter(grp)}
+                  className={`min-h-[34px] px-3 rounded-md text-xs sm:text-sm font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                    groupFilter === grp
+                      ? 'bg-[#003893] text-white'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
+                  }`}
+                >
+                  {grp}
+                </button>
+              ))}
             </div>
 
             <div className="max-h-[60vh] overflow-y-auto py-2">
@@ -237,7 +260,7 @@ export default function QuickSearchModal({
               )}
             </div>
 
-            <div className="px-4 py-2 bg-slate-50 dark:bg-slate-950/60 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+            <div className="px-4 py-2.5 bg-slate-50 dark:bg-slate-950/60 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
               <span>Press Esc to close</span>
               <span>Tip: ⌘K / Ctrl+K opens search anytime</span>
             </div>

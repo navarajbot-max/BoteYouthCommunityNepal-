@@ -6,8 +6,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
-  IdCard,
-  Bell,
   ArrowRight,
   Users,
   BookOpen,
@@ -15,12 +13,8 @@ import {
   Landmark,
   Clock,
   Sparkles,
-  UserPlus,
   HeartHandshake,
   FileText,
-  Phone,
-  Mail,
-  MapPin,
   X,
   Image as ImageIcon
 } from 'lucide-react';
@@ -34,6 +28,8 @@ import {
 } from '../services/communityRepository';
 import LiveMetricsStrip from '../components/LiveMetricsStrip';
 import InteractiveTimelineSlider from '../components/InteractiveTimelineSlider';
+import QuickMembershipContactSection from '../components/QuickMembershipContactSection';
+import HeroCarouselBanner from '../components/HeroCarouselBanner';
 
 interface HomeViewProps {
   setCurrentTab: (tab: TabType) => void;
@@ -78,7 +74,7 @@ export default function HomeView({
   onSelectLeader,
   onOpenNotice
 }: HomeViewProps) {
-  const { posts, timelineEvents, leaders, centralOffice, siteIdentity } = useCommunityData();
+  const { posts, timelineEvents, leaders } = useCommunityData();
   const { isNepali } = useLanguage();
   const [heroConfig, setHeroConfig] = useState(() => communityRepository.getHeroConfig().data);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
@@ -114,87 +110,34 @@ export default function HomeView({
       : '/images/hero_bagmati_river.jpg';
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 space-y-10">
-      {/* Compact Hero with Nepali Flag Palette & Prominent Official Slogan */}
-      <motion.section
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-        aria-label="Hero banner"
-        className="rounded-2xl overflow-hidden bg-[#003893] text-white shadow-md grid grid-cols-1 lg:grid-cols-12 border-b-4 border-[#DC143C]"
-      >
-        <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-center gap-3.5">
-          <p className="text-xs font-bold uppercase tracking-widest text-rose-300">
-            {isNepali ? 'कर्मैया, सर्लाही · नेपाल' : 'Karmaiya, Sarlahi · Nepal'}
-          </p>
+    <>
+      {/* Full-Width, Full-Height Sliding Background Hero Gallery */}
+      <HeroCarouselBanner
+        title={heroTitle}
+        slogan={heroSlogan}
+        subtitle={heroSubtitle}
+        primaryCtaLabel={
+          isNepali && (!heroConfig.ctaPrimaryLabel || heroConfig.ctaPrimaryLabel === 'Join Community')
+            ? 'समुदायमा आबद्ध हुनुहोस्'
+            : heroConfig.ctaPrimaryLabel || (isNepali ? 'समुदायमा आबद्ध हुनुहोस्' : 'Join Community')
+        }
+        secondaryCtaLabel={
+          isNepali && (!heroConfig.ctaSecondaryLabel || heroConfig.ctaSecondaryLabel === 'Public Notices')
+            ? 'सार्वजनिक सूचनाहरू'
+            : heroConfig.ctaSecondaryLabel || (isNepali ? 'सार्वजनिक सूचनाहरू' : 'Public Notices')
+        }
+        customFirstImage={heroPhoto}
+        setCurrentTab={setCurrentTab}
+      />
 
-          <h1 className="font-display font-bold text-2xl sm:text-4xl tracking-tight text-white leading-[1.14]">
-            {heroTitle}
-          </h1>
-
-          {/* Prominent Official Slogan */}
-          <p className="font-display font-semibold text-base sm:text-lg text-amber-200 border-l-4 border-[#DC143C] pl-3">
-            {heroSlogan}
-          </p>
-
-          <p className="text-sm sm:text-[15px] text-blue-50/90 leading-relaxed max-w-2xl">
-            {heroSubtitle}
-          </p>
-
-          <div className="flex flex-wrap items-center gap-2.5 pt-2">
-            <button
-              type="button"
-              onClick={() => setCurrentTab('join')}
-              className="min-h-[42px] px-5 rounded-lg bg-[#DC143C] hover:bg-[#B81031] text-white text-sm font-bold inline-flex items-center gap-2 transition-colors shadow cursor-pointer"
-            >
-              <UserPlus className="w-4 h-4" />
-              <span>{heroConfig.ctaPrimaryLabel || (isNepali ? 'सदस्य बन्नुहोस्' : 'Join Community')}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setCurrentTab('notices')}
-              className="min-h-[42px] px-4 rounded-lg bg-white text-[#003893] hover:bg-blue-50 text-sm font-bold inline-flex items-center gap-2 transition-colors cursor-pointer"
-            >
-              <Bell className="w-4 h-4 text-[#DC143C]" />
-              <span>{heroConfig.ctaSecondaryLabel || (isNepali ? 'सार्वजनिक सूचना' : 'Public Notices')}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setCurrentTab('digital-id')}
-              className="min-h-[42px] px-3.5 rounded-lg border border-white/35 text-white hover:bg-white/10 text-sm font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-            >
-              <IdCard className="w-4 h-4" />
-              <span>{isNepali ? 'डिजिटल ID' : 'Digital ID'}</span>
-            </button>
-          </div>
-        </div>
-
-        <div className="lg:col-span-5 relative min-h-[210px] sm:min-h-[250px] lg:min-h-full bg-[#002B70]">
-          <img
-            src={heroPhoto}
-            alt="Bagmati River sunrise near Bote settlements in Nepal"
-            className="absolute inset-0 w-full h-full object-cover"
-            referrerPolicy="no-referrer"
-            onError={(e) => {
-              (e.currentTarget as HTMLImageElement).src = '/images/hero_bagmati_river.jpg';
-            }}
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#002B70]/75 via-transparent to-transparent" />
-          <p className="absolute bottom-3 left-4 right-4 text-[11px] font-medium text-white/95 drop-shadow">
-            {isNepali ? 'बागमती नदी तटीय बोटे आदिवासी सम्पदा' : 'Bagmati River Basin Indigenous Heritage'}
-          </p>
-        </div>
-      </motion.section>
-
-      {/* Animated Live Metrics & Material Counters */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-10">
+        {/* Animated Live Metrics & Material Counters */}
       <div className="space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="font-display font-bold text-lg text-[#003893] dark:text-sky-300">
+          <h2 className="font-display font-bold text-lg sm:text-xl text-[#003893] dark:text-sky-300">
             {isNepali ? 'प्रत्यक्ष तथ्याङ्क तथा सामग्री विवरण' : 'Live Metrics & Community Counters'}
           </h2>
-          <span className="text-[11px] text-slate-500 dark:text-slate-400">
+          <span className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
             {isNepali ? 'CMS बाट सम्पादन योग्य' : 'Editable in Admin Panel'}
           </span>
         </div>
@@ -207,10 +150,10 @@ export default function HomeView({
           <p className="text-xs font-bold uppercase tracking-wider text-[#DC143C] dark:text-rose-400">
             {isNepali ? 'हाम्रो परिचय तथा उद्देश्य' : 'About & Mission'}
           </p>
-          <h2 className="font-display font-bold text-xl text-[#003893] dark:text-sky-300 leading-snug">
+          <h2 className="font-display font-bold text-xl sm:text-2xl text-[#003893] dark:text-sky-300 leading-snug">
             {isNepali ? 'पहिचान, भाषा र युवा सशक्तीकरण' : 'Protecting Identity, Elevating Youth'}
           </h2>
-          <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+          <p className="text-base text-slate-700 dark:text-slate-300 leading-relaxed max-w-[65ch]">
             {isNepali
               ? 'नेपाल बोटे युवा समुदायले बागमती तथा नारायणी नदी किनारका आदिवासी बोटे समुदायको संस्कृति, लोपोन्मुख तराही भाषा, परम्परागत डुङ्गा कला र शिक्षाको प्रवर्द्धन गर्दै आएको छ।'
               : 'Bote Youth Community Nepal unites youth, elders, and river artisans from Karmaiya, Sarlahi and across Nepal to safeguard indigenous water traditions, revitalize the Tarahi Bote language, and fund education.'}
@@ -218,26 +161,26 @@ export default function HomeView({
           <button
             type="button"
             onClick={() => setCurrentTab('about')}
-            className="text-xs font-bold text-[#DC143C] dark:text-rose-400 inline-flex items-center gap-1 hover:underline cursor-pointer pt-1"
+            className="text-sm font-bold text-[#DC143C] dark:text-rose-400 inline-flex items-center gap-1.5 hover:underline cursor-pointer pt-1"
           >
             <span>{isNepali ? 'थप जानकारी पढ्नुहोस्' : 'Learn more about our mission'}</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+            <ArrowRight className="w-4 h-4" />
           </button>
         </div>
 
         <div className="lg:col-span-7 space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="font-display font-bold text-lg text-[#003893] dark:text-sky-300 inline-flex items-center gap-2">
-              <HeartHandshake className="w-4 h-4 text-[#DC143C]" />
+            <h2 className="font-display font-bold text-lg sm:text-xl text-[#003893] dark:text-sky-300 inline-flex items-center gap-2">
+              <HeartHandshake className="w-5 h-5 text-[#DC143C]" />
               <span>{isNepali ? 'कार्यक्रम तथा पहलहरू' : 'Programs & Initiatives'}</span>
             </h2>
             <button
               type="button"
               onClick={() => setCurrentTab('empower')}
-              className="text-xs font-semibold text-[#DC143C] dark:text-rose-400 inline-flex items-center gap-1 hover:underline cursor-pointer"
+              className="text-sm font-semibold text-[#DC143C] dark:text-rose-400 inline-flex items-center gap-1 hover:underline cursor-pointer"
             >
               <span>{isNepali ? 'सबै कार्यक्रम' : 'View all'}</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <ArrowRight className="w-4 h-4" />
             </button>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -277,8 +220,8 @@ export default function HomeView({
                   {prog.icon}
                   <ArrowRight className="w-3.5 h-3.5 text-slate-300" />
                 </div>
-                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">{prog.title}</h3>
-                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">{prog.desc}</p>
+                <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">{prog.title}</h3>
+                <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{prog.desc}</p>
               </button>
             ))}
           </div>
@@ -289,21 +232,21 @@ export default function HomeView({
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-7 space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="font-display font-bold text-lg text-[#003893] dark:text-sky-300">
+            <h2 className="font-display font-bold text-lg sm:text-xl text-[#003893] dark:text-sky-300">
               {isNepali ? 'सूचना तथा आगामी कार्यक्रम' : 'Events & Public Notices'}
             </h2>
             <button
               type="button"
               onClick={() => setCurrentTab('notices')}
-              className="text-xs font-semibold text-[#DC143C] dark:text-rose-400 inline-flex items-center gap-1 hover:underline cursor-pointer"
+              className="text-sm font-semibold text-[#DC143C] dark:text-rose-400 inline-flex items-center gap-1 hover:underline cursor-pointer"
             >
               <span>{isNepali ? 'सबै हेर्नुहोस्' : 'All notices'}</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <ArrowRight className="w-4 h-4" />
             </button>
           </div>
           <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 divide-y divide-slate-100 dark:divide-slate-800">
             {latestNotices.length === 0 ? (
-              <div className="p-6 text-center text-sm text-slate-500">
+              <div className="p-6 text-center text-base text-slate-600 dark:text-slate-300">
                 {isNepali ? 'हाल कुनै सक्रिय सूचना छैन।' : 'No active public notices right now.'}
               </div>
             ) : (
@@ -317,8 +260,8 @@ export default function HomeView({
                     onClick={() => (onOpenNotice ? onOpenNotice(post) : setCurrentTab('notices'))}
                     className="w-full px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors cursor-pointer flex items-start justify-between gap-3"
                   >
-                    <div className="min-w-0 space-y-0.5">
-                      <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                    <div className="min-w-0 space-y-1">
+                      <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
                         <span
                           className={
                             cat === 'Urgent'
@@ -331,11 +274,11 @@ export default function HomeView({
                         {' · '}
                         <span className="tabular-nums">{dateLabel}</span>
                       </p>
-                      <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100 line-clamp-1">
+                      <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100 line-clamp-2 leading-snug">
                         {isNepali && post.titleNepali ? post.titleNepali : post.title}
                       </h3>
                       {(post.summary || post.content) && (
-                        <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-1">
+                        <p className="text-sm text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed">
                           {post.summary || post.content}
                         </p>
                       )}
@@ -349,8 +292,8 @@ export default function HomeView({
         </div>
 
         <div className="lg:col-span-5 space-y-3">
-          <h2 className="font-display font-bold text-lg text-[#003893] dark:text-sky-300 inline-flex items-center gap-2">
-            <FileText className="w-4 h-4 text-[#DC143C]" />
+          <h2 className="font-display font-bold text-lg sm:text-xl text-[#003893] dark:text-sky-300 inline-flex items-center gap-2">
+            <FileText className="w-5 h-5 text-[#DC143C]" />
             <span>{isNepali ? 'स्रोत तथा डाउनलोड' : 'Resources & Downloads'}</span>
           </h2>
           <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 divide-y divide-slate-100 dark:divide-slate-800">
@@ -364,13 +307,13 @@ export default function HomeView({
                 key={res.title}
                 type="button"
                 onClick={() => setCurrentTab(res.tab)}
-                className="w-full px-4 py-3 text-left flex items-center justify-between gap-3 hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer"
+                className="w-full px-4 py-3.5 text-left flex items-center justify-between gap-3 hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer"
               >
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">{res.title}</p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{res.sub}</p>
+                  <p className="text-[15px] font-semibold text-slate-900 dark:text-slate-100 truncate">{res.title}</p>
+                  <p className="text-sm text-slate-600 dark:text-slate-300 truncate">{res.sub}</p>
                 </div>
-                <ArrowRight className="w-3.5 h-3.5 text-[#DC143C] shrink-0" />
+                <ArrowRight className="w-4 h-4 text-[#DC143C] shrink-0" />
               </button>
             ))}
           </div>
@@ -380,17 +323,17 @@ export default function HomeView({
       {/* Interactive Historical Timeline */}
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="font-display font-bold text-lg text-[#003893] dark:text-sky-300 inline-flex items-center gap-2">
-            <Clock className="w-4 h-4 text-[#DC143C]" />
+          <h2 className="font-display font-bold text-lg sm:text-xl text-[#003893] dark:text-sky-300 inline-flex items-center gap-2">
+            <Clock className="w-5 h-5 text-[#DC143C]" />
             <span>{isNepali ? 'ऐतिहासिक समयरेखा' : 'Interactive Historical Timeline'}</span>
           </h2>
           <button
             type="button"
             onClick={() => setCurrentTab('timeline')}
-            className="text-xs font-semibold text-[#DC143C] dark:text-rose-400 inline-flex items-center gap-1 hover:underline cursor-pointer"
+            className="text-sm font-semibold text-[#DC143C] dark:text-rose-400 inline-flex items-center gap-1 hover:underline cursor-pointer"
           >
             <span>{isNepali ? 'पूरा समयरेखा' : 'Open full timeline'}</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+            <ArrowRight className="w-4 h-4" />
           </button>
         </div>
         <InteractiveTimelineSlider events={timelineEvents} compact />
@@ -399,11 +342,11 @@ export default function HomeView({
       {/* Photo / Media Gallery */}
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="font-display font-bold text-lg text-[#003893] dark:text-sky-300 inline-flex items-center gap-2">
-            <ImageIcon className="w-4 h-4 text-[#DC143C]" />
+          <h2 className="font-display font-bold text-lg sm:text-xl text-[#003893] dark:text-sky-300 inline-flex items-center gap-2">
+            <ImageIcon className="w-5 h-5 text-[#DC143C]" />
             <span>{isNepali ? 'फोटो तथा मिडिया ग्यालरी' : 'Photo & Media Gallery'}</span>
           </h2>
-          <span className="text-xs text-slate-500 dark:text-slate-400">
+          <span className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
             {isNepali ? 'ठूलो हेर्न फोटोमा क्लिक गर्नुहोस्' : 'Click any photo to view'}
           </span>
         </div>
@@ -422,7 +365,7 @@ export default function HomeView({
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#002B70]/85 via-transparent to-transparent" />
-              <p className="absolute bottom-2.5 left-3 right-3 text-xs font-semibold text-white leading-tight drop-shadow">
+              <p className="absolute bottom-2.5 left-3 right-3 text-xs sm:text-sm font-semibold text-white leading-snug drop-shadow">
                 {isNepali ? item.titleNe : item.titleEn}
               </p>
             </button>
@@ -434,17 +377,17 @@ export default function HomeView({
       {leaders.length > 0 && (
         <section className="space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="font-display font-bold text-lg text-[#003893] dark:text-sky-300 inline-flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-[#DC143C]" />
+            <h2 className="font-display font-bold text-lg sm:text-xl text-[#003893] dark:text-sky-300 inline-flex items-center gap-2">
+              <Sparkles className="w-5 h-5 text-[#DC143C]" />
               <span>{isNepali ? 'समुदाय नेतृत्व' : 'Executive Leadership'}</span>
             </h2>
             <button
               type="button"
               onClick={() => setCurrentTab('leaders')}
-              className="text-xs font-semibold text-[#DC143C] dark:text-rose-400 inline-flex items-center gap-1 hover:underline cursor-pointer"
+              className="text-sm font-semibold text-[#DC143C] dark:text-rose-400 inline-flex items-center gap-1 hover:underline cursor-pointer"
             >
               <span>{isNepali ? 'सबै प्रतिनिधि' : 'All leaders'}</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <ArrowRight className="w-4 h-4" />
             </button>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -465,13 +408,13 @@ export default function HomeView({
                   }}
                 />
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
+                  <p className="text-base font-semibold text-slate-900 dark:text-slate-100 truncate">
                     {isNepali && leader.nameNepali ? leader.nameNepali : leader.name}
                   </p>
-                  <p className="text-xs text-[#DC143C] dark:text-rose-400 font-medium truncate">
+                  <p className="text-sm text-[#DC143C] dark:text-rose-400 font-medium truncate">
                     {leader.role}
                   </p>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                  <p className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 truncate">
                     {leader.ward}
                   </p>
                 </div>
@@ -481,48 +424,8 @@ export default function HomeView({
         </section>
       )}
 
-      {/* Contact / Join Us Callout Band */}
-      <section className="rounded-2xl bg-[#003893] text-white p-6 sm:p-8 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 border-t-4 border-[#DC143C]">
-        <div className="space-y-2 max-w-2xl">
-          <p className="text-xs font-bold uppercase tracking-widest text-rose-300">
-            {isNepali ? 'सम्पर्क र सहभागिता' : 'Contact & Join Us'}
-          </p>
-          <h2 className="font-display font-bold text-xl sm:text-2xl text-white">
-            {isNepali ? 'बोटे युवा समुदायमा आबद्ध हुनुहोस्' : 'Become a Registered Member Today'}
-          </h2>
-          <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-blue-100 pt-1">
-            <span className="inline-flex items-center gap-1.5">
-              <MapPin className="w-3.5 h-3.5 text-rose-300" />
-              {centralOffice?.villageSettlement || 'Karmaiya'}, Ward {centralOffice?.wardNo || '11'}, {centralOffice?.district || 'Sarlahi'}
-            </span>
-            <span className="inline-flex items-center gap-1.5 tabular-nums">
-              <Phone className="w-3.5 h-3.5 text-rose-300" />
-              {centralOffice?.primaryPhone || siteIdentity?.contactPhone || '+977-9800000001'}
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Mail className="w-3.5 h-3.5 text-rose-300" />
-              {centralOffice?.officialEmail || siteIdentity?.contactEmail || 'boteyouthcommunitynepal@gmail.com'}
-            </span>
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-2.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => setCurrentTab('join')}
-            className="min-h-[42px] px-5 rounded-lg bg-[#DC143C] hover:bg-[#B81031] text-white text-sm font-bold inline-flex items-center gap-2 cursor-pointer"
-          >
-            <UserPlus className="w-4 h-4" />
-            <span>{isNepali ? 'अहिले दर्ता हुनुहोस्' : 'Join Now'}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setCurrentTab('follow')}
-            className="min-h-[42px] px-4 rounded-lg bg-white text-[#003893] hover:bg-blue-50 text-sm font-bold cursor-pointer"
-          >
-            {isNepali ? 'अपडेट फलो गर्नुहोस्' : 'Follow Updates'}
-          </button>
-        </div>
-      </section>
+      {/* Embedded Membership Registration, Contact Form & Social Links */}
+      <QuickMembershipContactSection setCurrentTab={setCurrentTab} />
 
       {/* Gallery Lightbox */}
       <AnimatePresence>
@@ -558,14 +461,14 @@ export default function HomeView({
               </div>
               <div className="p-4 flex items-center justify-between gap-4">
                 <div>
-                  <h3 className="font-display font-bold text-base text-[#003893] dark:text-sky-300">
+                  <h3 className="font-display font-bold text-lg text-[#003893] dark:text-sky-300">
                     {isNepali ? GALLERY_PHOTOS[lightboxIdx].titleNe : GALLERY_PHOTOS[lightboxIdx].titleEn}
                   </h3>
-                  <p className="text-xs text-slate-600 dark:text-slate-400">
+                  <p className="text-sm text-slate-600 dark:text-slate-300 mt-0.5">
                     {isNepali ? GALLERY_PHOTOS[lightboxIdx].captionNe : GALLERY_PHOTOS[lightboxIdx].captionEn}
                   </p>
                 </div>
-                <span className="text-xs font-mono text-slate-400 tabular-nums">
+                <span className="text-sm font-mono text-slate-500 dark:text-slate-400 tabular-nums shrink-0">
                   {lightboxIdx + 1} / {GALLERY_PHOTOS.length}
                 </span>
               </div>
@@ -573,6 +476,7 @@ export default function HomeView({
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
+      </div>
+    </>
   );
 }

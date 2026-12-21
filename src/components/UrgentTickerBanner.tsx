@@ -16,6 +16,7 @@ interface UrgentTickerBannerProps {
 }
 
 const DISMISS_STORAGE_KEY = 'bycn_dismissed_banner_ids_v2';
+const DISMISS_ALL_KEY = 'bycn_announcement_bar_dismissed_v1';
 
 export default function UrgentTickerBanner({
   posts,
@@ -26,6 +27,13 @@ export default function UrgentTickerBanner({
   const [liveAlerts, setLiveAlerts] = useState<LiveTickerAlert[]>(() =>
     communityRepository.getLiveTickerAlerts()
   );
+  const [barDismissed, setBarDismissed] = useState<boolean>(() => {
+    try {
+      return sessionStorage.getItem(DISMISS_ALL_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
   const [dismissedIds, setDismissedIds] = useState<string[]>(() => {
     try {
       const raw = sessionStorage.getItem(DISMISS_STORAGE_KEY);
@@ -36,7 +44,13 @@ export default function UrgentTickerBanner({
   });
 
   useEffect(() => {
-    const refresh = () => setLiveAlerts(communityRepository.getLiveTickerAlerts());
+    const refresh = () => {
+      setLiveAlerts(communityRepository.getLiveTickerAlerts());
+      setBarDismissed(false);
+      try {
+        sessionStorage.removeItem(DISMISS_ALL_KEY);
+      } catch {}
+    };
     window.addEventListener('bycn_live_alerts_updated', refresh);
     return () => window.removeEventListener('bycn_live_alerts_updated', refresh);
   }, []);
@@ -81,78 +95,85 @@ export default function UrgentTickerBanner({
     return list;
   }, [liveAlerts, posts, dismissedIds, isNepali, setCurrentTab, onOpenNotice]);
 
-  if (items.length === 0) return null;
+  if (barDismissed || items.length === 0) return null;
 
   const hasUrgent = items.some((i) => i.priority === 'urgent');
-  const handleDismissCurrent = () => {
-    const firstDismissible = items.find((i) => i.dismissible);
-    if (!firstDismissible) return;
-    const next = [...dismissedIds, firstDismissible.id];
+  const activeItem = items[0];
+
+  const handleDismiss = () => {
+    setBarDismissed(true);
+    const next = [...dismissedIds, ...items.filter((i) => i.dismissible).map((i) => i.id)];
     setDismissedIds(next);
     try {
-      sessionStorage.setItem(DISMISS_STORAGE_KEY, JSON.stringify(next));
+      sessionStorage.setItem(DISMISS_ALL_KEY, '1');
+      sessionStorage.setItem(DISMISS_STORAGE_KEY, JSON.stringify(Array.from(new Set(next))));
     } catch {}
   };
 
   return (
     <div
       role="region"
-      aria-label={isNepali ? 'लाइभ सूचना टिकर' : 'Pinned community announcement ticker'}
-      className="bycn-ticker-wrapper w-full bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 h-9 flex items-center overflow-hidden"
+      aria-label={isNepali ? 'समुदाय सूचना पट्टी' : 'Community announcement bar'}
+      className="bycn-ticker-wrapper w-full bg-[var(--surface-announcement)] text-white border-b border-white/15 min-h-[42px] flex items-center"
     >
-      {/* Left Fixed Crimson Badge */}
+      {/* Left Label */}
       <div
-        className={`h-full px-3 sm:px-4 flex items-center gap-1.5 text-white text-[11px] font-bold uppercase tracking-wider shrink-0 z-10 ${
-          hasUrgent ? 'bg-[#DC143C]' : 'bg-[#003893]'
+        className={`self-stretch px-3 sm:px-4 flex items-center gap-1.5 text-white text-xs font-bold tracking-wide shrink-0 ${
+          hasUrgent ? 'bg-[#B81031]' : 'bg-[#002B70]'
         }`}
       >
-        <Megaphone className="w-3.5 h-3.5 shrink-0" />
+        <Megaphone className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
         <span className="whitespace-nowrap">
           {hasUrgent
-            ? isNepali ? 'ताजा सूचना' : 'Updates'
+            ? isNepali ? 'जरुरी सूचना' : 'Urgent'
             : isNepali ? 'सूचना' : 'Notice'}
         </span>
       </div>
 
-      {/* Marquee Track (duplicated for seamless loop) */}
-      <div className="flex-1 overflow-hidden relative">
-        <div className="bycn-ticker-track items-center">
+      {/* Slim Single-Line Legible Track (marquee pauses on hover/focus and stops under prefers-reduced-motion) */}
+      <div className="flex-1 overflow-hidden relative px-2">
+        <div className="hidden motion-reduce:flex items-center justify-center py-1.5">
+          <button
+            type="button"
+            onClick={activeItem.onClick}
+            className="inline-flex items-center gap-2 text-sm font-medium text-white hover:text-amber-200 transition-colors cursor-pointer truncate max-w-full"
+          >
+            <span className="truncate">{activeItem.text}</span>
+            <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          </button>
+        </div>
+
+        <div className="bycn-ticker-track items-center motion-reduce:hidden py-1.5">
           {[...items, ...items].map((item, idx) => (
             <button
               key={`${item.id}-${idx}`}
               type="button"
               onClick={item.onClick}
-              className="inline-flex items-center gap-2 px-5 text-xs font-medium text-slate-800 dark:text-slate-100 hover:text-[#DC143C] dark:hover:text-rose-400 transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-2 px-5 text-sm font-medium text-white hover:text-amber-200 transition-colors cursor-pointer whitespace-nowrap"
             >
-              <span
-                className={`text-[10px] font-bold uppercase tracking-wider ${
-                  item.priority === 'urgent'
-                    ? 'text-[#DC143C] dark:text-rose-400'
-                    : 'text-[#003893] dark:text-sky-400'
-                }`}
-              >
+              <span className="font-semibold text-amber-200">
                 {item.priority === 'urgent'
                   ? isNepali ? 'जरुरी' : 'Urgent'
                   : item.priority === 'event'
                   ? isNepali ? 'कार्यक्रम' : 'Event'
                   : isNepali ? 'जानकारी' : 'Info'}
               </span>
-              <span className="text-slate-400" aria-hidden="true">·</span>
+              <span className="text-blue-200/70" aria-hidden="true">·</span>
               <span>{item.text}</span>
-              <ArrowRight className="w-3 h-3 opacity-60" />
+              <ArrowRight className="w-3 h-3 text-blue-200" aria-hidden="true" />
             </button>
           ))}
         </div>
       </div>
 
-      {/* Right Dismiss */}
+      {/* Accessible Dismiss Button (session persisted) */}
       <button
         type="button"
-        onClick={handleDismissCurrent}
-        aria-label={isNepali ? 'सूचना लुकाउनुहोस्' : 'Dismiss top ticker notice'}
-        className="h-full px-2.5 text-slate-500 hover:text-[#DC143C] hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors shrink-0 cursor-pointer border-l border-slate-200 dark:border-slate-800"
+        onClick={handleDismiss}
+        aria-label={isNepali ? 'सूचना पट्टी बन्द गर्नुहोस्' : 'Dismiss announcement bar'}
+        className="self-stretch min-w-[40px] px-2.5 text-blue-100 hover:text-white hover:bg-white/15 transition-colors shrink-0 cursor-pointer border-l border-white/15 inline-flex items-center justify-center"
       >
-        <X className="w-3.5 h-3.5" />
+        <X className="w-3.5 h-3.5" aria-hidden="true" />
       </button>
     </div>
   );

@@ -131,28 +131,28 @@ export default function InteractiveTimelineSlider({
     >
       {/* Mode Switch Bar */}
       <div className="px-4 py-2.5 bg-[#003893] text-white flex items-center justify-between gap-2">
-        <span className="text-[11px] font-bold uppercase tracking-wider">
+        <span className="text-xs sm:text-sm font-bold uppercase tracking-wider">
           {isNepali ? 'इतिहास तथा युवा पहल समयरेखा' : 'Historical Timeline & Milestones'}
         </span>
         <div className="inline-flex items-center rounded-md bg-[#002B70] p-0.5 gap-0.5">
           <button
             type="button"
             onClick={() => setLayoutMode('horizontal')}
-            className={`px-2.5 py-1 rounded text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer ${
+            className={`px-3 py-1.5 rounded text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
               layoutMode === 'horizontal' ? 'bg-[#DC143C] text-white' : 'text-blue-100 hover:text-white'
             }`}
           >
-            <SlidersHorizontal className="w-3 h-3" />
+            <SlidersHorizontal className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">{isNepali ? 'स्लाइडर' : 'Slider'}</span>
           </button>
           <button
             type="button"
             onClick={() => setLayoutMode('vertical')}
-            className={`px-2.5 py-1 rounded text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer ${
+            className={`px-3 py-1.5 rounded text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
               layoutMode === 'vertical' ? 'bg-[#DC143C] text-white' : 'text-blue-100 hover:text-white'
             }`}
           >
-            <List className="w-3 h-3" />
+            <List className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">{isNepali ? 'सूची' : 'Expandable'}</span>
           </button>
         </div>
@@ -184,7 +184,7 @@ export default function InteractiveTimelineSlider({
                 <span className="font-display font-bold text-2xl sm:text-3xl tracking-tight tabular-nums drop-shadow">
                   {active.year}
                 </span>
-                <span className="text-[11px] font-semibold tracking-wide uppercase opacity-95">
+                <span className="text-xs sm:text-sm font-semibold tracking-wide uppercase opacity-95 tabular-nums">
                   {clampedIndex + 1} / {orderedEvents.length}
                 </span>
               </div>
@@ -206,11 +206,11 @@ export default function InteractiveTimelineSlider({
                     {active.tag ? ` · ${active.tag}` : ''}
                   </p>
 
-                  <h3 className="font-display font-bold text-lg sm:text-xl text-slate-900 dark:text-slate-100 leading-snug">
+                  <h3 className="font-display font-bold text-xl sm:text-2xl text-slate-900 dark:text-slate-100 leading-snug">
                     {isNepali && active.titleNepali ? active.titleNepali : active.title}
                   </h3>
 
-                  <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                  <p className="text-[15px] sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed max-w-[65ch]">
                     {active.summary}
                   </p>
 
@@ -220,22 +220,22 @@ export default function InteractiveTimelineSlider({
                       <button
                         type="button"
                         onClick={() => setExpandedId(expandedId === active.id ? null : active.id)}
-                        className="text-xs font-semibold text-[#003893] dark:text-sky-400 inline-flex items-center gap-1 hover:underline cursor-pointer"
+                        className="text-sm font-semibold text-[#003893] dark:text-sky-400 inline-flex items-center gap-1.5 hover:underline cursor-pointer"
                       >
                         {expandedId === active.id ? (
                           <>
-                            <ChevronUp className="w-3.5 h-3.5" />
+                            <ChevronUp className="w-4 h-4" />
                             <span>{isNepali ? 'विवरण लुकाउनुहोस्' : 'Hide details'}</span>
                           </>
                         ) : (
                           <>
-                            <ChevronDown className="w-3.5 h-3.5" />
+                            <ChevronDown className="w-4 h-4" />
                             <span>{isNepali ? 'विस्तृत विवरण हेर्नुहोस्' : 'Expand milestone details'}</span>
                           </>
                         )}
                       </button>
                       {expandedId === active.id && (
-                        <div className="mt-2 p-3 rounded-lg bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300 space-y-1.5">
+                        <div className="mt-2 p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-sm text-slate-700 dark:text-slate-300 leading-relaxed space-y-1.5">
                           {active.culturalImpact && (
                             <p>
                               <strong className="text-slate-900 dark:text-white">
@@ -255,16 +255,16 @@ export default function InteractiveTimelineSlider({
                     </div>
                   )}
 
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-500 dark:text-slate-400 pt-1">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs sm:text-sm text-slate-600 dark:text-slate-300 pt-1">
                     {active.riverLocation && (
-                      <span className="inline-flex items-center gap-1">
-                        <MapPin className="w-3.5 h-3.5 text-[#003893] dark:text-sky-400" />
+                      <span className="inline-flex items-center gap-1.5">
+                        <MapPin className="w-4 h-4 text-[#003893] dark:text-sky-400" />
                         {active.riverLocation}
                       </span>
                     )}
-                    <span className="inline-flex items-center gap-1">
-                      <Calendar className="w-3.5 h-3.5 text-[#003893] dark:text-sky-400" />
-                      {active.year}
+                    <span className="inline-flex items-center gap-1.5">
+                      <Calendar className="w-4 h-4 text-[#003893] dark:text-sky-400" aria-hidden="true" />
+                      <time className="tabular-nums">{active.year}</time>
                     </span>
                   </div>
                 </motion.article>
@@ -289,7 +289,7 @@ export default function InteractiveTimelineSlider({
                     <ChevronRight className="w-4 h-4" />
                   </button>
                 </div>
-                <span className="text-[11px] text-slate-400 dark:text-slate-500 hidden sm:inline">
+                <span className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 hidden sm:inline">
                   {isNepali ? '← → कुञ्जी वा स्वाइप गर्नुहोस्' : 'Use ← → keys or swipe'}
                 </span>
               </div>
@@ -298,7 +298,7 @@ export default function InteractiveTimelineSlider({
 
           <div className="px-5 sm:px-6 py-4 bg-slate-50 dark:bg-slate-950/50 border-t border-slate-200 dark:border-slate-800 space-y-3">
             <div className="flex items-center gap-3">
-              <span className="text-[11px] font-mono text-slate-600 dark:text-slate-400 tabular-nums shrink-0">
+              <span className="text-xs sm:text-sm font-mono text-slate-700 dark:text-slate-300 tabular-nums shrink-0">
                 {orderedEvents[0].year}
               </span>
               <input
@@ -315,7 +315,7 @@ export default function InteractiveTimelineSlider({
                   background: `linear-gradient(to right, #DC143C 0%, #DC143C ${progressPct}%, rgba(0,56,147,0.2) ${progressPct}%, rgba(0,56,147,0.2) 100%)`
                 }}
               />
-              <span className="text-[11px] font-mono text-slate-600 dark:text-slate-400 tabular-nums shrink-0">
+              <span className="text-xs sm:text-sm font-mono text-slate-700 dark:text-slate-300 tabular-nums shrink-0">
                 {orderedEvents[orderedEvents.length - 1].year}
               </span>
             </div>
@@ -330,10 +330,10 @@ export default function InteractiveTimelineSlider({
                     role="tab"
                     aria-selected={isSelected}
                     onClick={() => goTo(idx)}
-                    className={`px-2.5 py-1 rounded-md text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+                    className={`px-3 py-1.5 rounded-md text-xs sm:text-[13px] font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                       isSelected
                         ? 'bg-[#003893] text-white font-semibold'
-                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100'
+                        : 'text-slate-700 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100'
                     }`}
                   >
                     <span className={`w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-[#DC143C]' : 'bg-slate-400'}`} />
@@ -345,25 +345,26 @@ export default function InteractiveTimelineSlider({
           </div>
         </>
       ) : (
-        <div className="p-4 sm:p-5 divide-y divide-slate-200 dark:divide-slate-800 max-h-[460px] overflow-y-auto">
+        <ol className="p-4 sm:p-5 divide-y divide-[var(--border-subtle)] max-h-[460px] overflow-y-auto list-none m-0">
           {orderedEvents.map((ev, idx) => {
             const isOpen = expandedId === ev.id;
             return (
-              <div key={ev.id} className="py-3 first:pt-1 last:pb-1">
+              <li key={ev.id} className="py-3 first:pt-1 last:pb-1">
                 <button
                   type="button"
+                  aria-expanded={isOpen}
                   onClick={() => setExpandedId(isOpen ? null : ev.id)}
                   className="w-full flex items-start justify-between gap-3 text-left cursor-pointer"
                 >
                   <div className="flex items-start gap-3 min-w-0">
-                    <span className="font-mono text-xs font-bold text-white bg-[#003893] px-2 py-0.5 rounded shrink-0 tabular-nums mt-0.5">
+                    <time className="font-mono text-xs sm:text-sm font-bold text-white bg-[#003893] px-2.5 py-0.5 rounded shrink-0 tabular-nums mt-0.5">
                       {ev.year}
-                    </span>
+                    </time>
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                      <p className="text-base font-semibold text-slate-900 dark:text-slate-100 leading-snug">
                         {isNepali && ev.titleNepali ? ev.titleNepali : ev.title}
                       </p>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-0.5">
                         {ev.periodLabel || ev.categoryLabel}
                         {ev.riverLocation ? ` · ${ev.riverLocation}` : ''}
                       </p>
@@ -376,20 +377,20 @@ export default function InteractiveTimelineSlider({
                   )}
                 </button>
                 {isOpen && (
-                  <div className="mt-3 pl-0 sm:pl-16 grid grid-cols-1 sm:grid-cols-12 gap-3 text-xs text-slate-600 dark:text-slate-300">
+                  <div className="mt-3 pl-0 sm:pl-16 grid grid-cols-1 sm:grid-cols-12 gap-3 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
                     <div className="sm:col-span-4">
                       <img
                         src={resolveTimelinePhoto(ev, idx)}
                         alt={ev.title}
-                        className="w-full h-28 object-cover rounded-lg border border-slate-200 dark:border-slate-700"
+                        className="w-full h-32 object-cover rounded-lg border border-slate-200 dark:border-slate-700"
                         loading="lazy"
                       />
                     </div>
-                    <div className="sm:col-span-8 space-y-1.5">
+                    <div className="sm:col-span-8 space-y-2 max-w-[65ch]">
                       <p className="leading-relaxed">{ev.summary}</p>
                       {ev.culturalImpact && (
-                        <p className="text-slate-500 dark:text-slate-400">
-                          <strong className="text-slate-800 dark:text-slate-200">
+                        <p className="text-slate-600 dark:text-slate-300">
+                          <strong className="text-slate-900 dark:text-slate-100">
                             {isNepali ? 'प्रभाव: ' : 'Impact: '}
                           </strong>
                           {ev.culturalImpact}
@@ -398,10 +399,10 @@ export default function InteractiveTimelineSlider({
                     </div>
                   </div>
                 )}
-              </div>
+              </li>
             );
           })}
-        </div>
+        </ol>
       )}
     </div>
   );

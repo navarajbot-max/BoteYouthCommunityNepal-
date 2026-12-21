@@ -112,7 +112,7 @@ const TRANSLATIONS: Record<Language, Record<string, string>> = {
     // Brand & Ribbon
     'brand.title': 'बोटे युवा समुदाय',
     'brand.org_full': 'नेपाल बोटे युवा समुदाय',
-    'brand.tagline': 'सम्पदाको संरक्षण • भविष्यको सशक्तीकरण',
+    'brand.tagline': 'हाम्रो पहिचान, हाम्रो अभियान; संस्कृति बचाउने बोटे युवाको योगदान। परम्परा जगेर्ना, युवाको काँध; बोटे संस्कृति, रीतिरिवाज जोगाउने हाम्रो अभियान।',
     'brand.location': 'कर्मैया, सर्लाही जिल्ला',
     'brand.ribbon_heritage': 'बागमती तथा नारायणी नदी तटीय आदिवासी सम्पदा',
     'brand.symbol': '🇳🇵',

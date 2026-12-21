@@ -9,6 +9,7 @@ import { TabType } from '../types';
 import { useCommunityData } from '../context/CommunityDataContext';
 import { useLanguage } from '../context/LanguageContext';
 import { DEFAULT_LOGO_URL } from '../data/communityData';
+import SocialLinksBar from './SocialLinksBar';
 
 interface FooterProps {
   setCurrentTab: (tab: TabType) => void;
@@ -39,27 +40,33 @@ export default function Footer({ setCurrentTab }: FooterProps) {
                 loading="lazy"
               />
               <div>
-                <p className="font-display font-bold text-sm text-white leading-tight">
+                <p className="font-display font-bold text-base text-white leading-tight">
                   {isNepali ? 'बोटे युवा समुदाय नेपाल' : 'Bote Youth Community Nepal'}
                 </p>
-                <p className="text-[11px] text-blue-100">
+                <p className="text-xs sm:text-sm text-blue-100 mt-0.5">
                   {isNepali ? 'कर्मैया, सर्लाही जिल्ला' : 'Karmaiya, Sarlahi District'}
                 </p>
               </div>
             </div>
-            <p className="text-xs leading-relaxed text-blue-100/90">
+            <p className="text-sm leading-relaxed text-blue-100 max-w-[42ch]">
               {isNepali
                 ? 'बागमती तथा नारायणी नदी तटीय बोटे आदिवासी सम्पदा, तराही भाषा संरक्षण र युवा नेतृत्व सशक्तीकरणको आधिकारिक द्विभाषिक पोर्टल।'
                 : 'Official bilingual civic & cultural portal safeguarding Bagmati river heritage, revitalizing the Tarahi Bote dialect, and connecting members nationwide.'}
             </p>
+            <div className="pt-1 space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-wider text-blue-200">
+                {isNepali ? 'सामाजिक सञ्जाल' : 'Follow Us'}
+              </p>
+              <SocialLinksBar variant="on-dark" />
+            </div>
           </div>
 
           {/* Portal Links */}
           <div>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-white mb-3">
+            <h3 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-white mb-3">
               {isNepali ? 'मुख्य सेवा' : 'Portal'}
             </h3>
-            <ul className="space-y-2 text-xs text-blue-100">
+            <ul className="space-y-2.5 text-sm text-blue-100">
               {(
                 [
                   ['home', t('nav.home', 'Home')],
@@ -84,10 +91,10 @@ export default function Footer({ setCurrentTab }: FooterProps) {
 
           {/* Community & Heritage */}
           <div>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-white mb-3">
+            <h3 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-white mb-3">
               {isNepali ? 'सम्पदा र समुदाय' : 'Community'}
             </h3>
-            <ul className="space-y-2 text-xs text-blue-100">
+            <ul className="space-y-2.5 text-sm text-blue-100">
               {(
                 [
                   ['history', t('nav.bote_story', 'Bote Story')],
@@ -112,28 +119,42 @@ export default function Footer({ setCurrentTab }: FooterProps) {
 
           {/* Central Office */}
           <div>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-white mb-3">
+            <h3 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-white mb-3">
               {isNepali ? 'केन्द्रीय कार्यालय' : 'Central Office'}
             </h3>
-            <ul className="space-y-2.5 text-xs text-blue-100">
+            <ul className="space-y-3 text-sm text-blue-100">
               <li className="flex items-start gap-2">
-                <MapPin className="w-3.5 h-3.5 mt-0.5 shrink-0 text-rose-300" />
+                <MapPin className="w-4 h-4 mt-0.5 shrink-0 text-amber-200" aria-hidden="true" />
                 <span>
-                  {centralOffice?.villageSettlement || 'Karmaiya'}, Ward {centralOffice?.wardNo || '11'},{' '}
-                  {centralOffice?.district || 'Sarlahi'}
+                  {centralOffice?.villageSettlement || 'Karmaiya'},{' '}
+                  {centralOffice?.wardNo || 'Ward No. 11'},{' '}
+                  {centralOffice?.municipality || 'Bagmati Municipality'},{' '}
+                  {centralOffice?.district || 'Sarlahi'}{' '}
+                  {centralOffice?.postalCode || '45800'}
                 </span>
               </li>
               <li className="flex items-center gap-2">
-                <Phone className="w-3.5 h-3.5 shrink-0 text-rose-300" />
+                <Phone className="w-4 h-4 shrink-0 text-amber-200" aria-hidden="true" />
                 <a
-                  href={`tel:${centralOffice?.primaryPhone || siteIdentity?.contactPhone || '+977-9800000001'}`}
+                  href={`tel:${centralOffice?.primaryPhone || '+977-9806389212'}`}
                   className="hover:text-white tabular-nums"
                 >
-                  {centralOffice?.primaryPhone || siteIdentity?.contactPhone || '+977-9800000001'}
+                  {centralOffice?.primaryPhone || '+977-9806389212'}
                 </a>
+                {centralOffice?.secondaryPhone && centralOffice.secondaryPhone !== centralOffice.primaryPhone && (
+                  <>
+                    <span aria-hidden="true" className="text-blue-200/60">·</span>
+                    <a
+                      href={`tel:${centralOffice.secondaryPhone}`}
+                      className="hover:text-white tabular-nums"
+                    >
+                      {centralOffice.secondaryPhone}
+                    </a>
+                  </>
+                )}
               </li>
               <li className="flex items-center gap-2">
-                <Mail className="w-3.5 h-3.5 shrink-0 text-rose-300" />
+                <Mail className="w-4 h-4 shrink-0 text-amber-200" aria-hidden="true" />
                 <a
                   href={`mailto:${centralOffice?.officialEmail || siteIdentity?.contactEmail || 'boteyouthcommunitynepal@gmail.com'}`}
                   className="truncate hover:text-white"
@@ -145,18 +166,18 @@ export default function Footer({ setCurrentTab }: FooterProps) {
                 <button
                   type="button"
                   onClick={() => setCurrentTab('admin')}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#DC143C] hover:bg-[#B81031] text-white text-xs font-semibold cursor-pointer transition-colors"
+                  className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-md bg-[#DC143C] hover:bg-[#B81031] text-white text-sm font-semibold cursor-pointer transition-colors"
                 >
-                  <ShieldCheck className="w-3.5 h-3.5" />
+                  <ShieldCheck className="w-4 h-4" />
                   <span>{isNepali ? 'व्यवस्थापक प्यानल' : 'Admin Panel'}</span>
-                  <ArrowUpRight className="w-3 h-3" />
+                  <ArrowUpRight className="w-3.5 h-3.5" />
                 </button>
               </li>
             </ul>
           </div>
         </div>
 
-        <div className="mt-8 pt-5 border-t border-white/15 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-blue-100">
+        <div className="mt-8 pt-5 border-t border-white/15 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs sm:text-sm text-blue-100">
           <p>© {new Date().getFullYear()} Bote Youth Community Nepal. All rights reserved.</p>
           <p>{t('footer.rights', 'Honoring Indigenous Water Traditions.')}</p>
         </div>

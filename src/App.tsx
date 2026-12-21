@@ -214,20 +214,20 @@ function MainApp() {
     <div className="min-h-screen w-full max-w-full overflow-x-hidden flex flex-col bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans transition-colors selection:bg-[#DC143C] selection:text-white">
       <ScrollProgressBar />
 
-      {/* Slim Sticky Royal Navy Header */}
+      {/* Slim Dismissible Announcement Bar Above Header (session-persisted) */}
+      <UrgentTickerBanner
+        posts={posts}
+        setCurrentTab={handleSetTab}
+        onOpenNotice={(post) => setSelectedNotice(post)}
+      />
+
+      {/* Sticky Single-Row Header with Backdrop Blur on Scroll */}
       <Header
         currentTab={currentTab}
         setCurrentTab={handleSetTab}
         openCustomizer={() => setIsCustomizerOpen(true)}
         onSelectLeader={(leader) => setSelectedLeader(leader)}
         onOpenSearch={() => setIsSearchOpen(true)}
-      />
-
-      {/* Pinned Always-Visible Bilingual Announcement Ticker Below Header */}
-      <UrgentTickerBanner
-        posts={posts}
-        setCurrentTab={handleSetTab}
-        onOpenNotice={(post) => setSelectedNotice(post)}
       />
 
       {/* Main Content Landmark */}

@@ -37,7 +37,7 @@ export const DEFAULT_HERO_CONFIG: HeroContentConfig = {
   title: 'Bote Youth Community Nepal',
   titleNepali: 'नेपाल बोटे युवा समुदाय',
   slogan: 'Preserving Heritage • Empowering the Future',
-  sloganNepali: 'सम्पदाको संरक्षण • भविष्यको सशक्तीकरण',
+  sloganNepali: 'हाम्रो पहिचान, हाम्रो अभियान; संस्कृति बचाउने बोटे युवाको योगदान। परम्परा जगेर्ना, युवाको काँध; बोटे संस्कृति, रीतिरिवाज जोगाउने हाम्रो अभियान।',
   subtitle:
     'Uniting indigenous Bote youth across Nepal to protect Bagmati & Narayani river heritage, revitalize the Tarahi Bote language, and deliver verified scholarships, notices, and digital identity.',
   subtitleNepali:
