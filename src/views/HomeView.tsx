@@ -15,6 +15,8 @@ import {
   Sparkles,
   HeartHandshake,
   FileText,
+  CreditCard,
+  UserPlus,
   X,
   Image as ImageIcon
 } from 'lucide-react';
@@ -109,6 +111,11 @@ export default function HomeView({
       ? heroConfig.heroImage
       : '/images/hero_bagmati_river.jpg';
 
+  const primaryCtaLabel =
+    isNepali && (!heroConfig.ctaPrimaryLabel || heroConfig.ctaPrimaryLabel === 'Join Community')
+      ? 'समुदायमा आबद्ध हुनुहोस्'
+      : heroConfig.ctaPrimaryLabel || (isNepali ? 'समुदायमा आबद्ध हुनुहोस्' : 'Join the Community');
+
   return (
     <>
       {/* Full-Width, Full-Height Sliding Background Hero Gallery */}
@@ -116,207 +123,272 @@ export default function HomeView({
         title={heroTitle}
         slogan={heroSlogan}
         subtitle={heroSubtitle}
-        primaryCtaLabel={
-          isNepali && (!heroConfig.ctaPrimaryLabel || heroConfig.ctaPrimaryLabel === 'Join Community')
-            ? 'समुदायमा आबद्ध हुनुहोस्'
-            : heroConfig.ctaPrimaryLabel || (isNepali ? 'समुदायमा आबद्ध हुनुहोस्' : 'Join Community')
-        }
+        primaryCtaLabel={primaryCtaLabel}
         secondaryCtaLabel={
           isNepali && (!heroConfig.ctaSecondaryLabel || heroConfig.ctaSecondaryLabel === 'Public Notices')
             ? 'सार्वजनिक सूचनाहरू'
             : heroConfig.ctaSecondaryLabel || (isNepali ? 'सार्वजनिक सूचनाहरू' : 'Public Notices')
         }
         customFirstImage={heroPhoto}
+        showOverlayActions={false}
         setCurrentTab={setCurrentTab}
       />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-10">
-        {/* Animated Live Metrics & Material Counters */}
-      <div className="space-y-2.5">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="font-display font-bold text-lg sm:text-xl text-[#003893] dark:text-sky-300">
-            {isNepali ? 'प्रत्यक्ष तथ्याङ्क तथा सामग्री विवरण' : 'Live Metrics & Community Counters'}
-          </h2>
-          <span className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
-            {isNepali ? 'CMS बाट सम्पादन योग्य' : 'Editable in Admin Panel'}
-          </span>
-        </div>
-        <LiveMetricsStrip setCurrentTab={setCurrentTab} compact />
-      </div>
-
-      {/* About / Mission + Programs & Initiatives */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 space-y-3">
-          <p className="text-xs font-bold uppercase tracking-wider text-[#DC143C] dark:text-rose-400">
-            {isNepali ? 'हाम्रो परिचय तथा उद्देश्य' : 'About & Mission'}
-          </p>
-          <h2 className="font-display font-bold text-xl sm:text-2xl text-[#003893] dark:text-sky-300 leading-snug">
-            {isNepali ? 'पहिचान, भाषा र युवा सशक्तीकरण' : 'Protecting Identity, Elevating Youth'}
-          </h2>
-          <p className="text-base text-slate-700 dark:text-slate-300 leading-relaxed max-w-[65ch]">
-            {isNepali
-              ? 'नेपाल बोटे युवा समुदायले बागमती तथा नारायणी नदी किनारका आदिवासी बोटे समुदायको संस्कृति, लोपोन्मुख तराही भाषा, परम्परागत डुङ्गा कला र शिक्षाको प्रवर्द्धन गर्दै आएको छ।'
-              : 'Bote Youth Community Nepal unites youth, elders, and river artisans from Karmaiya, Sarlahi and across Nepal to safeguard indigenous water traditions, revitalize the Tarahi Bote language, and fund education.'}
-          </p>
-          <button
-            type="button"
-            onClick={() => setCurrentTab('about')}
-            className="text-sm font-bold text-[#DC143C] dark:text-rose-400 inline-flex items-center gap-1.5 hover:underline cursor-pointer pt-1"
-          >
-            <span>{isNepali ? 'थप जानकारी पढ्नुहोस्' : 'Learn more about our mission'}</span>
-            <ArrowRight className="w-4 h-4" />
-          </button>
-        </div>
-
-        <div className="lg:col-span-7 space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="font-display font-bold text-lg sm:text-xl text-[#003893] dark:text-sky-300 inline-flex items-center gap-2">
-              <HeartHandshake className="w-5 h-5 text-[#DC143C]" />
-              <span>{isNepali ? 'कार्यक्रम तथा पहलहरू' : 'Programs & Initiatives'}</span>
+        {/* About & Purpose + Programs & Initiatives (directly below hero banner) */}
+        <section
+          id="about-and-purpose"
+          className="grid grid-cols-1 lg:grid-cols-12 gap-6"
+        >
+          <div className="lg:col-span-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 space-y-3">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#DC143C] dark:text-rose-400">
+              {isNepali ? 'हाम्रो परिचय तथा उद्देश्य' : 'About & Purpose'}
+            </p>
+            <h2 className="font-display font-bold text-xl sm:text-2xl text-[#003893] dark:text-sky-300 leading-snug">
+              {isNepali ? 'पहिचान, भाषा र युवा सशक्तीकरण' : 'Protecting Identity, Elevating Youth'}
             </h2>
+            <p className="text-base text-slate-700 dark:text-slate-300 leading-relaxed max-w-[65ch]">
+              {isNepali
+                ? 'नेपाल बोटे युवा समुदायले बागमती तथा नारायणी नदी किनारका आदिवासी बोटे समुदायको संस्कृति, लोपोन्मुख तराही भाषा, परम्परागत डुङ्गा कला र शिक्षाको प्रवर्द्धन गर्दै आएको छ।'
+                : 'Bote Youth Community Nepal unites youth, elders, and river artisans from Karmaiya, Sarlahi and across Nepal to safeguard indigenous water traditions, revitalize the Tarahi Bote language, and fund education.'}
+            </p>
             <button
               type="button"
-              onClick={() => setCurrentTab('empower')}
-              className="text-sm font-semibold text-[#DC143C] dark:text-rose-400 inline-flex items-center gap-1 hover:underline cursor-pointer"
+              onClick={() => setCurrentTab('about')}
+              className="text-sm font-bold text-[#DC143C] dark:text-rose-400 inline-flex items-center gap-1.5 hover:underline cursor-pointer pt-1"
             >
-              <span>{isNepali ? 'सबै कार्यक्रम' : 'View all'}</span>
+              <span>{isNepali ? 'थप जानकारी पढ्नुहोस्' : 'Learn more about our mission'}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {[
-              {
-                tab: 'scholarships' as TabType,
-                title: isNepali ? 'शैक्षिक छात्रवृत्ति कार्यक्रम' : 'Scholarship Grants',
-                desc: isNepali ? 'विद्यालय तथा कलेज स्तरका बोटे विद्यार्थीलाई आर्थिक सहयोग।' : 'Merit and need-based support for Bote students across Nepal.',
-                icon: <GraduationCap className="w-4 h-4 text-[#DC143C]" />
-              },
-              {
-                tab: 'language' as TabType,
-                title: isNepali ? 'तराही बोटे भाषा पुनरुत्थान' : 'Tarahi Language Revival',
-                desc: isNepali ? 'शब्दकोश निर्माण, अभिलेखीकरण र युवा सिकाइ कक्षा।' : 'Digital lexicon, oral history recording, and youth classes.',
-                icon: <BookOpen className="w-4 h-4 text-[#003893] dark:text-sky-400" />
-              },
-              {
-                tab: 'cultures' as TabType,
-                title: isNepali ? 'नदी संरक्षण र जल पूजा' : 'River Conservation & Rituals',
-                desc: isNepali ? 'बागमती सरसफाइ, जल पूजा र सांस्कृतिक उत्सव संरक्षण।' : 'Safeguarding sacred waterways, canoe craft, and festivals.',
-                icon: <Landmark className="w-4 h-4 text-[#003893] dark:text-sky-400" />
-              },
-              {
-                tab: 'leaders' as TabType,
-                title: isNepali ? 'युवा नेतृत्व विकास' : 'Youth Leadership Council',
-                desc: isNepali ? 'स्थानीय शाखा समन्वय र नेतृत्व क्षमता अभिवृद्धि।' : 'Coordinating chapter delegates, workshops, and civic advocacy.',
-                icon: <Users className="w-4 h-4 text-[#DC143C]" />
-              }
-            ].map((prog) => (
+
+          <div className="lg:col-span-7 space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display font-bold text-lg sm:text-xl text-[#003893] dark:text-sky-300 inline-flex items-center gap-2">
+                <HeartHandshake className="w-5 h-5 text-[#DC143C]" />
+                <span>{isNepali ? 'कार्यक्रम तथा पहलहरू' : 'Programs & Initiatives'}</span>
+              </h2>
               <button
-                key={prog.tab}
                 type="button"
-                onClick={() => setCurrentTab(prog.tab)}
-                className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-[#003893]/50 dark:hover:border-sky-500/40 text-left space-y-1.5 transition-colors cursor-pointer"
+                onClick={() => setCurrentTab('empower')}
+                className="text-sm font-semibold text-[#DC143C] dark:text-rose-400 inline-flex items-center gap-1 hover:underline cursor-pointer"
               >
-                <div className="flex items-center justify-between">
-                  {prog.icon}
-                  <ArrowRight className="w-3.5 h-3.5 text-slate-300" />
-                </div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">{prog.title}</h3>
-                <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{prog.desc}</p>
+                <span>{isNepali ? 'सबै कार्यक्रम' : 'View all'}</span>
+                <ArrowRight className="w-4 h-4" />
               </button>
-            ))}
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {[
+                {
+                  tab: 'scholarships' as TabType,
+                  title: isNepali ? 'शैक्षिक छात्रवृत्ति कार्यक्रम' : 'Scholarship Grants',
+                  desc: isNepali ? 'विद्यालय तथा कलेज स्तरका बोटे विद्यार्थीलाई आर्थिक सहयोग।' : 'Merit and need-based support for Bote students across Nepal.',
+                  icon: <GraduationCap className="w-4 h-4 text-[#DC143C]" />
+                },
+                {
+                  tab: 'language' as TabType,
+                  title: isNepali ? 'तराही बोटे भाषा पुनरुत्थान' : 'Tarahi Language Revival',
+                  desc: isNepali ? 'शब्दकोश निर्माण, अभिलेखीकरण र युवा सिकाइ कक्षा।' : 'Digital lexicon, oral history recording, and youth classes.',
+                  icon: <BookOpen className="w-4 h-4 text-[#003893] dark:text-sky-400" />
+                },
+                {
+                  tab: 'cultures' as TabType,
+                  title: isNepali ? 'नदी संरक्षण र जल पूजा' : 'River Conservation & Rituals',
+                  desc: isNepali ? 'बागमती सरसफाइ, जल पूजा र सांस्कृतिक उत्सव संरक्षण।' : 'Safeguarding sacred waterways, canoe craft, and festivals.',
+                  icon: <Landmark className="w-4 h-4 text-[#003893] dark:text-sky-400" />
+                },
+                {
+                  tab: 'leaders' as TabType,
+                  title: isNepali ? 'युवा नेतृत्व विकास' : 'Youth Leadership Council',
+                  desc: isNepali ? 'स्थानीय शाखा समन्वय र नेतृत्व क्षमता अभिवृद्धि।' : 'Coordinating chapter delegates, workshops, and civic advocacy.',
+                  icon: <Users className="w-4 h-4 text-[#DC143C]" />
+                }
+              ].map((prog) => (
+                <button
+                  key={prog.tab}
+                  type="button"
+                  onClick={() => setCurrentTab(prog.tab)}
+                  className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-[#003893]/50 dark:hover:border-sky-500/40 text-left space-y-1.5 transition-colors cursor-pointer"
+                >
+                  <div className="flex items-center justify-between">
+                    {prog.icon}
+                    <ArrowRight className="w-3.5 h-3.5 text-slate-300" />
+                  </div>
+                  <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">{prog.title}</h3>
+                  <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{prog.desc}</p>
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* Events & Notices + Resources */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-7 space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="font-display font-bold text-lg sm:text-xl text-[#003893] dark:text-sky-300">
-              {isNepali ? 'सूचना तथा आगामी कार्यक्रम' : 'Events & Public Notices'}
-            </h2>
+        {/* Unified Card Container: Join the Community + Public Notices + Digital ID */}
+        <section
+          id="community-notices-digital-id"
+          aria-label={
+            isNepali
+              ? 'समुदायमा आबद्ध हुनुहोस्, सार्वजनिक सूचना तथा डिजिटल परिचयपत्र'
+              : 'Join the Community, Public Notices, and Digital ID'
+          }
+          className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-6 space-y-5 shadow-sm"
+        >
+          {/* Join the Community Action Bar */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200 dark:border-slate-800">
+            <div className="space-y-1">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#DC143C] dark:text-rose-400">
+                {isNepali ? 'समुदाय सेवा तथा पहुँच' : 'Community Portal & Quick Access'}
+              </p>
+              <h2 className="font-display font-bold text-lg sm:text-xl text-[#003893] dark:text-sky-300">
+                {isNepali
+                  ? 'समुदायमा आबद्ध हुनुहोस्, सूचना र डिजिटल ID'
+                  : 'Join the Community, Notices & Digital ID'}
+              </h2>
+            </div>
             <button
               type="button"
-              onClick={() => setCurrentTab('notices')}
-              className="text-sm font-semibold text-[#DC143C] dark:text-rose-400 inline-flex items-center gap-1 hover:underline cursor-pointer"
+              onClick={() => setCurrentTab('join')}
+              className="min-h-[48px] px-6 rounded-lg bg-[#C81035] hover:bg-[#A60D2B] text-white text-sm sm:text-base font-bold inline-flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer shrink-0"
             >
-              <span>{isNepali ? 'सबै हेर्नुहोस्' : 'All notices'}</span>
-              <ArrowRight className="w-4 h-4" />
+              <UserPlus className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
+              <span>{primaryCtaLabel}</span>
             </button>
           </div>
-          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 divide-y divide-slate-100 dark:divide-slate-800">
-            {latestNotices.length === 0 ? (
-              <div className="p-6 text-center text-base text-slate-600 dark:text-slate-300">
-                {isNepali ? 'हाल कुनै सक्रिय सूचना छैन।' : 'No active public notices right now.'}
+
+          {/* Public Notices + Digital Member ID */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+            <div className="lg:col-span-7 flex flex-col space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-display font-bold text-lg sm:text-xl text-[#003893] dark:text-sky-300">
+                  {isNepali ? 'सार्वजनिक सूचना तथा कार्यक्रम' : 'Public Notices'}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setCurrentTab('notices')}
+                  className="text-sm font-semibold text-[#DC143C] dark:text-rose-400 inline-flex items-center gap-1 hover:underline cursor-pointer"
+                >
+                  <span>{isNepali ? 'सबै हेर्नुहोस्' : 'All notices'}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
               </div>
-            ) : (
-              latestNotices.map((post) => {
-                const cat = getNoticeCategory(post);
-                const dateLabel = (post.publishedDate || post.date || post.createdAt).slice(0, 10);
-                return (
-                  <button
-                    key={post.id}
-                    type="button"
-                    onClick={() => (onOpenNotice ? onOpenNotice(post) : setCurrentTab('notices'))}
-                    className="w-full px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors cursor-pointer flex items-start justify-between gap-3"
-                  >
-                    <div className="min-w-0 space-y-1">
-                      <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
-                        <span
-                          className={
-                            cat === 'Urgent'
-                              ? 'text-[#DC143C] dark:text-rose-400 font-bold'
-                              : 'text-[#003893] dark:text-sky-400 font-bold'
-                          }
-                        >
-                          {cat}
-                        </span>
-                        {' · '}
-                        <span className="tabular-nums">{dateLabel}</span>
-                      </p>
-                      <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100 line-clamp-2 leading-snug">
-                        {isNepali && post.titleNepali ? post.titleNepali : post.title}
-                      </h3>
-                      {(post.summary || post.content) && (
-                        <p className="text-sm text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed">
-                          {post.summary || post.content}
-                        </p>
-                      )}
-                    </div>
-                    <ArrowRight className="w-3.5 h-3.5 text-slate-400 mt-1 shrink-0" />
-                  </button>
-                );
-              })
-            )}
+              <div className="flex-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/40 divide-y divide-slate-200/80 dark:divide-slate-800">
+                {latestNotices.length === 0 ? (
+                  <div className="p-6 text-center text-base text-slate-600 dark:text-slate-300">
+                    {isNepali ? 'हाल कुनै सक्रिय सूचना छैन।' : 'No active public notices right now.'}
+                  </div>
+                ) : (
+                  latestNotices.map((post) => {
+                    const cat = getNoticeCategory(post);
+                    const dateLabel = (post.publishedDate || post.date || post.createdAt).slice(0, 10);
+                    return (
+                      <button
+                        key={post.id}
+                        type="button"
+                        onClick={() => (onOpenNotice ? onOpenNotice(post) : setCurrentTab('notices'))}
+                        className="w-full px-4 py-3 text-left hover:bg-white dark:hover:bg-slate-800/60 transition-colors cursor-pointer flex items-start justify-between gap-3"
+                      >
+                        <div className="min-w-0 space-y-1">
+                          <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
+                            <span
+                              className={
+                                cat === 'Urgent'
+                                  ? 'text-[#DC143C] dark:text-rose-400 font-bold'
+                                  : 'text-[#003893] dark:text-sky-400 font-bold'
+                              }
+                            >
+                              {cat}
+                            </span>
+                            {' · '}
+                            <span className="tabular-nums">{dateLabel}</span>
+                          </p>
+                          <h4 className="text-base font-semibold text-slate-900 dark:text-slate-100 line-clamp-2 leading-snug">
+                            {isNepali && post.titleNepali ? post.titleNepali : post.title}
+                          </h4>
+                          {(post.summary || post.content) && (
+                            <p className="text-sm text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed">
+                              {post.summary || post.content}
+                            </p>
+                          )}
+                        </div>
+                        <ArrowRight className="w-3.5 h-3.5 text-slate-400 mt-1 shrink-0" />
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+
+            <div className="lg:col-span-5 flex flex-col space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-display font-bold text-lg sm:text-xl text-[#003893] dark:text-sky-300 inline-flex items-center gap-2">
+                  <CreditCard className="w-5 h-5 text-[#DC143C]" />
+                  <span>{isNepali ? 'डिजिटल ID' : 'Digital ID'}</span>
+                </h3>
+              </div>
+              <div className="flex-1 rounded-xl border border-[#003893]/20 dark:border-sky-500/30 bg-[#003893] text-white p-5 sm:p-6 flex flex-col justify-between gap-5 shadow-sm">
+                <div className="space-y-2.5">
+                  <p className="text-xs font-bold uppercase tracking-wider text-amber-200">
+                    {isNepali ? 'आधिकारिक सदस्य परिचयपत्र' : 'Official Member Credential'}
+                  </p>
+                  <h4 className="font-display font-bold text-xl sm:text-2xl leading-snug">
+                    {isNepali ? 'डिजिटल सदस्य परिचयपत्र (ISO ID-1)' : 'Digital Member ID (ISO ID-1)'}
+                  </h4>
+                  <p className="text-sm sm:text-base text-sky-100 leading-relaxed">
+                    {isNepali
+                      ? 'नेपाल बोटे युवा समुदायको प्रमाणित डिजिटल परिचयपत्र हेर्नुहोस्, PDF वा PNG मा डाउनलोड गर्नुहोस् र तुरुन्त प्रिन्ट गर्नुहोस्।'
+                      : 'Access, verify, download (PDF/PNG), and print your official Bote Youth Community Nepal membership card.'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setCurrentTab('digital-id')}
+                  className="min-h-[46px] px-5 rounded-lg bg-white text-[#003893] hover:bg-sky-50 text-sm sm:text-base font-bold inline-flex items-center justify-between gap-3 transition-colors cursor-pointer"
+                >
+                  <span>{isNepali ? 'डिजिटल ID खोल्नुहोस् / डाउनलोड' : 'Open & Download Digital ID'}</span>
+                  <ArrowRight className="w-4 h-4 text-[#DC143C] shrink-0" />
+                </button>
+              </div>
+            </div>
           </div>
+        </section>
+
+        {/* Animated Live Metrics & Material Counters */}
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-display font-bold text-lg sm:text-xl text-[#003893] dark:text-sky-300">
+              {isNepali ? 'प्रत्यक्ष तथ्याङ्क तथा सामग्री विवरण' : 'Live Metrics & Community Counters'}
+            </h2>
+            <span className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+              {isNepali ? 'CMS बाट सम्पादन योग्य' : 'Editable in Admin Panel'}
+            </span>
+          </div>
+          <LiveMetricsStrip setCurrentTab={setCurrentTab} compact />
         </div>
 
-        <div className="lg:col-span-5 space-y-3">
-          <h2 className="font-display font-bold text-lg sm:text-xl text-[#003893] dark:text-sky-300 inline-flex items-center gap-2">
-            <FileText className="w-5 h-5 text-[#DC143C]" />
-            <span>{isNepali ? 'स्रोत तथा डाउनलोड' : 'Resources & Downloads'}</span>
-          </h2>
-          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 divide-y divide-slate-100 dark:divide-slate-800">
-            {[
-              { tab: 'digital-id' as TabType, title: isNepali ? 'डिजिटल सदस्य परिचयपत्र (PDF/PNG)' : 'Digital Member ID (ISO ID-1 PDF/PNG)', sub: isNepali ? 'तुरुन्त डाउनलोड र प्रिन्ट' : 'Verify, download & print' },
-              { tab: 'language' as TabType, title: isNepali ? 'तराही बोटे शब्दकोश संग्रह' : 'Tarahi Bote Language Lexicon', sub: isNepali ? 'उच्चारण सहित नेपाली-अंग्रेजी' : 'Bilingual dictionary archive' },
-              { tab: 'scholarships' as TabType, title: isNepali ? 'छात्रवृत्ति आवेदन निर्देशिका' : 'Scholarship Guidelines & Forms', sub: isNepali ? 'योग्यता र आवश्यक कागजात' : 'Eligibility & deadlines' },
-              { tab: 'dress' as TabType, title: isNepali ? 'परम्परागत पोशाक तथा गहना अभिलेख' : 'Cultural Dress & Silver Catalog', sub: isNepali ? 'फोटो र ऐतिहासिक परिचय' : 'Heritage attire documentation' }
-            ].map((res) => (
-              <button
-                key={res.title}
-                type="button"
-                onClick={() => setCurrentTab(res.tab)}
-                className="w-full px-4 py-3.5 text-left flex items-center justify-between gap-3 hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer"
-              >
-                <div className="min-w-0">
-                  <p className="text-[15px] font-semibold text-slate-900 dark:text-slate-100 truncate">{res.title}</p>
-                  <p className="text-sm text-slate-600 dark:text-slate-300 truncate">{res.sub}</p>
-                </div>
-                <ArrowRight className="w-4 h-4 text-[#DC143C] shrink-0" />
-              </button>
-            ))}
-          </div>
+      {/* Resources & Downloads */}
+      <section className="space-y-3">
+        <h2 className="font-display font-bold text-lg sm:text-xl text-[#003893] dark:text-sky-300 inline-flex items-center gap-2">
+          <FileText className="w-5 h-5 text-[#DC143C]" />
+          <span>{isNepali ? 'स्रोत तथा डाउनलोड' : 'Resources & Downloads'}</span>
+        </h2>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          {[
+            { tab: 'language' as TabType, title: isNepali ? 'तराही बोटे शब्दकोश संग्रह' : 'Tarahi Bote Language Lexicon', sub: isNepali ? 'उच्चारण सहित नेपाली-अंग्रेजी' : 'Bilingual dictionary archive' },
+            { tab: 'scholarships' as TabType, title: isNepali ? 'छात्रवृत्ति आवेदन निर्देशिका' : 'Scholarship Guidelines & Forms', sub: isNepali ? 'योग्यता र आवश्यक कागजात' : 'Eligibility & deadlines' },
+            { tab: 'dress' as TabType, title: isNepali ? 'परम्परागत पोशाक तथा गहना अभिलेख' : 'Cultural Dress & Silver Catalog', sub: isNepali ? 'फोटो र ऐतिहासिक परिचय' : 'Heritage attire documentation' }
+          ].map((res) => (
+            <button
+              key={res.title}
+              type="button"
+              onClick={() => setCurrentTab(res.tab)}
+              className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-[#003893]/50 dark:hover:border-sky-500/40 text-left flex items-center justify-between gap-3 transition-colors cursor-pointer"
+            >
+              <div className="min-w-0">
+                <p className="text-[15px] font-semibold text-slate-900 dark:text-slate-100 truncate">{res.title}</p>
+                <p className="text-sm text-slate-600 dark:text-slate-300 truncate">{res.sub}</p>
+              </div>
+              <ArrowRight className="w-4 h-4 text-[#DC143C] shrink-0" />
+            </button>
+          ))}
         </div>
       </section>
 
@@ -426,6 +498,7 @@ export default function HomeView({
 
       {/* Embedded Membership Registration, Contact Form & Social Links */}
       <QuickMembershipContactSection setCurrentTab={setCurrentTab} />
+      </div>
 
       {/* Gallery Lightbox */}
       <AnimatePresence>
@@ -476,7 +549,6 @@ export default function HomeView({
           </motion.div>
         )}
       </AnimatePresence>
-      </div>
     </>
   );
 }

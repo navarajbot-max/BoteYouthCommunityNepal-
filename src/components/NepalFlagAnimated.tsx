@@ -6,20 +6,24 @@
 import React, { useId } from 'react';
 
 interface NepalFlagAnimatedProps {
-  /** Height in pixels (default 40px, recommended 36–44px for navbar). */
+  /** Height in pixels (default 42px, recommended 36–44px for navbar). */
   height?: number;
   className?: string;
 }
 
 /**
- * Mathematically accurate SVG of the National Flag of Nepal
- * (Schedule 1, Constitution of Nepal — inner crimson field 3:4,
- * uniform blue border yielding outer aspect ratio 1.21901:1,
- * white upturned crescent moon with 8-rayed half-sun in the upper
- * triangle, and white 12-rayed sun in the lower triangle).
+ * Self-contained, mathematically accurate animated SVG of the National Flag of Nepal
+ * (Schedule 1, Constitution of Nepal):
+ * - Double-pennant non-rectangular silhouette
+ * - Inner crimson red field (#DC143C), exact 3:4 hoist-to-base ratio
+ * - Uniform deep blue border (#003893), exact outer ratio 1.21901:1
+ * - White upturned crescent moon with 8-rayed half-sun (upper triangle)
+ * - White 12-rayed sun (lower triangle)
+ * - Subtle static vertical flagpole on the left edge
+ * - GPU-accelerated left-anchored wave animation (respects prefers-reduced-motion)
  */
 export default function NepalFlagAnimated({
-  height = 40,
+  height = 42,
   className = ''
 }: NepalFlagAnimatedProps) {
   const uid = useId().replace(/:/g, '');
@@ -27,52 +31,74 @@ export default function NepalFlagAnimated({
   const sheenId = `nepal-flag-sheen-${uid}`;
   const poleId = `nepal-flag-pole-${uid}`;
 
-  // Proportional width for viewBox="0 0 88 106"
-  const width = Math.round((height * 88) / 106);
+  // Proportional dimensions: pole (4px) + cloth (77.27 x 94.2 viewBox)
+  const poleWidth = Math.max(4, Math.round(height * 0.14));
+  const clothHeight = Math.round(height * 0.9);
+  const clothWidth = Math.round((clothHeight * 77.27) / 94.2);
 
   return (
-    <svg
+    <span
       role="img"
       aria-label="Animated national flag of Nepal"
-      width={width}
-      height={height}
-      viewBox="0 0 88 106"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className={`shrink-0 select-none overflow-visible ${className}`}
+      style={{ height: `${height}px` }}
+      className={`inline-flex items-start shrink-0 select-none ${className}`}
     >
-      <defs>
-        {/* Flag cloth offset: translate(7, 7) places hoist cleanly against flagpole */}
-        <clipPath id={clipId}>
-          <polygon points="0,0 66.51,41.65 24.73,41.65 77.27,94.2 0,94.2" />
-        </clipPath>
+      {/* Static vertical flagpole on the left edge */}
+      <svg
+        aria-hidden="true"
+        width={poleWidth}
+        height={height}
+        viewBox="0 0 8 106"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        className="shrink-0"
+      >
+        <defs>
+          <linearGradient id={poleId} x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="#94A3B8" />
+            <stop offset="45%" stopColor="#F8FAFC" />
+            <stop offset="100%" stopColor="#475569" />
+          </linearGradient>
+        </defs>
+        <rect x="2.2" y="6" width="3.6" height="99" rx="1.8" fill={`url(#${poleId})`} />
+        <circle cx="4" cy="4.2" r="3" fill="#FDE68A" stroke="#00225C" strokeWidth="0.8" />
+      </svg>
 
-        {/* Subtle silk highlight/shadow sheen moving left-to-right */}
-        <linearGradient id={sheenId} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stopColor="#001233" stopOpacity="0" />
-          <stop offset="28%" stopColor="#001233" stopOpacity="0.2" />
-          <stop offset="52%" stopColor="#FFFFFF" stopOpacity="0.22" />
-          <stop offset="76%" stopColor="#001233" stopOpacity="0.14" />
-          <stop offset="100%" stopColor="#001233" stopOpacity="0" />
-        </linearGradient>
+      {/* Waving flag cloth anchored strictly on its left flagpole edge */}
+      <span
+        aria-hidden="true"
+        style={{ marginTop: `${Math.max(2, Math.round(height * 0.06))}px` }}
+        className="nepal-flag-cloth inline-flex shrink-0 -ml-[1px]"
+      >
+        <svg
+          width={clothWidth}
+          height={clothHeight}
+          viewBox="-2 -2 81.27 98.2"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          className="overflow-visible drop-shadow-[0_2px_4px_rgba(0,12,40,0.5)]"
+        >
+          <defs>
+            <clipPath id={clipId}>
+              <polygon points="0,0 66.51,41.65 24.73,41.65 77.27,94.2 0,94.2" />
+            </clipPath>
 
-        {/* Metallic subtle flagpole blended cleanly against navy header */}
-        <linearGradient id={poleId} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stopColor="#94A3B8" />
-          <stop offset="45%" stopColor="#F8FAFC" />
-          <stop offset="100%" stopColor="#475569" />
-        </linearGradient>
-      </defs>
+            {/* Continuous left-to-right wind ripple sheen */}
+            <linearGradient id={sheenId} x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor="#001233" stopOpacity="0" />
+              <stop offset="28%" stopColor="#001233" stopOpacity="0.22" />
+              <stop offset="52%" stopColor="#FFFFFF" stopOpacity="0.26" />
+              <stop offset="76%" stopColor="#001233" stopOpacity="0.16" />
+              <stop offset="100%" stopColor="#001233" stopOpacity="0" />
+            </linearGradient>
+          </defs>
 
-      {/* Waving Flag Group anchored strictly on the left flagpole edge */}
-      <g transform="translate(6.6, 6.8)">
-        <g className="nepal-flag-cloth">
-          {/* Outer Royal Blue Border (#003893) with hairline outer edge for navy contrast */}
+          {/* Outer Royal Blue Border (#003893) with crisp hairline edge so it pops against the navy header */}
           <polygon
             points="0,0 66.51,41.65 24.73,41.65 77.27,94.2 0,94.2"
             fill="#003893"
-            stroke="rgba(255,255,255,0.45)"
-            strokeWidth="0.9"
+            stroke="rgba(255,255,255,0.78)"
+            strokeWidth="1.2"
             strokeLinejoin="miter"
           />
 
@@ -94,23 +120,19 @@ export default function NepalFlagAnimated({
             fill="#FFFFFF"
           />
 
-          {/* Continuous Left-to-Right Moving Wind Ripple Sheen */}
+          {/* Moving silk ripple highlight/shadow clipped to the flag silhouette */}
           <g clipPath={`url(#${clipId})`} pointerEvents="none">
             <rect
               className="nepal-flag-sheen"
-              x="-10"
+              x="-12"
               y="-4"
-              width="66"
+              width="64"
               height="104"
               fill={`url(#${sheenId})`}
             />
           </g>
-        </g>
-      </g>
-
-      {/* Subtle Vertical Flagpole & Finial on the Left Edge */}
-      <rect x="4" y="5.5" width="3" height="99" rx="1.5" fill={`url(#${poleId})`} />
-      <circle cx="5.5" cy="4.2" r="2.7" fill="#FDE68A" stroke="#00225C" strokeWidth="0.6" />
-    </svg>
+        </svg>
+      </span>
+    </span>
   );
 }

@@ -144,7 +144,7 @@ export default function Header({
             </div>
           </button>
           <div className="pl-1 sm:pl-1.5 border-l border-white/20 flex items-center shrink-0">
-            <NepalFlagAnimated height={38} />
+            <NepalFlagAnimated height={42} />
           </div>
         </div>
 

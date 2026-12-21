@@ -61,9 +61,10 @@ interface HeroCarouselBannerProps {
   title: string;
   slogan: string;
   subtitle: string;
-  primaryCtaLabel: string;
-  secondaryCtaLabel: string;
+  primaryCtaLabel?: string;
+  secondaryCtaLabel?: string;
   customFirstImage?: string;
+  showOverlayActions?: boolean;
   setCurrentTab: (tab: TabType) => void;
 }
 
@@ -76,6 +77,7 @@ export default function HeroCarouselBanner({
   primaryCtaLabel,
   secondaryCtaLabel,
   customFirstImage,
+  showOverlayActions = false,
   setCurrentTab
 }: HeroCarouselBannerProps) {
   const { isNepali } = useLanguage();
@@ -196,7 +198,7 @@ export default function HeroCarouselBanner({
       />
 
       {/* Overlaid Hero Content */}
-      <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-14 pt-12 pb-24 sm:py-16 sm:pb-24 lg:py-20 lg:pb-24">
+      <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-14 pt-12 pb-20 sm:py-16 sm:pb-24 lg:py-20 lg:pb-24">
         <div className="max-w-3xl space-y-4 sm:space-y-5">
           <p className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold tracking-wide text-amber-200 drop-shadow-sm">
             <span className="w-2 h-2 rounded-full bg-[#DC143C] shrink-0" aria-hidden="true" />
@@ -219,34 +221,36 @@ export default function HeroCarouselBanner({
             {subtitle}
           </p>
 
-          <div className="flex flex-wrap items-center gap-3 pt-2">
-            <button
-              type="button"
-              onClick={() => setCurrentTab('join')}
-              className="min-h-[48px] px-6 rounded-md bg-[#C81035] hover:bg-[#A60D2B] text-white text-sm sm:text-base font-bold inline-flex items-center gap-2 shadow-lg transition-colors cursor-pointer"
-            >
-              <UserPlus className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
-              <span>{primaryCtaLabel}</span>
-            </button>
+          {showOverlayActions && (
+            <div className="flex flex-wrap items-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setCurrentTab('join')}
+                className="min-h-[48px] px-6 rounded-md bg-[#C81035] hover:bg-[#A60D2B] text-white text-sm sm:text-base font-bold inline-flex items-center gap-2 shadow-lg transition-colors cursor-pointer"
+              >
+                <UserPlus className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
+                <span>{primaryCtaLabel || (isNepali ? 'समुदायमा आबद्ध हुनुहोस्' : 'Join Community')}</span>
+              </button>
 
-            <button
-              type="button"
-              onClick={() => setCurrentTab('notices')}
-              className="min-h-[48px] px-5 rounded-md border border-white/55 bg-[#001842]/45 hover:bg-white/20 backdrop-blur-[2px] text-white text-sm sm:text-base font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
-            >
-              <Bell className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
-              <span>{secondaryCtaLabel}</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => setCurrentTab('notices')}
+                className="min-h-[48px] px-5 rounded-md border border-white/55 bg-[#001842]/45 hover:bg-white/20 backdrop-blur-[2px] text-white text-sm sm:text-base font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
+              >
+                <Bell className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
+                <span>{secondaryCtaLabel || (isNepali ? 'सार्वजनिक सूचनाहरू' : 'Public Notices')}</span>
+              </button>
 
-            <button
-              type="button"
-              onClick={() => setCurrentTab('digital-id')}
-              className="min-h-[48px] px-3 text-sm sm:text-base font-semibold text-amber-200 hover:text-white underline underline-offset-4 inline-flex items-center gap-1.5 transition-colors cursor-pointer drop-shadow-sm"
-            >
-              <IdCard className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
-              <span>{isNepali ? 'डिजिटल ID' : 'Digital ID'}</span>
-            </button>
-          </div>
+              <button
+                type="button"
+                onClick={() => setCurrentTab('digital-id')}
+                className="min-h-[48px] px-3 text-sm sm:text-base font-semibold text-amber-200 hover:text-white underline underline-offset-4 inline-flex items-center gap-1.5 transition-colors cursor-pointer drop-shadow-sm"
+              >
+                <IdCard className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
+                <span>{isNepali ? 'डिजिटल ID' : 'Digital ID'}</span>
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
