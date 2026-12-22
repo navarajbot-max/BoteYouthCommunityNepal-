@@ -7,21 +7,16 @@ import React, { useState } from 'react';
 import {
   UserPlus,
   Mail,
-  Phone,
-  MapPin,
   CheckCircle2,
   Loader2,
   Send,
-  IdCard,
   ArrowRight,
   MessageCircle,
-  AlertCircle,
-  Clock
+  AlertCircle
 } from 'lucide-react';
 import { TabType } from '../types';
 import { useCommunityData } from '../context/CommunityDataContext';
 import { useLanguage } from '../context/LanguageContext';
-import SocialLinksBar from './SocialLinksBar';
 
 interface QuickMembershipContactSectionProps {
   setCurrentTab: (tab: TabType) => void;
@@ -169,80 +164,10 @@ export default function QuickMembershipContactSection({
     <section
       id="contact-join-section"
       aria-label={isNepali ? 'सदस्यता र सम्पर्क' : 'Membership and Contact'}
-      className="rounded-2xl overflow-hidden border border-[var(--border-subtle)] bg-[var(--surface-card)] shadow-sm grid grid-cols-1 lg:grid-cols-12"
+      className="rounded-2xl overflow-hidden border border-[var(--border-subtle)] bg-[var(--surface-card)] shadow-sm"
     >
-      {/* Left Info Column */}
-      <div className="lg:col-span-5 bg-[#003893] dark:bg-[#00225C] text-white p-6 sm:p-8 flex flex-col justify-between gap-6 border-b-4 lg:border-b-0 lg:border-r-4 border-[#DC143C]">
-        <div className="space-y-4">
-          <p className="text-xs font-bold uppercase tracking-widest text-amber-200">
-            {isNepali ? 'सम्पर्क र सहभागिता' : 'Membership & Contact'}
-          </p>
-          <h2 className="font-display font-bold text-2xl sm:text-[28px] leading-tight text-white">
-            {isNepali
-              ? 'बोटे युवा समुदायमा आबद्ध हुनुहोस् वा सम्पर्क गर्नुहोस्'
-              : 'Join Our Community or Get in Touch'}
-          </h2>
-          <p className="text-sm sm:text-base text-blue-100 leading-relaxed max-w-[46ch]">
-            {isNepali
-              ? 'नयाँ सदस्य दर्ता, छात्रवृत्ति जानकारी, स्वयंसेवा वा सांस्कृतिक सहकार्यका लागि सिधै फारम भर्नुहोस्।'
-              : 'Register quickly as a community member or send a message to our central committee for scholarships, volunteering, or cultural collaboration.'}
-          </p>
-
-          <ul className="space-y-3 text-sm text-blue-100 pt-2">
-            <li className="flex items-start gap-2.5">
-              <MapPin className="w-4 h-4 mt-1 text-amber-200 shrink-0" aria-hidden="true" />
-              <span>
-                {centralOffice?.villageSettlement || 'Karmaiya'},{' '}
-                {centralOffice?.wardNo || 'Ward No. 11'},{' '}
-                {centralOffice?.municipality || 'Bagmati Municipality'},{' '}
-                {centralOffice?.district || 'Sarlahi'}{' '}
-                {centralOffice?.postalCode || '45800'}
-              </span>
-            </li>
-            <li className="flex items-center gap-2.5">
-              <Phone className="w-4 h-4 text-amber-200 shrink-0" aria-hidden="true" />
-              <a href={`tel:${officePhone}`} className="tabular-nums hover:text-white hover:underline">
-                {officePhone}
-              </a>
-            </li>
-            <li className="flex items-center gap-2.5">
-              <Mail className="w-4 h-4 text-amber-200 shrink-0" aria-hidden="true" />
-              <a href={`mailto:${officeEmail}`} className="hover:text-white hover:underline break-all">
-                {officeEmail}
-              </a>
-            </li>
-            <li className="flex items-start gap-2.5">
-              <Clock className="w-4 h-4 mt-1 text-amber-200 shrink-0" aria-hidden="true" />
-              <span className="leading-snug">
-                {centralOffice?.officeHours ||
-                  (isNepali
-                    ? 'आइतबार – शुक्रबार: बिहान १०:०० – बेलुका ५:००'
-                    : 'Sunday – Friday: 10:00 AM – 5:00 PM')}
-              </span>
-            </li>
-          </ul>
-        </div>
-
-        <div className="space-y-3 pt-4 border-t border-white/15">
-          <p className="text-xs font-semibold uppercase tracking-wider text-blue-100">
-            {isNepali ? 'सामाजिक सञ्जालमा जोडिनुहोस्' : 'Connect on Social Media'}
-          </p>
-          <SocialLinksBar variant="on-dark" />
-          <div className="pt-1 flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => setCurrentTab('join')}
-              className="text-sm font-semibold text-amber-200 hover:text-white inline-flex items-center gap-1.5 underline underline-offset-4 cursor-pointer"
-            >
-              <IdCard className="w-4 h-4" aria-hidden="true" />
-              <span>{isNepali ? 'पूर्ण परिचयपत्र फारम खोल्नुहोस्' : 'Full ID Card Registration'}</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Right Interactive Form Column */}
-      <div className="lg:col-span-7 p-6 sm:p-8 space-y-5">
+      {/* Interactive Form Column */}
+      <div className="p-6 sm:p-8 space-y-5">
         <div
           role="tablist"
           aria-label={isNepali ? 'फारम छनोट गर्नुहोस्' : 'Choose form type'}

@@ -169,14 +169,15 @@ export default function LanguageView({ setCurrentTab }: LanguageViewProps) {
                     <h3 className="font-poppins font-black text-xl text-slate-900 leading-tight">
                       {word.tarahi}
                     </h3>
-                    <p className="text-sm font-bold text-[#DC143C] mt-0.5">
+                    <p data-keep-nepali="true" className="text-sm font-bold text-[#DC143C] mt-0.5">
                       {word.devnagari}
                     </p>
                   </div>
 
                   <div className="space-y-1 text-xs text-slate-600 pt-1 border-t border-slate-100">
                     <p>
-                      <strong>{isNepali ? 'नेपाली अर्थ:' : 'Nepali:'}</strong> {word.nepali}
+                      <strong>{isNepali ? 'नेपाली अर्थ:' : 'Nepali:'}</strong>{' '}
+                      <span data-keep-nepali="true">{word.nepali}</span>
                     </p>
                     <p>
                       <strong>{isNepali ? 'अंग्रेजी अर्थ:' : 'English:'}</strong> {word.english}

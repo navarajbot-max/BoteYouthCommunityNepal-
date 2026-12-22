@@ -56,7 +56,7 @@ export default function LanguageSwitcher({
             title="१-क्लिकमा सम्पूर्ण वेबसाइट नेपालीमा अनुवाद गर्नुहोस् (1-Click Translate All to Nepali)"
           >
             <span>🇳🇵</span>
-            <span>नेपाली</span>
+            <span data-keep-nepali="true">नेपाली</span>
           </button>
           <button
             type="button"
@@ -103,6 +103,7 @@ export default function LanguageSwitcher({
         >
           {/* Left Segment: Nepali Flag & Label */}
           <span
+            data-keep-nepali="true"
             className={`inline-flex items-center justify-center gap-1 px-1.5 sm:px-2 h-[22px] rounded-full text-[10.5px] sm:text-[11px] transition-all duration-200 whitespace-nowrap ${
               isNepali
                 ? 'bg-[#DC143C] text-white shadow-xs font-black'
@@ -153,7 +154,7 @@ export default function LanguageSwitcher({
           }`}
         >
           <span className="text-sm">🇳🇵</span>
-          <span>नेपाली</span>
+          <span data-keep-nepali="true">नेपाली</span>
           {isNepali && <Check className="w-3 h-3 text-white ml-0.5" />}
         </button>
 
@@ -186,7 +187,7 @@ export default function LanguageSwitcher({
         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 shadow-xs transition cursor-pointer"
       >
         <Globe className="w-3.5 h-3.5 text-slate-500" />
-        <span>{isNepali ? '🇳🇵 नेपाली' : '🇬🇧 English'}</span>
+        <span data-keep-nepali={isNepali ? 'true' : undefined}>{isNepali ? '🇳🇵 नेपाली' : '🇬🇧 English'}</span>
         <ChevronDown className="w-3 h-3 text-slate-400" />
       </button>
 
@@ -207,7 +208,7 @@ export default function LanguageSwitcher({
           >
             <span className="flex items-center gap-2">
               <span className="text-sm">🇳🇵</span>
-              <span>नेपाली (Nepali)</span>
+              <span data-keep-nepali="true">नेपाली (Nepali)</span>
             </span>
             {isNepali && <Check className="w-3.5 h-3.5 text-red-600" />}
           </button>

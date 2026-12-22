@@ -9,6 +9,7 @@ import { X, Calendar, MapPin, Paperclip, ExternalLink, Clock } from 'lucide-reac
 import { CommunityPost } from '../types';
 import { getNoticeCategory, isPostExpired } from '../services/communityRepository';
 import { useLanguage } from '../context/LanguageContext';
+import { formatBilingualText } from '../utils/bilingualSync';
 
 interface NoticeDetailModalProps {
   notice: CommunityPost | null;
@@ -88,7 +89,7 @@ export default function NoticeDetailModal({ notice, onClose }: NoticeDetailModal
                   id="notice-detail-title"
                   className="font-display font-bold text-lg sm:text-xl text-slate-900 dark:text-slate-100 leading-snug"
                 >
-                  {isNepali && notice.titleNepali ? notice.titleNepali : notice.title}
+                  {formatBilingualText(notice.title, isNepali ? 'ne' : 'en', notice.titleNepali)}
                 </h2>
               </div>
               <button
@@ -104,12 +105,12 @@ export default function NoticeDetailModal({ notice, onClose }: NoticeDetailModal
             <div className="p-5 space-y-4">
               {notice.summary && (
                 <p className="text-sm font-medium text-slate-800 dark:text-slate-200 leading-relaxed">
-                  {notice.summary}
+                  {formatBilingualText(notice.summary, isNepali ? 'ne' : 'en', notice.contentNepali)}
                 </p>
               )}
 
               <div className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">
-                {isNepali && notice.contentNepali ? notice.contentNepali : notice.content}
+                {formatBilingualText(notice.content, isNepali ? 'ne' : 'en', notice.contentNepali)}
               </div>
 
               {(notice.validUntil || notice.eventDate || notice.eventVenue || notice.meetingLocation) && (

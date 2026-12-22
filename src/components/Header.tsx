@@ -111,7 +111,10 @@ export default function Header({
       }`}
     >
       {/* Official Top Header Slogan Ribbon (preserved verbatim) */}
-      <div className="w-full bg-[var(--surface-header-deep)] border-b border-white/15 px-3 sm:px-6 lg:px-8 py-2">
+      <div
+        data-keep-nepali="true"
+        className="w-full bg-[var(--surface-header-deep)] border-b border-white/15 px-3 sm:px-6 lg:px-8 py-2"
+      >
         <p className="max-w-7xl mx-auto text-center text-[13px] sm:text-sm font-medium text-amber-200 leading-relaxed">
           {OFFICIAL_HEADER_SLOGAN}
         </p>
@@ -199,6 +202,7 @@ export default function Header({
             </button>
             <button
               type="button"
+              data-keep-nepali="true"
               onClick={() => setLanguage('ne')}
               aria-pressed={isNepali}
               className={`min-h-[32px] px-2.5 rounded text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
@@ -267,7 +271,7 @@ export default function Header({
             aria-label={drawerOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={drawerOpen}
             aria-controls="mobile-navigation-drawer"
-            className="xl:hidden min-w-[44px] min-h-[44px] -mr-1 rounded-md hover:bg-white/15 text-white inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            className="min-w-[40px] min-h-[40px] -mr-1 rounded-md hover:bg-white/15 text-white inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
           >
             {drawerOpen ? <X className="w-5 h-5" aria-hidden="true" /> : <Menu className="w-5 h-5" aria-hidden="true" />}
           </button>
@@ -286,7 +290,7 @@ export default function Header({
               transition={{ duration: 0.18 }}
               onClick={() => setDrawerOpen(false)}
               aria-hidden="true"
-              className="xl:hidden fixed inset-0 bg-slate-950/60 backdrop-blur-[2px] z-50"
+              className="fixed inset-0 bg-slate-950/60 backdrop-blur-[2px] z-50"
             />
             <motion.aside
               id="mobile-navigation-drawer"
@@ -297,7 +301,7 @@ export default function Header({
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-              className="xl:hidden fixed inset-y-0 right-0 w-[min(86vw,340px)] bg-[#00225C] text-white border-l-4 border-[#C81035] shadow-2xl z-50 flex flex-col"
+              className="fixed inset-y-0 right-0 w-[min(86vw,340px)] bg-[#00225C] text-white border-l-4 border-[#C81035] shadow-2xl z-50 flex flex-col"
             >
               {/* Drawer Header */}
               <div className="px-4 py-3.5 border-b border-white/15 flex items-center justify-between gap-2 shrink-0">
@@ -347,55 +351,125 @@ export default function Header({
                 </div>
               )}
 
-              {/* Scrollable Links */}
-              <nav aria-label="Mobile menu" className="flex-1 overflow-y-auto px-3 py-3 flex flex-col gap-1">
-                {linkNavItems.map((item) => {
-                  const active = isNavActive(item.tab);
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => handleNavClick(item.tab)}
-                      aria-current={active ? 'page' : undefined}
-                      className={`w-full min-h-[46px] px-3.5 rounded-lg text-base text-left flex items-center gap-2.5 transition-colors cursor-pointer ${
-                        active
-                          ? 'bg-white/15 text-amber-200 font-semibold'
-                          : 'text-blue-50 hover:bg-white/10 font-medium'
-                      }`}
-                    >
-                      {item.isAdmin && <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />}
-                      {item.tab === 'digital-id' && <IdCard className="w-4 h-4 shrink-0" aria-hidden="true" />}
-                      <span>{item.label}</span>
-                    </button>
-                  );
-                })}
+              {/* Scrollable Links (Deduplicated, Grouped by Clear Section Headings) */}
+              <nav aria-label={isNepali ? 'साइडबार मेनु' : 'Sidebar navigation'} className="flex-1 overflow-y-auto px-3 py-3 flex flex-col gap-3">
+                {/* Section 1: Core Services (मुख्य सेवा) */}
+                <div className="space-y-1">
+                  <h3 className="px-3.5 pb-1 text-xs font-bold uppercase tracking-wider text-blue-200">
+                    {isNepali ? 'मुख्य सेवा' : 'Core Services'}
+                  </h3>
+                  {(
+                    [
+                      ['home', t('nav.home', 'Home')],
+                      ['notices', t('nav.notices', 'Public Notices')],
+                      ['digital-id', t('nav.digital_id', 'Digital ID Portal')],
+                      ['join', t('nav.join', 'Join Us')],
+                      ['donation', t('nav.donation', 'Donation')]
+                    ] as Array<[TabType, string]>
+                  ).map(([tab, label]) => {
+                    const active = currentTab === tab;
+                    const isDonate = tab === 'donation';
+                    return (
+                      <button
+                        key={`core-${tab}`}
+                        type="button"
+                        onClick={() => handleNavClick(tab)}
+                        aria-current={active ? 'page' : undefined}
+                        className={`w-full min-h-[44px] px-3.5 rounded-lg text-sm text-left flex items-center gap-2.5 transition-colors cursor-pointer ${
+                          isDonate
+                            ? active
+                              ? 'bg-[#A60D2B] text-white font-bold ring-2 ring-white/60'
+                              : 'bg-[#C81035] hover:bg-[#A60D2B] text-white font-bold mt-1'
+                            : active
+                            ? 'bg-white/15 text-amber-200 font-semibold'
+                            : 'text-blue-50 hover:bg-white/10 font-medium'
+                        }`}
+                      >
+                        {tab === 'digital-id' && <IdCard className="w-4 h-4 shrink-0" aria-hidden="true" />}
+                        <span>{label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
 
-                {ctaItem && (
+                {/* Section 2: Heritage & Community (सम्पदा तथा समुदाय) */}
+                <div className="pt-3 border-t border-white/15 space-y-1">
+                  <h3 className="px-3.5 pb-1 text-xs font-bold uppercase tracking-wider text-blue-200">
+                    {isNepali ? 'सम्पदा तथा समुदाय' : 'Heritage & Community'}
+                  </h3>
+                  {(
+                    [
+                      ['history', t('nav.bote_story', 'Bote Story')],
+                      ['dress', t('nav.culture_dress', 'Culture & Dress')],
+                      ['community', t('nav.community', 'Community Hub')],
+                      ['leaders', t('nav.leaders', 'Executive Leaders')],
+                      ['scholarships', t('nav.scholarships', 'Scholarships & Grants')]
+                    ] as Array<[TabType, string]>
+                  ).map(([tab, label]) => {
+                    const active = currentTab === tab;
+                    return (
+                      <button
+                        key={`heritage-${tab}`}
+                        type="button"
+                        onClick={() => handleNavClick(tab)}
+                        aria-current={active ? 'page' : undefined}
+                        className={`w-full min-h-[44px] px-3.5 rounded-lg text-sm text-left flex items-center gap-2.5 transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-white/15 text-amber-200 font-semibold'
+                            : 'text-blue-50 hover:bg-white/10 font-medium'
+                        }`}
+                      >
+                        <span>{label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Section 3: More Heritage & Utilities */}
+                <div className="pt-3 border-t border-white/15 space-y-2 px-1">
+                  <h3 className="px-2.5 text-xs font-bold uppercase tracking-wider text-blue-200">
+                    {isNepali ? 'थप सेवा तथा सम्पदा' : 'More Heritage & Services'}
+                  </h3>
+                  <div className="flex flex-wrap gap-2 px-2">
+                    {(['cultures', 'language', 'about', 'timeline', 'follow'] as TabType[]).map((sub) => {
+                      const active = currentTab === sub;
+                      return (
+                        <button
+                          key={sub}
+                          type="button"
+                          onClick={() => handleNavClick(sub)}
+                          aria-current={active ? 'page' : undefined}
+                          className={`min-h-[38px] px-3 rounded-md text-sm font-medium cursor-pointer transition-colors ${
+                            active
+                              ? 'bg-white/20 text-amber-200 font-semibold'
+                              : 'text-blue-50 bg-white/10 hover:bg-white/20'
+                          }`}
+                        >
+                          {t(`nav.${sub}`, sub.charAt(0).toUpperCase() + sub.slice(1))}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Section 4: Administration */}
+                <div className="pt-3 border-t border-white/15 space-y-1">
+                  <h3 className="px-3.5 pb-1 text-xs font-bold uppercase tracking-wider text-blue-200">
+                    {isNepali ? 'व्यवस्थापन' : 'Administration'}
+                  </h3>
                   <button
                     type="button"
-                    onClick={() => handleNavClick(ctaItem.tab)}
-                    className="mt-2 w-full min-h-[46px] px-4 rounded-lg bg-[#C81035] hover:bg-[#A60D2B] text-white text-base font-bold text-center cursor-pointer transition-colors"
+                    onClick={() => handleNavClick('admin')}
+                    aria-current={currentTab === 'admin' ? 'page' : undefined}
+                    className={`w-full min-h-[44px] px-3.5 rounded-lg text-sm text-left flex items-center gap-2.5 transition-colors cursor-pointer ${
+                      currentTab === 'admin'
+                        ? 'bg-white/15 text-amber-200 font-semibold'
+                        : 'text-blue-50 hover:bg-white/10 font-medium'
+                    }`}
                   >
-                    {ctaItem.label}
+                    <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>{t('nav.admin', isNepali ? 'व्यवस्थापक प्यानल' : 'Admin Panel')}</span>
                   </button>
-                )}
-
-                <div className="mt-3 pt-3 border-t border-white/15 space-y-2 px-1">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-blue-200">
-                    {isNepali ? 'थप सेवा तथा सम्पदा' : 'More Heritage & Services'}
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {(['join', 'leaders', 'scholarships', 'cultures', 'language', 'about', 'timeline', 'follow'] as TabType[]).map((sub) => (
-                      <button
-                        key={sub}
-                        type="button"
-                        onClick={() => handleNavClick(sub)}
-                        className="min-h-[38px] px-3 rounded-md text-sm font-medium text-blue-50 bg-white/10 hover:bg-white/20 cursor-pointer"
-                      >
-                        {t(`nav.${sub}`, sub === 'join' ? 'Join / Contact' : sub.charAt(0).toUpperCase() + sub.slice(1))}
-                      </button>
-                    ))}
-                  </div>
                 </div>
               </nav>
 

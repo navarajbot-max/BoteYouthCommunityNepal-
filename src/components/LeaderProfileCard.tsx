@@ -9,6 +9,13 @@ import { motion, AnimatePresence } from 'motion/react';
 import { useLanguage } from '../context/LanguageContext';
 import { resolveAssetUrl, getSynchronousCachedAsset } from '../services/storagePersistence';
 import {
+  formatBilingualText,
+  localizeLeaderBadge,
+  localizeLeaderRole,
+  localizeLeaderTerm
+} from '../utils/bilingualSync';
+import { translateStringToNepali } from '../utils/fullSiteTranslator';
+import {
   Phone,
   Mail,
   MapPin,
@@ -20,7 +27,9 @@ import {
   Copy,
   Check,
   Award,
-  Calendar
+  Calendar,
+  GraduationCap,
+  Globe
 } from 'lucide-react';
 
 interface LeaderProfileCardProps {
@@ -39,6 +48,25 @@ export default function LeaderProfileCard({
   const [copiedPhone, setCopiedPhone] = useState(false);
   const { isNepali } = useLanguage();
   const isYouth = leader.category === 'youth';
+  const lang = isNepali ? 'ne' : 'en';
+  const displayRole = localizeLeaderRole(leader, lang, translateStringToNepali);
+  const displayBadge = localizeLeaderBadge(leader, lang, translateStringToNepali);
+  const displayTerm = localizeLeaderTerm(leader.term, lang);
+  const displayBio = formatBilingualText(leader.bio, lang, leader.bioNepali);
+  const displayWard = formatBilingualText(leader.ward, lang);
+  const displayEducation = formatBilingualText(leader.education, lang, leader.educationNepali);
+  const contributionList =
+    leader.contributions && leader.contributions.length > 0
+      ? leader.contributions
+      : leader.responsibilities;
+  const socialEntries = leader.socialLinks
+    ? ([
+        ['Facebook', leader.socialLinks.facebook],
+        ['Instagram', leader.socialLinks.instagram],
+        ['LinkedIn', leader.socialLinks.linkedin],
+        ['Website', leader.socialLinks.website]
+      ].filter(([, url]) => Boolean(url && url.trim())) as Array<[string, string]>)
+    : [];
 
   const handleCopyPhone = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -107,11 +135,11 @@ export default function LeaderProfileCard({
                   : 'bg-blue-50 text-blue-900 border border-blue-200'
               }`}
             >
-              {leader.badge}
+              {displayBadge}
             </span>
             <div className="flex items-center gap-1 text-[11px] text-slate-400 font-mono font-bold mt-1.5">
               <Calendar className="w-3 h-3 text-slate-400" />
-              <span>{leader.term}</span>
+              <span>{displayTerm}</span>
             </div>
           </div>
         </div>
@@ -124,7 +152,10 @@ export default function LeaderProfileCard({
             </h3>
           </div>
           {(leader.nameNepali || isNepali) && (
-            <p className="text-xs font-semibold text-slate-500 mt-0.5">
+            <p
+              data-keep-nepali={!isNepali ? 'true' : undefined}
+              className="text-xs font-semibold text-slate-500 mt-0.5"
+            >
               {isNepali ? leader.name : leader.nameNepali}
             </p>
           )}
@@ -139,14 +170,14 @@ export default function LeaderProfileCard({
                 isYouth ? 'text-red-600' : 'text-blue-900'
               }`}
             >
-              {leader.role}
+              {displayRole}
             </p>
           </div>
         </div>
 
         {/* Short Bio (Static or Initial Preview) */}
         <p className="text-xs text-slate-600 leading-relaxed line-clamp-2">
-          {isNepali && leader.bioNepali ? leader.bioNepali : leader.bio}
+          {displayBio}
         </p>
 
         {/* Dynamic Detail Reveal (Accordion / Drawer on hover or click) */}
@@ -159,8 +190,8 @@ export default function LeaderProfileCard({
               transition={{ duration: 0.25, ease: 'easeInOut' }}
               className="overflow-hidden space-y-3 pt-2 border-t border-slate-150"
             >
-              {/* Full Bio if Nepali available */}
-              {leader.bioNepali && (
+              {/* Secondary Nepali Bio only in Nepali mode */}
+              {isNepali && leader.bioNepali && (
                 <div className="bg-red-50/60 p-2.5 rounded-xl border border-red-100 text-[11px] text-red-950 leading-relaxed">
                   <span className="font-bold block text-[10px] uppercase tracking-wider text-red-700">
                     नेपाली परिचय:
@@ -169,13 +200,26 @@ export default function LeaderProfileCard({
                 </div>
               )}
 
-              {/* Responsibilities Preview */}
+              {/* Education / Background */}
+              {displayEducation && (
+                <div className="flex items-start gap-2 bg-blue-50/60 p-2.5 rounded-xl border border-blue-100 text-[11px] text-slate-700">
+                  <GraduationCap className="w-3.5 h-3.5 text-[#003893] shrink-0 mt-0.5" />
+                  <div>
+                    <span className="font-bold text-[#003893] block text-[10px] uppercase tracking-wider">
+                      {isNepali ? 'शिक्षा / पृष्ठभूमि:' : 'Education / Background:'}
+                    </span>
+                    <span>{displayEducation}</span>
+                  </div>
+                </div>
+              )}
+
+              {/* Responsibilities / Contributions Preview */}
               <div className="space-y-1.5">
                 <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">
-                  Key Portfolios &amp; Initiatives:
+                  {isNepali ? 'प्रमुख योगदान तथा जिम्मेवारीहरू:' : 'Key Contributions & Portfolios:'}
                 </span>
                 <div className="space-y-1">
-                  {leader.responsibilities.slice(0, 2).map((item, idx) => (
+                  {contributionList.slice(0, 3).map((item, idx) => (
                     <div
                       key={idx}
                       className="flex items-start gap-1.5 text-[11px] text-slate-700"
@@ -185,7 +229,7 @@ export default function LeaderProfileCard({
                           isYouth ? 'text-red-600' : 'text-blue-800'
                         }`}
                       />
-                      <span className="leading-snug">{item}</span>
+                      <span className="leading-snug">{formatBilingualText(item, lang)}</span>
                     </div>
                   ))}
                 </div>
@@ -194,7 +238,7 @@ export default function LeaderProfileCard({
               {/* Direct Contact Coordinates */}
               <div className="space-y-1.5 bg-slate-50 p-3 rounded-2xl border border-slate-200/80">
                 <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block mb-1">
-                  Direct Contact Information:
+                  {isNepali ? 'प्रत्यक्ष सम्पर्क विवरण:' : 'Direct Contact Information:'}
                 </span>
 
                 {/* Phone */}
@@ -235,8 +279,28 @@ export default function LeaderProfileCard({
                 {/* Ward */}
                 <div className="flex items-start gap-2 text-[11px] text-slate-600 pt-0.5">
                   <MapPin className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
-                  <span className="leading-tight">{leader.ward}</span>
+                  <span className="leading-tight">{displayWard}</span>
                 </div>
+
+                {/* Optional Social Links */}
+                {socialEntries.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-200/70">
+                    {socialEntries.map(([label, url]) => (
+                      <a
+                        key={label}
+                        href={url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="inline-flex items-center gap-1 text-[11px] font-bold text-[#003893] hover:text-red-600"
+                      >
+                        <Globe className="w-3 h-3" />
+                        <span>{label}</span>
+                        <ExternalLink className="w-2.5 h-2.5" />
+                      </a>
+                    ))}
+                  </div>
+                )}
               </div>
             </motion.div>
           )}
@@ -257,7 +321,11 @@ export default function LeaderProfileCard({
               : 'text-blue-900 hover:text-blue-800'
           }`}
         >
-          <span>{isExpanded ? 'Less Info' : 'Quick Bio & Contact'}</span>
+          <span>
+            {isExpanded
+              ? isNepali ? 'थोरै विवरण' : 'Less Info'
+              : isNepali ? 'संक्षिप्त परिचय र सम्पर्क' : 'Quick Bio & Contact'}
+          </span>
           <ChevronDown
             className={`w-3.5 h-3.5 transition-transform duration-200 ${
               isExpanded ? 'rotate-180' : ''

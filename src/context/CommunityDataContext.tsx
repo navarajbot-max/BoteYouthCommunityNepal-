@@ -38,6 +38,8 @@ import {
 } from '../data/communityData';
 import { sanitizeCentralOfficeDetails } from '../utils/addressFormatter';
 import { applyFaviconToDocument, updateCanonicalDomain, updateGoogleSiteVerification } from '../utils/faviconManager';
+import { syncLeaderBilingual, syncNavMenuItemBilingual } from '../utils/bilingualSync';
+import { translateStringToNepali } from '../utils/fullSiteTranslator';
 import { encryptMemberPayload } from '../utils/cryptoVault';
 import { HISTORICAL_EVENTS } from '../components/InteractiveHistoryTimeline';
 import { INITIAL_COSTUMES_DATA } from '../data/costumesData';
@@ -125,6 +127,8 @@ export interface SiteIdentityConfig {
   header_flag_mime?: string;
   headerFlagExplicitlyReset?: boolean;
   navigationMenu?: NavigationMenuItem[];
+  organizationRegistrationDate?: string;
+  developerCredit?: string;
 }
 
 const DEFAULT_BENTO_CONFIG: BentoConfig = {
@@ -171,7 +175,9 @@ const DEFAULT_SITE_IDENTITY: SiteIdentityConfig = {
   googleAnalyticsId: '',
   googleAnalyticsEnabled: false,
   googleSiteVerificationCode: 'ZZ8jKxT9NeljW8zcOXO1HjIn5-weF8pC0qVd4hsZoEw',
-  favicon: DEFAULT_LOGO_URL
+  favicon: DEFAULT_LOGO_URL,
+  organizationRegistrationDate: '',
+  developerCredit: 'Developed by Navaraj Bot'
 };
 
 const DEFAULT_CUSTOM_DOMAINS: CustomDomainConfig = {
@@ -2417,14 +2423,18 @@ export const CommunityDataProvider: React.FC<{ children: React.ReactNode }> = ({
     });
   };
 
-  // Leaders CRUD (Syncs to server and Firestore in real-time)
+  // Leaders CRUD (Syncs to server and Firestore in real-time with bilingual EN/NE consistency)
   const addLeader = (leader: Omit<LeaderProfile, 'id'>) => {
     const newId = `lead-${Date.now()}`;
-    const newLeader: LeaderProfile = {
-      ...leader,
-      image: sanitizeLeaderImage(leader.image),
-      id: newId
-    };
+    const newLeader: LeaderProfile = syncLeaderBilingual(
+      {
+        ...leader,
+        image: sanitizeLeaderImage(leader.image),
+        id: newId
+      },
+      'auto',
+      translateStringToNepali
+    );
     const base = (latestSnapshotRef.current?.leaders as LeaderProfile[]) || leaders;
     const updated = [newLeader, ...base];
     setLeaders(updated);
@@ -2435,11 +2445,15 @@ export const CommunityDataProvider: React.FC<{ children: React.ReactNode }> = ({
     const base = (latestSnapshotRef.current?.leaders as LeaderProfile[]) || leaders;
     const updated = base.map((l) =>
       l.id === id
-        ? {
-            ...l,
-            ...leader,
-            image: leader.image !== undefined ? sanitizeLeaderImage(leader.image) : l.image
-          }
+        ? syncLeaderBilingual(
+            {
+              ...l,
+              ...leader,
+              image: leader.image !== undefined ? sanitizeLeaderImage(leader.image) : l.image
+            },
+            'auto',
+            translateStringToNepali
+          )
         : l
     );
     setLeaders(updated);
@@ -2701,7 +2715,13 @@ export const CommunityDataProvider: React.FC<{ children: React.ReactNode }> = ({
 
   // Explicit Save Site Identity function that persists first before broadcasting
   const saveSiteIdentity = async (identity: Partial<SiteIdentityConfig>): Promise<boolean> => {
-    const updated = { ...siteIdentity, ...identity };
+    const normalizedIdentity = { ...identity };
+    if (Array.isArray(normalizedIdentity.navigationMenu)) {
+      normalizedIdentity.navigationMenu = normalizedIdentity.navigationMenu.map((item) =>
+        syncNavMenuItemBilingual(item, undefined, translateStringToNepali)
+      );
+    }
+    const updated = { ...siteIdentity, ...normalizedIdentity };
     setSiteIdentity(updated);
     const snap = { ...(latestSnapshotRef.current || getSnapshot()), siteIdentity: updated };
     latestSnapshotRef.current = snap;

@@ -38,6 +38,7 @@ import {
   computeLiveMetrics,
   orderTimelineEvents
 } from '../services/communityRepository';
+import { containsDevanagari, translateNepaliToEnglish } from '../utils/bilingualSync';
 
 interface CmsQuickManagersProps {
   onNotify: (msg: string) => void;
@@ -351,7 +352,13 @@ export default function CmsQuickManagers({
                 placeholder="शीर्षक (नेपाली)"
                 value={hero.titleNepali}
                 onChange={(e) => {
-                  const next = { ...hero, titleNepali: e.target.value };
+                  const val = e.target.value;
+                  const translated = translateNepaliToEnglish(val);
+                  const next = {
+                    ...hero,
+                    titleNepali: val,
+                    title: translated && !containsDevanagari(translated) ? translated : hero.title
+                  };
                   setHero(next);
                   markDirty(next);
                 }}
@@ -375,7 +382,13 @@ export default function CmsQuickManagers({
                 placeholder="आधिकारिक नारा (नेपाली)"
                 value={hero.sloganNepali || ''}
                 onChange={(e) => {
-                  const next = { ...hero, sloganNepali: e.target.value };
+                  const val = e.target.value;
+                  const translated = translateNepaliToEnglish(val);
+                  const next = {
+                    ...hero,
+                    sloganNepali: val,
+                    slogan: translated && !containsDevanagari(translated) ? translated : hero.slogan
+                  };
                   setHero(next);
                   markDirty(next);
                 }}
@@ -398,7 +411,13 @@ export default function CmsQuickManagers({
               placeholder="उपशीर्षक (नेपाली)"
               value={hero.subtitleNepali}
               onChange={(e) => {
-                const next = { ...hero, subtitleNepali: e.target.value };
+                const val = e.target.value;
+                const translated = translateNepaliToEnglish(val);
+                const next = {
+                  ...hero,
+                  subtitleNepali: val,
+                  subtitle: translated && !containsDevanagari(translated) ? translated : hero.subtitle
+                };
                 setHero(next);
                 markDirty(next);
               }}
@@ -517,7 +536,15 @@ export default function CmsQuickManagers({
               type="text"
               placeholder="लेबल (नेपाली)"
               value={newCounter.labelNepali}
-              onChange={(e) => setNewCounter({ ...newCounter, labelNepali: e.target.value })}
+              onChange={(e) => {
+                const val = e.target.value;
+                const translated = translateNepaliToEnglish(val);
+                setNewCounter((prev) => ({
+                  ...prev,
+                  labelNepali: val,
+                  label: !prev.label.trim() && translated && !containsDevanagari(translated) ? translated : prev.label
+                }));
+              }}
               className="sm:col-span-3 h-9 px-3 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-950 text-xs"
             />
             <input

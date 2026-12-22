@@ -25,6 +25,8 @@ import {
   DEFAULT_NAVIGATION_MENU,
   resolveNavigationMenu
 } from '../../services/navigationConfig';
+import { syncNavMenuItemBilingual } from '../../utils/bilingualSync';
+import { translateStringToNepali } from '../../utils/fullSiteTranslator';
 
 interface AdminNavigationMenuManagerProps {
   onNotify: (msg: string, type?: 'success' | 'error') => void;
@@ -46,13 +48,15 @@ export default function AdminNavigationMenuManager({ onNotify }: AdminNavigation
     setItems((prev) =>
       prev.map((item) => {
         if (item.id !== id) return item;
-        const next = { ...item, ...patch };
+        let next = { ...item, ...patch };
         if (patch.tab && patch.tab !== item.tab) {
           const meta = AVAILABLE_NAV_TABS.find((t) => t.tab === patch.tab);
           if (meta) {
             next.labelEn = meta.defaultEn;
             next.labelNe = meta.defaultNe;
           }
+        } else if (patch.labelNe !== undefined && patch.labelEn === undefined) {
+          next = syncNavMenuItemBilingual(next, 'labelNe', translateStringToNepali);
         }
         return next;
       })
@@ -119,7 +123,9 @@ export default function AdminNavigationMenuManager({ onNotify }: AdminNavigation
     }
     setSaving(true);
     try {
-      const normalized = resolveNavigationMenu(items.map((item, idx) => ({ ...item, order: idx })));
+      const normalized = resolveNavigationMenu(
+        items.map((item, idx) => syncNavMenuItemBilingual({ ...item, order: idx }, undefined, translateStringToNepali))
+      );
       setItems(normalized);
       const ok = await saveSiteIdentity({ navigationMenu: normalized });
       if (!ok) {

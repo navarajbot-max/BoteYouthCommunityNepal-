@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { translateNepaliToEnglish } from '../../utils/bilingualSync';
 import {
   Building2,
   MapPin,
@@ -203,20 +204,23 @@ export const AdminCentralOfficeEditor: React.FC<Props> = ({
       // 2. Cross-post to Community Notices Board if option is enabled
       if (crossPostToNoticesFeed) {
         try {
+          const rawTitleNe = noticeTitle.trim() || 'केन्द्रीय कार्यालय सार्वजनिक सूचना';
+          const syncedTitleEn = translateNepaliToEnglish(rawTitleNe) || 'Central Office Public Notice';
+          const syncedContentEn = translateNepaliToEnglish(noticeContent) || noticeContent;
           await addPost({
             type: 'notice',
-            title: noticeTitle.trim() || 'केन्द्रीय कार्यालय सार्वजनिक सूचना (Official Notice)',
-            titleNepali: noticeTitle.trim() || 'केन्द्रीय कार्यालय सार्वजनिक सूचना',
-            summary: noticeContent.length > 150 ? noticeContent.substring(0, 150) + '...' : noticeContent,
-            content: noticeContent,
+            title: syncedTitleEn,
+            titleNepali: rawTitleNe,
+            summary: syncedContentEn.length > 150 ? syncedContentEn.substring(0, 150) + '...' : syncedContentEn,
+            content: syncedContentEn,
             contentNepali: noticeContent,
-            author: 'केन्द्रीय कार्यालय (कर्मैया)',
-            authorName: formData.chiefExecutiveInCharge || 'केन्द्रीय कार्यालय (कर्मैया, सर्लाही)',
+            author: 'Central Office (Karmaiya)',
+            authorName: translateNepaliToEnglish(formData.chiefExecutiveInCharge) || 'Central Office (Karmaiya, Sarlahi)',
             authorRole: 'Official Headquarter Announcement',
             priority: noticePriority,
             pinned: pinInNoticesFeed,
             isPublished: true,
-            tags: ['Central Office', 'सूचना', 'कर्मैया', 'Announcement']
+            tags: ['Central Office', 'Notice', 'Karmaiya', 'Announcement']
           });
         } catch (postErr) {
           console.warn('Cross-posting error:', postErr);

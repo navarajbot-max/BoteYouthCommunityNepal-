@@ -46,10 +46,11 @@ export const LEADERSHIP_PROFILES: LeaderProfile[] = [
     id: 'lead-2',
     name: 'Dhan Bahadur Bote',
     nameNepali: 'धन बहादुर बोट',
-    role: 'Youth Vice President',
+    role: 'Youth Vice President & River Patrol Chief',
+    roleNepali: 'युवा उपाध्यक्ष तथा नदी गस्ती प्रमुख',
     category: 'youth',
     image: '/assets/leader_avatar_placeholder.svg',
-    bio: 'Youth Vice President coordinating field expeditions, sports, and canoe racing tournaments during Maghe Sankranti. Passionate about empowering rural Bote youths into vocational careers and digital media storytelling.',
+    bio: 'Youth Vice President & River Patrol Chief coordinating Bagmati River conservation, sports, traditional canoe racing tournaments during Maghe Sankranti, and youth capacity building.',
     bioNepali: 'उपाध्यक्ष: धन बहादुर बोट — युवा उपाध्यक्ष तथा नदी गस्ती प्रमुख। बागमती नदी संरक्षण, परम्परागत डुङ्गा दौड प्रतियोगिता तथा युवा क्षमता विकास संयोजन।',
     responsibilities: [
       'Leading Bagmati River ecological surveillance and youth patrol squads',
@@ -61,17 +62,19 @@ export const LEADERSHIP_PROFILES: LeaderProfile[] = [
     email: 'nishanbot23@gmail.com',
     ward: 'Ward No. 11, Karmaiya, Sarlahi',
     term: '2024 - 2027',
-    badge: 'Vice-Chairman'
+    badge: 'Vice-Chairman',
+    badgeNepali: 'उपाध्यक्ष'
   },
   // 3. Youth General Secretary
   {
     id: 'lead-3',
     name: 'Puja Bote',
     nameNepali: 'पूजा बोटे',
-    role: 'General Sec: Puja Bote — General Secretary & Tarahi Documentation Officer',
+    role: 'General Secretary & Tarahi Documentation Officer',
+    roleNepali: 'महासचिव तथा तराही भाषा अभिलेखीकरण अधिकृत',
     category: 'youth',
     image: '/assets/leader_avatar_placeholder.svg',
-    bio: 'Youth General Secretary & Tarahi Documentation Officer responsible for official executive documentation, Tarahi Bote audio lexicon recording, scholarship filing review, and community membership records.',
+    bio: 'Youth General Secretary & Tarahi Documentation Officer responsible for official executive documentation, Tarahi Bote language preservation, scholarship application management, and community membership records.',
     bioNepali: 'महासचिव: पूजा बोटे — महासचिव तथा तराही भाषा अभिलेखीकरण अधिकृत। संस्थागत अभिलेख, तराही भाषा संरक्षण र छात्रवृत्ति आवेदन व्यवस्थापन।',
     responsibilities: [
       'Maintaining digital membership registers and verification of joining forms',
@@ -83,17 +86,19 @@ export const LEADERSHIP_PROFILES: LeaderProfile[] = [
     email: 'puja.secretary@boteyouthcommunity.org.np',
     ward: 'Ward No. 11, Karmaiya, Sarlahi',
     term: '2024 - 2027',
-    badge: 'General Secretary'
+    badge: 'General Secretary',
+    badgeNepali: 'महासचिव'
   },
   // 4. Youth Leader Central Treasurer & Women Cooperative Officer
   {
     id: 'lead-4',
     name: 'Anita Bote',
     nameNepali: 'अनिता बोटे',
-    role: 'Treasurer: Anita Bote — Central Treasurer & Women Cooperative Liaison',
+    role: 'Central Treasurer & Women Cooperative Liaison',
+    roleNepali: 'केन्द्रीय कोषाध्यक्ष तथा महिला सहकारी संयोजक',
     category: 'youth',
     image: '/assets/leader_avatar_placeholder.svg',
-    bio: 'Youth Leader Central Treasurer & Women Cooperative Officer managing the Central Treasury, student scholarship disbursements, and indigenous Bote women cooperative micro-enterprise initiatives.',
+    bio: 'Central Treasurer & Women Cooperative Liaison managing the Central Treasury, women savings mobilization, student scholarship disbursements, and indigenous Bote women cooperative micro-enterprise initiatives.',
     bioNepali: 'कोषाध्यक्ष: अनिता बोटे — केन्द्रीय कोषाध्यक्ष तथा महिला सहकारी संयोजक। केन्द्रीय कोष व्यवस्थापन, महिला बचत परिचालन, छात्रवृत्ति वितरण तथा सहकारी समन्वय।',
     responsibilities: [
       'Managing Central Treasury accounts, audit documentation, and financial ledgers',
@@ -105,7 +110,8 @@ export const LEADERSHIP_PROFILES: LeaderProfile[] = [
     email: 'anita.treasurer@boteyouthcommunity.org.np',
     ward: 'Ward No. 11, Karmaiya, Sarlahi',
     term: '2024 - 2027',
-    badge: 'Central Treasurer'
+    badge: 'Central Treasurer',
+    badgeNepali: 'केन्द्रीय कोषाध्यक्ष'
   },
   // 4b. Executive Youth Member
   {

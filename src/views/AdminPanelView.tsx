@@ -16,10 +16,11 @@ import AdminNavigationMenuManager from '../components/admin/AdminNavigationMenuM
 import { useTheme } from '../context/ThemeContext';
 import { DEFAULT_LOGO_URL } from '../data/communityData';
 import { resolveAssetUrl } from '../services/storagePersistence';
+import { syncLeaderBilingual, translateNepaliToEnglish, containsDevanagari } from '../utils/bilingualSync';
+import { translateStringToNepali } from '../utils/fullSiteTranslator';
 import DirectImageUploader from '../components/DirectImageUploader';
 import AdminCostumesManager from '../components/admin/AdminCostumesManager';
 import AdminMembersManager from '../components/admin/AdminMembersManager';
-import MemberDirectoryView from '../components/admin/MemberDirectoryView';
 import AdminDomainsManager from '../components/admin/AdminDomainsManager';
 import AdminSiteIdentityForm from '../components/admin/AdminSiteIdentityForm';
 import AdminHeaderFlagManager from '../components/admin/AdminHeaderFlagManager';
@@ -28,8 +29,6 @@ import HeaderFlag from '../components/HeaderFlag';
 import AdminGmailAccessManager from '../components/admin/AdminGmailAccessManager';
 import AdminGoogleDriveManager from '../components/admin/AdminGoogleDriveManager';
 import AdminSettingsMetricsAndMembers from '../components/admin/AdminSettingsMetricsAndMembers';
-import AdminMasterOneTimeSetup from '../components/admin/AdminMasterOneTimeSetup';
-import AdminDirectPublicAndRepublicOptions from '../components/admin/AdminDirectPublicAndRepublicOptions';
 import AdminNoticesManager from '../components/admin/AdminNoticesManager';
 import AdminNotificationsView from '../components/admin/AdminNotificationsView';
 import { AdminCentralOfficeEditor } from '../components/admin/AdminCentralOfficeEditor';
@@ -100,7 +99,6 @@ type AdminSubTab =
   | 'navigation-menu'
   | 'user-roles'
   | 'notifications'
-  | 'master-setup'
   | 'notices'
   | 'poll'
   | 'leaders'
@@ -165,7 +163,6 @@ export default function AdminPanelView({ setCurrentTab }: AdminPanelViewProps) {
     saveHeaderLogo,
     saveFooterLogo,
     saveUnifiedLogo,
-    masterBroadcastEverything,
     resetAllToDefaults
   } = useCommunityData();
 
@@ -352,6 +349,7 @@ export default function AdminPanelView({ setCurrentTab }: AdminPanelViewProps) {
         { id: 'settings', label: 'Branding & Site Identity', icon: <Settings className="w-4 h-4 shrink-0" /> },
         { id: 'domains', label: 'Domain Management', icon: <Globe className="w-4 h-4 shrink-0" /> },
         { id: 'seo', label: 'SEO Settings (EN / ने)', icon: <Search className="w-4 h-4 shrink-0" /> },
+        { id: 'analytics-favicon', label: 'Analytics & Favicon', icon: <BarChart3 className="w-4 h-4 shrink-0" /> },
         { id: 'sms', label: 'SMS Tools', icon: <Phone className="w-4 h-4 shrink-0" /> },
         { id: 'live-alerts', label: 'Live Notifications', icon: <Megaphone className="w-4 h-4 shrink-0" /> },
         { id: 'donations', label: 'Donations & Gateways', icon: <HeartHandshake className="w-4 h-4 shrink-0" /> }
@@ -383,9 +381,7 @@ export default function AdminPanelView({ setCurrentTab }: AdminPanelViewProps) {
         },
         { id: 'poll', label: 'Community Poll', icon: <Vote className="w-4 h-4 shrink-0" />, count: communityPoll?.totalVotes || 0 },
         { id: 'central-office', label: 'Karmaiya Office', icon: <Building2 className="w-4 h-4 shrink-0" /> },
-        { id: 'analytics-favicon', label: 'Analytics & Favicon', icon: <BarChart3 className="w-4 h-4 shrink-0" /> },
         { id: 'gdrive', label: 'Google Drive Cloud', icon: <HardDrive className="w-4 h-4 shrink-0" /> },
-        { id: 'master-setup', label: 'One-Time Setup', icon: <Sparkles className="w-4 h-4 shrink-0" /> },
         { id: 'bento', label: 'Bento Grid', icon: <LayoutGrid className="w-4 h-4 shrink-0" /> },
         { id: 'pillars', label: 'Core Pillars', icon: <Columns className="w-4 h-4 shrink-0" /> }
       ]
@@ -701,9 +697,6 @@ export default function AdminPanelView({ setCurrentTab }: AdminPanelViewProps) {
           showNotification={showNotificationMsg}
         />
       )}
-      {activeTab === 'master-setup' && (
-        <AdminMasterOneTimeSetup onNavigateToPublic={() => setCurrentTab('home')} />
-      )}
 
       {/* ============================================================ */}
       {/* 0A. NOTIFICATIONS, FOLLOWERS & MEMBER JOIN UPDATES */}
@@ -748,6 +741,7 @@ export default function AdminPanelView({ setCurrentTab }: AdminPanelViewProps) {
                   name: '',
                   nameNepali: '',
                   role: '',
+                  roleNepali: '',
                   category: 'youth',
                   image: '/assets/leader_avatar_placeholder.svg',
                   bio: '',
@@ -757,7 +751,8 @@ export default function AdminPanelView({ setCurrentTab }: AdminPanelViewProps) {
                   email: 'leader@boteyouth.org.np',
                   ward: 'Ward 11, Karmaiya',
                   term: '2024-2027',
-                  badge: 'Youth Executive'
+                  badge: 'Youth Executive',
+                  badgeNepali: 'युवा कार्यसमिति'
                 });
                 setIsAddingLeader(true);
               }}
@@ -874,11 +869,29 @@ export default function AdminPanelView({ setCurrentTab }: AdminPanelViewProps) {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">Leadership Role / Designation</label>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Leadership Role / Designation (English)</label>
                     <input
                       type="text"
                       value={editingLeader.role}
                       onChange={(e) => setEditingLeader({ ...editingLeader, role: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Role / Designation (नेपाली — auto-syncs EN)</label>
+                    <input
+                      type="text"
+                      value={editingLeader.roleNepali || ''}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        const enRole = translateNepaliToEnglish(val);
+                        setEditingLeader({
+                          ...editingLeader,
+                          roleNepali: val,
+                          role: enRole && !containsDevanagari(enRole) ? enRole : editingLeader.role
+                        });
+                      }}
+                      placeholder="उदा. युवा उपाध्यक्ष, महासचिव"
                       className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900"
                     />
                   </div>
@@ -940,11 +953,29 @@ export default function AdminPanelView({ setCurrentTab }: AdminPanelViewProps) {
                     />
                   </div>
                   <div className="sm:col-span-2">
-                    <label className="block text-xs font-bold text-slate-700 mb-1">Biography</label>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Biography (English)</label>
                     <textarea
                       rows={3}
                       value={editingLeader.bio}
                       onChange={(e) => setEditingLeader({ ...editingLeader, bio: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Biography (नेपाली परिचय — auto-syncs EN)</label>
+                    <textarea
+                      rows={3}
+                      value={editingLeader.bioNepali || ''}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        const enBio = translateNepaliToEnglish(val);
+                        setEditingLeader({
+                          ...editingLeader,
+                          bioNepali: val,
+                          bio: enBio && !containsDevanagari(enBio) ? enBio : editingLeader.bio
+                        });
+                      }}
+                      placeholder="नेपालीमा संक्षिप्त परिचय लेख्नुहोस्..."
                       className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900"
                     />
                   </div>
@@ -959,17 +990,18 @@ export default function AdminPanelView({ setCurrentTab }: AdminPanelViewProps) {
                   </button>
                   <button
                     onClick={() => {
-                      if (!editingLeader.name.trim()) {
+                      const synced = syncLeaderBilingual(editingLeader, 'auto', translateStringToNepali);
+                      if (!synced.name.trim()) {
                         showNotificationMsg('Please enter leader name');
                         return;
                       }
                       if (isAddingLeader) {
-                        const { id, ...rest } = editingLeader;
+                        const { id, ...rest } = synced;
                         addLeader(rest);
-                        showNotificationMsg(`Added new leader ${editingLeader.name}`);
+                        showNotificationMsg(`Added new leader ${synced.name}`);
                       } else {
-                        updateLeader(editingLeader.id, editingLeader);
-                        showNotificationMsg(`Updated leader ${editingLeader.name}`);
+                        updateLeader(synced.id, synced);
+                        showNotificationMsg(`Updated leader ${synced.name} (EN/ने synced)`);
                       }
                       setEditingLeader(null);
                     }}
@@ -2088,37 +2120,7 @@ export default function AdminPanelView({ setCurrentTab }: AdminPanelViewProps) {
       {/* 8. SETTINGS: THEMES, LOGOS, PASSCODE & SITE IDENTITY */}
       {/* ============================================================ */}
       {(activeTab === 'settings' || activeTab === 'security') && (
-        <div className="space-y-8">
-          {/* Admin Notice Banner */}
-          <div className="bg-gradient-to-r from-blue-900 via-indigo-950 to-red-900 text-white p-5 rounded-3xl shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-white/10 flex items-center justify-center shrink-0">
-                <Shield className="w-5 h-5 text-amber-300" />
-              </div>
-              <div>
-                <h2 className="text-base font-extrabold font-poppins">
-                  Admin Exclusive Settings &amp; Customization
-                </h2>
-                <p className="text-xs text-white/80">
-                  Manage live census statistics (Bote population, council wards, scholarship fund, Indigenous pride), membership registry reviews, automate reload engine, and branding themes.
-                </p>
-              </div>
-            </div>
-            <span className="text-[11px] font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 px-3 py-1 rounded-full font-bold">
-              Admin Authenticated
-            </span>
-          </div>
-
-          {/* ============================================================ */}
-          {/* MASTER ONE-TIME SETUP & REAL-TIME BROADCAST WIDGET */}
-          {/* ============================================================ */}
-          <AdminMasterOneTimeSetup onNavigateToPublic={() => setCurrentTab('home')} />
-
-          {/* ============================================================ */}
-          {/* COMMUNITY KEY METRICS & AUTOMATE RELOAD & MEMBER DETAILS */}
-          {/* ============================================================ */}
-          <AdminSettingsMetricsAndMembers />
-
+        <div className="space-y-6">
           {/* ============================================================ */}
           {/* UNIFIED OFFICIAL LOGO (HEADER, FOOTER, ID CARD & FAVICON)    */}
           {/* ============================================================ */}
@@ -2298,22 +2300,11 @@ export default function AdminPanelView({ setCurrentTab }: AdminPanelViewProps) {
           {/* Site Logo & Open Graph (og:image) Settings */}
           <AdminOgImageSettings showNotification={showNotificationMsg} />
 
-          {/* Option 3 & Option 4: Direct Public Live Update & Republic Options */}
-          <AdminDirectPublicAndRepublicOptions
-            onNavigateHome={() => setCurrentTab('home')}
-            showNotification={showNotificationMsg}
-          />
+          {/* Site Identity & Contacts - Single Instance */}
+          <AdminSiteIdentityForm />
 
-          {/* Option 5: Editable Table & Card Form - Karmaiya Central Office Full Details */}
-          <AdminCentralOfficeEditor
-            onNavigateToPublic={() => setCurrentTab('home')}
-            showNotification={showNotificationMsg}
-          />
-
-          {/* Option 6 & Option 7: Website Favicon & Google Analytics Measurement ID */}
-          <AdminAnalyticsAndFaviconSettings
-            showNotification={showNotificationMsg}
-          />
+          {/* Community Key Metrics & Auto-Reload Preferences */}
+          <AdminSettingsMetricsAndMembers />
 
           {/* Change Passcode */}
           <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6">
@@ -2380,12 +2371,6 @@ export default function AdminPanelView({ setCurrentTab }: AdminPanelViewProps) {
               </button>
             </div>
           </div>
-
-          {/* Site Identity & Contacts - Real-Time Broadcast */}
-          <AdminSiteIdentityForm />
-
-          {/* Website Domains & DNS Management (.org, .com, .org.np) */}
-          <AdminDomainsManager />
 
           {/* Authorized Google Accounts & Gmail Access */}
           <AdminGmailAccessManager />

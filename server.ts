@@ -7,6 +7,12 @@ import {
   escapeHtmlAttribute,
   normalizeOgImageUrl
 } from './src/utils/ogImageUrl';
+import {
+  containsDevanagari,
+  syncLeaderBilingual,
+  syncNavMenuItemBilingual,
+  translateNepaliToEnglish
+} from './src/utils/bilingualSync';
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -850,7 +856,13 @@ function saveCommunityStore(
     ogImageUpdatedAt: finalOgUpdatedAt
   };
 
-  // 3. Preserve existing arrays only when omitted in incoming payload; normalize upload URLs
+  if (Array.isArray(mergedSiteIdentity.navigationMenu)) {
+    mergedSiteIdentity.navigationMenu = mergedSiteIdentity.navigationMenu.map((item: any) =>
+      item && typeof item === 'object' ? syncNavMenuItemBilingual(item) : item
+    );
+  }
+
+  // 3. Preserve existing arrays only when omitted in incoming payload; normalize upload URLs & bilingual fields
   const normalizeItems = (incomingArr?: any[], prevArr?: any[]) => {
     if (!Array.isArray(incomingArr)) return prevArr || [];
     return incomingArr.map((item: any) =>
@@ -860,11 +872,33 @@ function saveCommunityStore(
     );
   };
 
-  const mergedLeaders = normalizeItems(sanitized.leaders, prevStore.leaders);
+  const mergedLeaders = normalizeItems(sanitized.leaders, prevStore.leaders).map((leader: any) =>
+    leader && typeof leader === 'object' ? syncLeaderBilingual(leader, 'auto') : leader
+  );
   const mergedEvents = normalizeItems(sanitized.timelineEvents, prevStore.timelineEvents);
   const mergedTraditions = normalizeItems(sanitized.culturalTraditions, prevStore.culturalTraditions);
   const mergedDress = normalizeItems(sanitized.dressItems, prevStore.dressItems);
   const mergedCostumes = normalizeItems(sanitized.costumes, prevStore.costumes);
+  const mergedPosts = Array.isArray(sanitized.posts)
+    ? sanitized.posts.map((post: any) => {
+        if (!post || typeof post !== 'object') return post;
+        const nextPost = { ...post };
+        if (typeof nextPost.title === 'string' && containsDevanagari(nextPost.title)) {
+          if (!nextPost.titleNepali) nextPost.titleNepali = nextPost.title;
+          nextPost.title = translateNepaliToEnglish(nextPost.title);
+        } else if (!nextPost.title && nextPost.titleNepali) {
+          nextPost.title = translateNepaliToEnglish(nextPost.titleNepali);
+        }
+        if (typeof nextPost.summary === 'string' && containsDevanagari(nextPost.summary)) {
+          nextPost.summary = translateNepaliToEnglish(nextPost.summary);
+        }
+        if (typeof nextPost.content === 'string' && containsDevanagari(nextPost.content)) {
+          if (!nextPost.contentNepali) nextPost.contentNepali = nextPost.content;
+          nextPost.content = translateNepaliToEnglish(nextPost.content);
+        }
+        return nextPost;
+      })
+    : prevStore.posts;
 
   // 4. Merge uploadsManifest permanently into community store
   const mergedUploadsManifest = {
@@ -888,6 +922,7 @@ function saveCommunityStore(
     culturalTraditions: mergedTraditions,
     dressItems: mergedDress,
     costumes: mergedCostumes,
+    posts: mergedPosts,
     uploadsManifest: mergedUploadsManifest,
     lastUpdated: nextLastUpdated
   };

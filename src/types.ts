@@ -41,6 +41,7 @@ export interface LeaderProfile {
   name: string;
   nameNepali: string;
   role: string; // e.g. "Youth Leader Chairman", "Community Chairman", etc.
+  roleNepali?: string;
   category: 'youth' | 'community';
   image: string;
   bio: string;
@@ -51,6 +52,16 @@ export interface LeaderProfile {
   ward: string;
   term: string;
   badge: string;
+  badgeNepali?: string;
+  education?: string;
+  educationNepali?: string;
+  contributions?: string[];
+  socialLinks?: {
+    facebook?: string;
+    instagram?: string;
+    linkedin?: string;
+    website?: string;
+  };
 }
 
 export interface DictionaryWord {
@@ -411,6 +422,8 @@ export interface SiteIdentityConfig {
   header_flag_mime?: string;
   headerFlagExplicitlyReset?: boolean;
   navigationMenu?: NavigationMenuItem[];
+  organizationRegistrationDate?: string;
+  developerCredit?: string;
 }
 
 export interface PollOption {

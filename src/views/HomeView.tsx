@@ -18,11 +18,23 @@ import {
   CreditCard,
   UserPlus,
   X,
-  Image as ImageIcon
+  Image as ImageIcon,
+  Phone,
+  Mail,
+  MapPin,
+  CheckCircle2,
+  Globe,
+  ExternalLink
 } from 'lucide-react';
 import { CommunityPost, LeaderProfile, TabType } from '../types';
 import { useCommunityData } from '../context/CommunityDataContext';
 import { useLanguage } from '../context/LanguageContext';
+import {
+  formatBilingualText,
+  localizeLeaderRole,
+  localizeLeaderTerm
+} from '../utils/bilingualSync';
+import { translateStringToNepali } from '../utils/fullSiteTranslator';
 import {
   communityRepository,
   getNoticeCategory,
@@ -99,6 +111,16 @@ export default function HomeView({
       })
       .slice(0, 4);
   }, [posts]);
+
+  const youthLeaders = useMemo(
+    () => leaders.filter((leader) => leader.category === 'youth'),
+    [leaders]
+  );
+  const communityElders = useMemo(
+    () => leaders.filter((leader) => leader.category !== 'youth'),
+    [leaders]
+  );
+  const lang = isNepali ? 'ne' : 'en';
 
   const heroTitle = isNepali && heroConfig.titleNepali ? heroConfig.titleNepali : heroConfig.title;
   const heroSlogan =
@@ -269,68 +291,14 @@ export default function HomeView({
         </div>
       </section>
 
-      {/* Leadership Highlights */}
-      {leaders.length > 0 && (
-        <section className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="font-display font-bold text-lg sm:text-xl text-[#003893] dark:text-sky-300 inline-flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-[#DC143C]" />
-              <span>{isNepali ? 'समुदाय नेतृत्व' : 'Executive Leadership'}</span>
-            </h2>
-            <button
-              type="button"
-              onClick={() => setCurrentTab('leaders')}
-              className="text-sm font-semibold text-[#DC143C] dark:text-rose-400 inline-flex items-center gap-1 hover:underline cursor-pointer"
-            >
-              <span>{isNepali ? 'सबै प्रतिनिधि' : 'All leaders'}</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {leaders.slice(0, 3).map((leader) => (
-              <button
-                key={leader.id}
-                type="button"
-                onClick={() => (onSelectLeader ? onSelectLeader(leader) : setCurrentTab('leaders'))}
-                className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-[#DC143C]/50 transition-all text-left flex items-center gap-3 cursor-pointer"
-              >
-                <img
-                  src={leader.image || '/uploads/Leader_Profile_Photo_1789693773254_i4fzp.png'}
-                  alt={leader.name}
-                  loading="lazy"
-                  className="w-12 h-12 rounded-lg object-cover border border-slate-200 dark:border-slate-700 shrink-0 bg-slate-100"
-                  onError={(e) => {
-                    (e.currentTarget as HTMLImageElement).src = '/assets/leader_avatar_placeholder.svg';
-                  }}
-                />
-                <div className="min-w-0">
-                  <p className="text-base font-semibold text-slate-900 dark:text-slate-100 truncate">
-                    {isNepali && leader.nameNepali ? leader.nameNepali : leader.name}
-                  </p>
-                  <p className="text-sm text-[#DC143C] dark:text-rose-400 font-medium truncate">
-                    {leader.role}
-                  </p>
-                  <p className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 truncate">
-                    {leader.ward}
-                  </p>
-                </div>
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Embedded Membership Registration, Contact Form & Social Links */}
-      <QuickMembershipContactSection setCurrentTab={setCurrentTab} />
-
-      {/* About & Purpose + Programs & Initiatives (below contact form, above footer) */}
+      {/* About & Purpose (हाम्रो परिचय तथा उद्देश्य) — directly above Community Leadership */}
       <section
         id="about-and-purpose"
         className="grid grid-cols-1 lg:grid-cols-12 gap-6"
       >
         <div className="lg:col-span-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 space-y-3">
           <p className="text-xs font-bold uppercase tracking-wider text-[#DC143C] dark:text-rose-400">
-            {isNepali ? 'हाम्रो परिचय तथा उद्देश्य' : 'About & Purpose'}
+            {isNepali ? 'हाम्रो परिचय तथा उद्देश्य' : 'Our Introduction & Objectives'}
           </p>
           <h2 className="font-display font-bold text-xl sm:text-2xl text-[#003893] dark:text-sky-300 leading-snug">
             {isNepali ? 'पहिचान, भाषा र युवा सशक्तीकरण' : 'Protecting Identity, Elevating Youth'}
@@ -410,6 +378,258 @@ export default function HomeView({
         </div>
       </section>
 
+      {/* Community Leadership (समुदाय नेतृत्व) with Detailed Youth Leadership Biodata Cards */}
+      {leaders.length > 0 && (
+        <section id="community-leadership" className="space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-display font-bold text-lg sm:text-xl text-[#003893] dark:text-sky-300 inline-flex items-center gap-2">
+                <Sparkles className="w-5 h-5 text-[#DC143C]" />
+                <span>{isNepali ? 'समुदाय नेतृत्व' : 'Community Leadership'}</span>
+              </h2>
+              <p className="text-sm text-slate-600 dark:text-slate-300 mt-0.5">
+                {isNepali
+                  ? 'युवा नेतृत्व तथा समुदायका प्रतिनिधिहरूको विस्तृत परिचय र योगदान'
+                  : 'Detailed profiles, backgrounds, and contributions of our youth and community leaders'}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setCurrentTab('leaders')}
+              className="text-sm font-semibold text-[#DC143C] dark:text-rose-400 inline-flex items-center gap-1 hover:underline cursor-pointer"
+            >
+              <span>{isNepali ? 'सबै प्रतिनिधि' : 'All leaders'}</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+
+          {/* Youth Leadership (युवा नेतृत्व) Detailed Biodata Cards */}
+          {youthLeaders.length > 0 && (
+            <div className="space-y-4">
+              <div className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-2">
+                <Users className="w-4 h-4 text-[#DC143C]" />
+                <h3 className="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-slate-100">
+                  {isNepali ? 'युवा नेतृत्व' : 'Youth Leadership'}
+                </h3>
+                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  ({youthLeaders.length})
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                {youthLeaders.map((leader) => {
+                  const displayName = isNepali && leader.nameNepali ? leader.nameNepali : leader.name;
+                  const secondaryName = isNepali ? leader.name : leader.nameNepali;
+                  const displayRole = localizeLeaderRole(leader, lang, translateStringToNepali);
+                  const displayTerm = localizeLeaderTerm(leader.term, lang);
+                  const displayBio = formatBilingualText(leader.bio, lang, leader.bioNepali);
+                  const displayWard = formatBilingualText(leader.ward, lang);
+                  const displayEducation = formatBilingualText(
+                    leader.education,
+                    lang,
+                    leader.educationNepali
+                  );
+                  const contributionList =
+                    leader.contributions && leader.contributions.length > 0
+                      ? leader.contributions
+                      : leader.responsibilities || [];
+                  const socialEntries = leader.socialLinks
+                    ? ([
+                        ['Facebook', leader.socialLinks.facebook],
+                        ['Instagram', leader.socialLinks.instagram],
+                        ['LinkedIn', leader.socialLinks.linkedin],
+                        ['Website', leader.socialLinks.website]
+                      ].filter(([, url]) => Boolean(url && url.trim())) as Array<[string, string]>)
+                    : [];
+
+                  return (
+                    <article
+                      key={leader.id}
+                      onClick={() => (onSelectLeader ? onSelectLeader(leader) : setCurrentTab('leaders'))}
+                      className="group rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-[#DC143C]/60 dark:hover:border-rose-500/60 shadow-xs hover:shadow-md transition-all flex flex-col justify-between overflow-hidden cursor-pointer"
+                    >
+                      <div className="h-1 w-full bg-gradient-to-r from-[#003893] via-white to-[#DC143C]" />
+
+                      <div className="p-5 space-y-4 flex-1">
+                        {/* Avatar + Name + Role */}
+                        <div className="flex items-start gap-3.5">
+                          <img
+                            src={leader.image || '/assets/leader_avatar_placeholder.svg'}
+                            alt={leader.name}
+                            loading="lazy"
+                            className="w-16 h-16 rounded-xl object-cover border-2 border-[#DC143C]/70 shrink-0 bg-slate-100 dark:bg-slate-800"
+                            onError={(e) => {
+                              (e.currentTarget as HTMLImageElement).src = '/assets/leader_avatar_placeholder.svg';
+                            }}
+                          />
+                          <div className="min-w-0 flex-1 space-y-0.5">
+                            <h4 className="font-display font-bold text-base text-slate-900 dark:text-slate-100 leading-snug group-hover:text-[#DC143C] dark:group-hover:text-rose-400 transition-colors">
+                              {displayName}
+                            </h4>
+                            {secondaryName && (
+                              <p
+                                data-keep-nepali={!isNepali ? 'true' : undefined}
+                                className="text-xs text-slate-500 dark:text-slate-400 truncate"
+                              >
+                                {secondaryName}
+                              </p>
+                            )}
+                            <p className="text-xs sm:text-[13px] font-bold text-[#DC143C] dark:text-rose-400 leading-snug pt-0.5">
+                              {displayRole}
+                            </p>
+                            {displayTerm && (
+                              <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                                {displayTerm}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Short Bio */}
+                        {displayBio && (
+                          <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed line-clamp-3">
+                            {displayBio}
+                          </p>
+                        )}
+
+                        {/* Education / Background */}
+                        {displayEducation && (
+                          <div className="flex items-start gap-2 rounded-lg bg-slate-50 dark:bg-slate-800/70 px-3 py-2 border border-slate-200/70 dark:border-slate-700/70">
+                            <GraduationCap className="w-4 h-4 text-[#003893] dark:text-sky-400 shrink-0 mt-0.5" aria-hidden="true" />
+                            <div className="min-w-0 text-xs leading-relaxed">
+                              <span className="font-bold text-slate-800 dark:text-slate-100 block">
+                                {isNepali ? 'शिक्षा / पृष्ठभूमि' : 'Education / Background'}
+                              </span>
+                              <span className="text-slate-600 dark:text-slate-300">{displayEducation}</span>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Key Contributions */}
+                        {contributionList.length > 0 && (
+                          <div className="space-y-1.5">
+                            <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                              {isNepali ? 'प्रमुख योगदानहरू' : 'Key Contributions'}
+                            </p>
+                            <ul className="space-y-1.5">
+                              {contributionList.slice(0, 3).map((item, idx) => (
+                                <li
+                                  key={idx}
+                                  className="flex items-start gap-2 text-xs sm:text-[13px] text-slate-700 dark:text-slate-300 leading-snug"
+                                >
+                                  <CheckCircle2 className="w-3.5 h-3.5 text-[#003893] dark:text-sky-400 shrink-0 mt-0.5" aria-hidden="true" />
+                                  <span>{formatBilingualText(item, lang)}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Contact & Optional Social Links Footer */}
+                      <div className="px-5 py-3 bg-slate-50 dark:bg-slate-800/60 border-t border-slate-200/80 dark:border-slate-800 space-y-2 text-xs">
+                        {displayWard && (
+                          <p className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300 truncate">
+                            <MapPin className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" aria-hidden="true" />
+                            <span className="truncate">{displayWard}</span>
+                          </p>
+                        )}
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-3 min-w-0">
+                            {leader.phone && (
+                              <a
+                                href={`tel:${leader.phone}`}
+                                onClick={(e) => e.stopPropagation()}
+                                className="inline-flex items-center gap-1 font-semibold text-slate-700 dark:text-slate-200 hover:text-[#DC143C] dark:hover:text-rose-400 tabular-nums"
+                              >
+                                <Phone className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                <span>{leader.phone}</span>
+                              </a>
+                            )}
+                            {leader.email && (
+                              <a
+                                href={`mailto:${leader.email}`}
+                                onClick={(e) => e.stopPropagation()}
+                                className="inline-flex items-center gap-1 text-slate-600 dark:text-slate-300 hover:text-[#003893] dark:hover:text-sky-400 truncate max-w-[180px]"
+                                title={leader.email}
+                              >
+                                <Mail className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                <span className="truncate">{leader.email}</span>
+                              </a>
+                            )}
+                          </div>
+                          {socialEntries.length > 0 && (
+                            <div className="flex items-center gap-2">
+                              {socialEntries.map(([label, url]) => (
+                                <a
+                                  key={label}
+                                  href={url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#003893] dark:text-sky-300 hover:underline"
+                                >
+                                  <Globe className="w-3 h-3" aria-hidden="true" />
+                                  <span>{label}</span>
+                                  <ExternalLink className="w-2.5 h-2.5" aria-hidden="true" />
+                                </a>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Community Elders / Advisory Council compact row */}
+          {communityElders.length > 0 && (
+            <div className="space-y-3 pt-2">
+              <h3 className="font-display font-bold text-sm sm:text-base text-slate-800 dark:text-slate-200 border-b border-slate-200 dark:border-slate-800 pb-1.5">
+                {isNepali ? 'समुदाय अग्रज तथा सल्लाहकार परिषद्' : 'Community Elders & Advisory Council'}
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {communityElders.map((leader) => (
+                  <button
+                    key={leader.id}
+                    type="button"
+                    onClick={() => (onSelectLeader ? onSelectLeader(leader) : setCurrentTab('leaders'))}
+                    className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-[#003893]/50 transition-all text-left flex items-center gap-3 cursor-pointer"
+                  >
+                    <img
+                      src={leader.image || '/assets/leader_avatar_placeholder.svg'}
+                      alt={leader.name}
+                      loading="lazy"
+                      className="w-12 h-12 rounded-lg object-cover border border-slate-200 dark:border-slate-700 shrink-0 bg-slate-100"
+                      onError={(e) => {
+                        (e.currentTarget as HTMLImageElement).src = '/assets/leader_avatar_placeholder.svg';
+                      }}
+                    />
+                    <div className="min-w-0">
+                      <p className="text-base font-semibold text-slate-900 dark:text-slate-100 truncate">
+                        {isNepali && leader.nameNepali ? leader.nameNepali : leader.name}
+                      </p>
+                      <p className="text-sm text-[#003893] dark:text-sky-400 font-medium truncate">
+                        {localizeLeaderRole(leader, lang, translateStringToNepali)}
+                      </p>
+                      <p className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 truncate">
+                        {formatBilingualText(leader.ward, lang)}
+                      </p>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Embedded Membership Registration, Contact Form & Social Links */}
+      <QuickMembershipContactSection setCurrentTab={setCurrentTab} />
+
       {/* Public Notices & Resources & Downloads (right above the footer) */}
       <div
         id="notices-and-resources"
@@ -461,11 +681,11 @@ export default function HomeView({
                         <span className="tabular-nums">{dateLabel}</span>
                       </p>
                       <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100 line-clamp-2 leading-snug">
-                        {isNepali && post.titleNepali ? post.titleNepali : post.title}
+                        {formatBilingualText(post.title, isNepali ? 'ne' : 'en', post.titleNepali)}
                       </h3>
                       {(post.summary || post.content) && (
                         <p className="text-sm text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed">
-                          {post.summary || post.content}
+                          {formatBilingualText(post.summary || post.content, isNepali ? 'ne' : 'en', post.contentNepali)}
                         </p>
                       )}
                     </div>

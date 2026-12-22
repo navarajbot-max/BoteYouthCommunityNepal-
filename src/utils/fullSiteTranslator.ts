@@ -3,6 +3,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { containsDevanagari, translateNepaliToEnglish } from './bilingualSync';
+export { containsDevanagari, translateNepaliToEnglish };
+
 // Comprehensive English to Nepali terminology and sentence dictionary
 // for complete 1-click full-site translation
 export const EN_TO_NE_DICTIONARY: [RegExp, string][] = [
@@ -598,7 +601,28 @@ export const EN_TO_NE_DICTIONARY: [RegExp, string][] = [
   [/\bPrevious Era\b/gi, 'अघिल्लो युग'],
   [/\bNext Era\b/gi, 'अर्को युग'],
   [/\bExplore River Rites\b/gi, 'नदी पूजा परम्परा हेर्नुहोस्'],
-  [/\bClick to Spotlight\b/gi, 'विस्तृत विवरण हेर्नुहोस्']
+  [/\bClick to Spotlight\b/gi, 'विस्तृत विवरण हेर्नुहोस्'],
+  [/\bYouth General Secretary\b/gi, 'युवा महासचिव'],
+  [/\bYouth Undersecretary\b/gi, 'युवा सह-सचिव'],
+  [/\bYouth Treasurer\b/gi, 'युवा कोषाध्यक्ष'],
+  [/\bCommunity Vice President\b/gi, 'समुदाय उपाध्यक्ष'],
+  [/\bCommunity Undersecretary\b/gi, 'समुदाय सह-सचिव'],
+  [/\bCommunity Secretary\b/gi, 'समुदाय सचिव'],
+  [/\bCommunity Treasurer\b/gi, 'समुदाय कोषाध्यक्ष'],
+  [/\bCommunity Member\b/gi, 'समुदाय सदस्य'],
+  [/\bCentral Treasurer\b/gi, 'केन्द्रीय कोषाध्यक्ष'],
+  [/\bRiver Patrol Chief\b/gi, 'नदी गस्ती प्रमुख'],
+  [/\bTarahi Documentation Officer\b/gi, 'तराही भाषा अभिलेखीकरण अधिकृत'],
+  [/\bWomen Cooperative Liaison\b/gi, 'महिला सहकारी संयोजक'],
+  [/\bUndersecretary\b/gi, 'सह-सचिव'],
+  [/\bBote Story\b/gi, 'बोटे कथा'],
+  [/\bCulture & Dress\b/gi, 'संस्कृति र पोशाक'],
+  [/\bDonation\b/gi, 'सहयोग / दान'],
+  [/\bDigital ID\b/gi, 'डिजिटल परिचयपत्र'],
+  [/\bPublic Notices\b/gi, 'सार्वजनिक सूचनाहरू'],
+  [/\bPublic Notice\b/gi, 'सार्वजनिक सूचना'],
+  [/\bCentral Office\b/gi, 'केन्द्रीय कार्यालय'],
+  [/\bMembership Registration\b/gi, 'सदस्यता दर्ता']
 ];
 
 // Pre-sorted dictionary descending by pattern length so that longer sentences
@@ -653,8 +677,12 @@ export function applyDomTranslation(targetLang: 'ne' | 'en') {
           tag === 'noscript' ||
           tag === 'code' ||
           tag === 'pre' ||
+          tag === 'input' ||
+          tag === 'textarea' ||
           parent.classList.contains('goog-te-combo') ||
-          parent.id === 'google_translate_element'
+          parent.id === 'google_translate_element' ||
+          parent.closest('[data-keep-nepali="true"]') ||
+          parent.closest('.keep-nepali')
         ) {
           return NodeFilter.FILTER_REJECT;
         }
@@ -766,12 +794,19 @@ export function applyDomTranslation(targetLang: 'ne' | 'en') {
       activeObserver = null;
     }
 
-    // 1. Restore DOM Text Nodes
+    // 1. Restore English DOM Text Nodes (and auto-translate any Nepali-only UI labels/designations into English)
     for (const node of nodes) {
       if (originalTextMap.has(node)) {
         const original = originalTextMap.get(node);
         if (original && node.nodeValue !== original) {
           node.nodeValue = original;
+        }
+      }
+      const currentVal = node.nodeValue || '';
+      if (currentVal && containsDevanagari(currentVal)) {
+        const translatedEn = translateNepaliToEnglish(currentVal);
+        if (translatedEn && translatedEn !== currentVal) {
+          node.nodeValue = translatedEn;
         }
       }
     }

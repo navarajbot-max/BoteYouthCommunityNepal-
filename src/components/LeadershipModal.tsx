@@ -8,6 +8,13 @@ import { LeaderProfile } from '../types';
 import { resolveAssetUrl, getSynchronousCachedAsset } from '../services/storagePersistence';
 import { useLanguage } from '../context/LanguageContext';
 import {
+  formatBilingualText,
+  localizeLeaderBadge,
+  localizeLeaderRole,
+  localizeLeaderTerm
+} from '../utils/bilingualSync';
+import { translateStringToNepali } from '../utils/fullSiteTranslator';
+import {
   X,
   Shield,
   Award,
@@ -17,7 +24,10 @@ import {
   Calendar,
   CheckCircle,
   Send,
-  User
+  User,
+  GraduationCap,
+  Globe,
+  ExternalLink
 } from 'lucide-react';
 
 interface LeadershipModalProps {
@@ -31,6 +41,26 @@ export default function LeadershipModal({ leader, onClose }: LeadershipModalProp
   const { isNepali } = useLanguage();
 
   if (!leader) return null;
+
+  const lang = isNepali ? 'ne' : 'en';
+  const displayBadge = localizeLeaderBadge(leader, lang, translateStringToNepali);
+  const displayTerm = localizeLeaderTerm(leader.term, lang);
+  const displayRole = localizeLeaderRole(leader, lang, translateStringToNepali);
+  const displayBio = formatBilingualText(leader.bio, lang, leader.bioNepali);
+  const displayWard = formatBilingualText(leader.ward, lang);
+  const displayEducation = formatBilingualText(leader.education, lang, leader.educationNepali);
+  const contributionList =
+    leader.contributions && leader.contributions.length > 0
+      ? leader.contributions
+      : leader.responsibilities;
+  const socialEntries = leader.socialLinks
+    ? ([
+        ['Facebook', leader.socialLinks.facebook],
+        ['Instagram', leader.socialLinks.instagram],
+        ['LinkedIn', leader.socialLinks.linkedin],
+        ['Website', leader.socialLinks.website]
+      ].filter(([, url]) => Boolean(url && url.trim())) as Array<[string, string]>)
+    : [];
 
   const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault();
@@ -55,22 +85,25 @@ export default function LeadershipModal({ leader, onClose }: LeadershipModalProp
           </button>
           <div className="flex items-center gap-2 mb-2">
             <span className="text-[10px] bg-amber-400 text-slate-950 font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider">
-              {isNepali ? (leader.category === 'youth' ? 'युवा नेतृत्व' : 'समुदाय नेतृत्व') : leader.badge}
+              {displayBadge}
             </span>
             <span className="text-xs text-white/90">
-              {isNepali ? '२०२४ - २०२७ (३ वर्षे कार्यकाल)' : leader.term}
+              {displayTerm}
             </span>
           </div>
           <h2 className="text-2xl font-black font-poppins">
             {isNepali && leader.nameNepali ? leader.nameNepali : leader.name}
           </h2>
           {leader.nameNepali && (
-            <p className="text-sm font-semibold text-amber-200 mt-0.5">
+            <p
+              data-keep-nepali={!isNepali ? 'true' : undefined}
+              className="text-sm font-semibold text-amber-200 mt-0.5"
+            >
               {isNepali ? leader.name : leader.nameNepali}
             </p>
           )}
           <p className="text-xs text-white/90 font-bold uppercase tracking-wider mt-1">
-            {isNepali ? (leader.category === 'youth' ? 'युवा नेतृत्व मण्डल' : 'समुदाय नेतृत्व मण्डल') : leader.role}
+            {displayRole}
           </p>
         </div>
 
@@ -96,7 +129,7 @@ export default function LeadershipModal({ leader, onClose }: LeadershipModalProp
             </div>
             <div className="space-y-3 flex-1 text-center sm:text-left">
               <p className="text-xs text-slate-600 leading-relaxed italic">
-                "{leader.bio}"
+                "{displayBio}"
               </p>
 
               {/* Coordinates List */}
@@ -111,26 +144,55 @@ export default function LeadershipModal({ leader, onClose }: LeadershipModalProp
                 </div>
                 <div className="sm:col-span-2 flex items-center gap-2 bg-slate-50 p-2 rounded-lg border border-slate-100">
                   <MapPin className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                  <span className="text-[11px] truncate">{leader.ward}</span>
+                  <span className="text-[11px] truncate">{displayWard}</span>
                 </div>
+                {displayEducation && (
+                  <div className="sm:col-span-2 flex items-start gap-2 bg-blue-50/70 p-2.5 rounded-lg border border-blue-100">
+                    <GraduationCap className="w-4 h-4 text-[#003893] shrink-0 mt-0.5" />
+                    <div className="text-[11px] leading-snug">
+                      <span className="font-bold text-[#003893] mr-1.5">
+                        {isNepali ? 'शिक्षा / पृष्ठभूमि:' : 'Education / Background:'}
+                      </span>
+                      <span className="text-slate-700">{displayEducation}</span>
+                    </div>
+                  </div>
+                )}
               </div>
+
+              {socialEntries.length > 0 && (
+                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-1">
+                  {socialEntries.map(([label, url]) => (
+                    <a
+                      key={label}
+                      href={url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 border border-slate-200 text-xs font-bold text-[#003893] transition-colors"
+                    >
+                      <Globe className="w-3.5 h-3.5" />
+                      <span>{label}</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
 
-          {/* Key Portfolios & Responsibilities */}
+          {/* Key Portfolios & Contributions */}
           <div className="space-y-3">
             <h4 className="text-xs font-black uppercase text-slate-800 tracking-wider flex items-center gap-2">
               <Shield className="w-4 h-4 text-[#DC143C]" />
-              <span>{isNepali ? 'तोकिएको कार्यकारी जिम्मेवारीहरू' : 'Assigned Executive Responsibilities'}</span>
+              <span>{isNepali ? 'प्रमुख योगदान तथा कार्यकारी जिम्मेवारीहरू' : 'Key Contributions & Executive Responsibilities'}</span>
             </h4>
             <div className="space-y-2">
-              {leader.responsibilities.map((resp, i) => (
+              {contributionList.map((resp, i) => (
                 <div
                   key={i}
                   className="flex items-start gap-2.5 text-xs text-slate-700 bg-slate-50 p-3 rounded-xl border border-slate-150"
                 >
                   <CheckCircle className="w-4 h-4 text-[#003893] shrink-0 mt-0.5" />
-                  <span className="leading-relaxed">{resp}</span>
+                  <span className="leading-relaxed">{formatBilingualText(resp, lang)}</span>
                 </div>
               ))}
             </div>
@@ -143,7 +205,7 @@ export default function LeadershipModal({ leader, onClose }: LeadershipModalProp
               <span>
                 {isNepali
                   ? `${leader.nameNepali || leader.name} लाई सिधै सम्पर्क गर्नुहोस्`
-                  : `Contact ${leader.role} Directly`}
+                  : `Contact ${displayRole} Directly`}
               </span>
             </h4>
             {sentSuccess ? (
