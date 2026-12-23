@@ -66,6 +66,7 @@ const ScholarshipsView = lazyWithRetry(() => import('./views/ScholarshipsView'))
 const FollowView = lazyWithRetry(() => import('./views/FollowView'));
 const ThemeStudioView = lazyWithRetry(() => import('./views/ThemeStudioView'));
 const DonationView = lazyWithRetry(() => import('./views/DonationView'));
+const GalleryView = lazyWithRetry(() => import('./views/GalleryView'));
 const JoiningForm = lazyWithRetry(() => import('./components/JoiningForm'));
 
 const TAB_HASH_MAP: Record<string, TabType> = {
@@ -99,6 +100,9 @@ const TAB_HASH_MAP: Record<string, TabType> = {
   scholarship: 'scholarships',
   follow: 'follow',
   'themes-studio': 'themes-studio',
+  gallery: 'gallery',
+  photos: 'gallery',
+  'media-gallery': 'gallery',
   admin: 'admin',
   'central-office': 'about'
 };
@@ -302,6 +306,7 @@ function MainApp() {
               {currentTab === 'scholarships' && <ScholarshipsView setCurrentTab={handleSetTab} />}
               {currentTab === 'follow' && <FollowView setCurrentTab={handleSetTab} />}
               {currentTab === 'donation' && <DonationView setCurrentTab={handleSetTab} />}
+              {currentTab === 'gallery' && <GalleryView setCurrentTab={handleSetTab} />}
               {currentTab === 'themes-studio' && (
                 <ThemeStudioView
                   setCurrentTab={handleSetTab}

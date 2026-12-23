@@ -25,7 +25,33 @@ export type TabType =
   | 'themes-studio'
   | 'admin'
   | 'notices'
-  | 'donation';
+  | 'donation'
+  | 'gallery';
+
+export type HomeSectionId =
+  | 'about-and-purpose'
+  | 'why-this-matches'
+  | 'heritage-empowerment'
+  | 'our-four-pillars'
+  | 'program-metrics'
+  | 'historical-timeline'
+  | 'stories-that-matter'
+  | 'community-leadership'
+  | 'contact-join-section'
+  | 'notices-and-resources';
+
+export interface HomeSectionConfig {
+  id: HomeSectionId;
+  order: number;
+  visible: boolean;
+  kickerEn?: string;
+  kickerNe?: string;
+  titleEn?: string;
+  titleNe?: string;
+  subtitleEn?: string;
+  subtitleNe?: string;
+  spacing?: 'compact' | 'normal' | 'spacious';
+}
 
 export interface NavigationMenuItem {
   id: string;
@@ -422,6 +448,7 @@ export interface SiteIdentityConfig {
   header_flag_mime?: string;
   headerFlagExplicitlyReset?: boolean;
   navigationMenu?: NavigationMenuItem[];
+  homeSections?: HomeSectionConfig[];
   organizationRegistrationDate?: string;
   organizationEstablishmentDate?: string;
   organizationEstablishmentDateNe?: string;

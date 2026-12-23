@@ -22,7 +22,8 @@ import {
   PollOption,
   PollVoterLog,
   ThemeType,
-  NavigationMenuItem
+  NavigationMenuItem,
+  HomeSectionConfig
 } from '../types';
 import {
   LEADERSHIP_PROFILES,
@@ -127,6 +128,7 @@ export interface SiteIdentityConfig {
   header_flag_mime?: string;
   headerFlagExplicitlyReset?: boolean;
   navigationMenu?: NavigationMenuItem[];
+  homeSections?: HomeSectionConfig[];
   organizationRegistrationDate?: string;
   organizationEstablishmentDate?: string;
   organizationEstablishmentDateNe?: string;

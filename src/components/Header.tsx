@@ -5,7 +5,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Search, Menu, X, Sun, Moon, ShieldCheck, IdCard } from 'lucide-react';
+import { Search, Menu, X, Sun, Moon, ShieldCheck, IdCard, Image as ImageIcon } from 'lucide-react';
 import { LeaderProfile, TabType } from '../types';
 import { useCommunityData } from '../context/CommunityDataContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -38,7 +38,8 @@ const COMMUNITY_SUB_TABS: TabType[] = [
   'follow',
   'join',
   'themes-studio',
-  'timeline'
+  'timeline',
+  'gallery'
 ];
 
 export default function Header({
@@ -434,7 +435,8 @@ export default function Header({
                       ['dress', t('nav.culture_dress', 'Culture & Dress')],
                       ['community', t('nav.community', 'Community Hub')],
                       ['leaders', t('nav.leaders', 'Executive Leaders')],
-                      ['scholarships', t('nav.scholarships', 'Scholarships & Grants')]
+                      ['scholarships', t('nav.scholarships', 'Scholarships & Grants')],
+                      ['gallery', isNepali ? 'फोटो तथा मिडिया ग्यालरी' : 'Photo & Media Gallery']
                     ] as Array<[TabType, string]>
                   ).map(([tab, label]) => {
                     const active = currentTab === tab;
@@ -450,6 +452,7 @@ export default function Header({
                             : 'text-blue-50 hover:bg-white/10 font-medium'
                         }`}
                       >
+                        {tab === 'gallery' && <ImageIcon className="w-4 h-4 shrink-0 text-amber-200" aria-hidden="true" />}
                         <span>{label}</span>
                       </button>
                     );

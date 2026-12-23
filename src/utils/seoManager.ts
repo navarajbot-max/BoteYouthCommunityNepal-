@@ -122,6 +122,12 @@ const PAGE_META_MAP: Record<TabType, PageSeoMeta> = {
     description:
       'Support Bote student scholarships, Tarahi Bote language revival, river heritage conservation, and emergency relief in Nepal.',
     path: '/#donation'
+  },
+  gallery: {
+    title: 'Photo & Media Gallery | Bote Youth Community Nepal',
+    description:
+      'Explore photos of Bagmati river heritage, canoe craftsmanship, sacred rituals, and Bote youth leadership.',
+    path: '/#gallery'
   }
 };
 

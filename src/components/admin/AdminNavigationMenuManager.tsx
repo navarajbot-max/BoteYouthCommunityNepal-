@@ -27,6 +27,7 @@ import {
 } from '../../services/navigationConfig';
 import { syncNavMenuItemBilingual } from '../../utils/bilingualSync';
 import { translateStringToNepali } from '../../utils/fullSiteTranslator';
+import AdminHomeSectionsManager from './AdminHomeSectionsManager';
 
 interface AdminNavigationMenuManagerProps {
   onNotify: (msg: string, type?: 'success' | 'error') => void;
@@ -366,6 +367,10 @@ export default function AdminNavigationMenuManager({ onNotify }: AdminNavigation
           <Save className="w-4 h-4" />
           <span>{saving ? 'Saving...' : 'Save Navigation Menu'}</span>
         </button>
+      </div>
+
+      <div className="pt-4 border-t border-slate-200 dark:border-slate-800">
+        <AdminHomeSectionsManager onNotify={onNotify} />
       </div>
     </div>
   );

@@ -28,6 +28,7 @@ export const AVAILABLE_NAV_TABS: NavTabOption[] = [
   { tab: 'about', defaultEn: 'About Us', defaultNe: 'हाम्रो बारेमा' },
   { tab: 'join', defaultEn: 'Join Us', defaultNe: 'सदस्य बन्नुहोस्' },
   { tab: 'follow', defaultEn: 'Follow Us', defaultNe: 'फलो गर्नुहोस्' },
+  { tab: 'gallery', defaultEn: 'Photo Gallery', defaultNe: 'फोटो ग्यालरी' },
   { tab: 'admin', defaultEn: 'Admin', defaultNe: 'व्यवस्थापक' }
 ];
 
