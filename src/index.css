@@ -126,19 +126,31 @@
 }
 
 @keyframes bycn-ticker-scroll {
-  0% { transform: translateX(0%); }
-  100% { transform: translateX(-50%); }
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-50%, 0, 0); }
 }
 
-.bycn-ticker-track {
-  display: flex;
-  width: max-content;
-  animation: bycn-ticker-scroll 34s linear infinite;
-}
+@layer components {
+  .bycn-ticker-track {
+    display: flex;
+    flex-wrap: nowrap;
+    width: max-content;
+    will-change: transform;
+    animation: bycn-ticker-scroll 30s linear infinite;
+  }
 
-.bycn-ticker-wrapper:hover .bycn-ticker-track,
-.bycn-ticker-wrapper:focus-within .bycn-ticker-track {
-  animation-play-state: paused;
+  .bycn-ticker-half {
+    display: flex;
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+    align-items: center;
+  }
+
+  .bycn-ticker-wrapper:hover .bycn-ticker-track,
+  .bycn-ticker-wrapper:focus-within .bycn-ticker-track,
+  .bycn-ticker-track[data-paused="true"] {
+    animation-play-state: paused;
+  }
 }
 
 /* Custom sleek range input for interactive timeline scrubber */
@@ -250,17 +262,29 @@ input[type="range"].timeline-scrubber::-moz-range-thumb {
   }
 }
 
-/* Global reduced-motion respect */
+/* Global reduced-motion respect (keep urgent news ticker usable with manual pause toggle) */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
 
-  *, *::before, *::after {
+  *:not(.bycn-ticker-track),
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  .bycn-ticker-track {
+    animation: bycn-ticker-scroll 38s linear infinite !important;
+  }
+
+  .bycn-ticker-wrapper:hover .bycn-ticker-track,
+  .bycn-ticker-wrapper:focus-within .bycn-ticker-track,
+  .bycn-ticker-track[data-paused="true"] {
+    animation-play-state: paused !important;
   }
 }
 

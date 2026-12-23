@@ -4,7 +4,7 @@
  */
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { Megaphone, X, ArrowRight } from 'lucide-react';
+import { Megaphone, X, ArrowRight, Pause, Play } from 'lucide-react';
 import { CommunityPost, LiveTickerAlert, TabType } from '../types';
 import { communityRepository, isPostExpired } from '../services/communityRepository';
 import { useLanguage } from '../context/LanguageContext';
@@ -27,6 +27,7 @@ export default function UrgentTickerBanner({
   const [liveAlerts, setLiveAlerts] = useState<LiveTickerAlert[]>(() =>
     communityRepository.getLiveTickerAlerts()
   );
+  const [isPaused, setIsPaused] = useState(false);
   const [barDismissed, setBarDismissed] = useState<boolean>(() => {
     try {
       return sessionStorage.getItem(DISMISS_ALL_KEY) === '1';
@@ -98,7 +99,9 @@ export default function UrgentTickerBanner({
   if (barDismissed || items.length === 0) return null;
 
   const hasUrgent = items.some((i) => i.priority === 'urgent');
-  const activeItem = items[0];
+
+  // Ensure each half is long enough to fill wide desktop viewports seamlessly
+  const repeatedItems = items.length === 1 ? [...items, ...items, ...items] : [...items, ...items];
 
   const handleDismiss = () => {
     setBarDismissed(true);
@@ -110,11 +113,32 @@ export default function UrgentTickerBanner({
     } catch {}
   };
 
+  const renderTickerItem = (item: (typeof items)[number], key: string, tabIndex?: number) => (
+    <button
+      key={key}
+      type="button"
+      tabIndex={tabIndex}
+      onClick={item.onClick}
+      className="inline-flex items-center gap-2 px-6 text-sm font-medium text-white hover:text-amber-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+    >
+      <span className="font-semibold text-amber-200">
+        {item.priority === 'urgent'
+          ? isNepali ? 'जरुरी' : 'Urgent'
+          : item.priority === 'event'
+          ? isNepali ? 'कार्यक्रम' : 'Event'
+          : isNepali ? 'जानकारी' : 'Info'}
+      </span>
+      <span className="text-blue-200/70" aria-hidden="true">·</span>
+      <span>{item.text}</span>
+      <ArrowRight className="w-3 h-3 text-blue-200 shrink-0" aria-hidden="true" />
+    </button>
+  );
+
   return (
     <div
       role="region"
       aria-label={isNepali ? 'समुदाय सूचना पट्टी' : 'Community announcement bar'}
-      className="bycn-ticker-wrapper w-full bg-[var(--surface-announcement)] text-white border-b border-white/15 min-h-[42px] flex items-center"
+      className="bycn-ticker-wrapper w-full bg-[var(--surface-announcement)] text-white border-b border-white/15 h-[42px] flex items-center overflow-hidden"
     >
       {/* Left Label */}
       <div
@@ -130,8 +154,8 @@ export default function UrgentTickerBanner({
         </span>
       </div>
 
-      {/* Slim Single-Line Legible Track (marquee pauses on hover/focus and stops under prefers-reduced-motion) */}
-      <div className="flex-1 min-w-0 overflow-hidden relative">
+      {/* Single-Line Seamless Scrolling Marquee Track (pauses on hover, focus, or toggle) */}
+      <div className="flex-1 min-w-0 overflow-hidden relative flex items-center self-stretch">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-y-0 left-0 w-6 z-[5] bg-gradient-to-r from-[var(--surface-announcement)] to-transparent"
@@ -141,39 +165,41 @@ export default function UrgentTickerBanner({
           className="pointer-events-none absolute inset-y-0 right-0 w-6 z-[5] bg-gradient-to-l from-[var(--surface-announcement)] to-transparent"
         />
 
-        <div className="hidden motion-reduce:flex items-center justify-center py-1.5 px-4">
-          <button
-            type="button"
-            onClick={activeItem.onClick}
-            className="inline-flex items-center gap-2 text-sm font-medium text-white hover:text-amber-200 transition-colors cursor-pointer truncate max-w-full"
-          >
-            <span className="truncate">{activeItem.text}</span>
-            <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-          </button>
-        </div>
-
-        <div className="bycn-ticker-track items-center motion-reduce:hidden py-1.5 pl-6">
-          {[...items, ...items].map((item, idx) => (
-            <button
-              key={`${item.id}-${idx}`}
-              type="button"
-              onClick={item.onClick}
-              className="inline-flex items-center gap-2 px-6 text-sm font-medium text-white hover:text-amber-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
-            >
-              <span className="font-semibold text-amber-200">
-                {item.priority === 'urgent'
-                  ? isNepali ? 'जरुरी' : 'Urgent'
-                  : item.priority === 'event'
-                  ? isNepali ? 'कार्यक्रम' : 'Event'
-                  : isNepali ? 'जानकारी' : 'Info'}
-              </span>
-              <span className="text-blue-200/70" aria-hidden="true">·</span>
-              <span>{item.text}</span>
-              <ArrowRight className="w-3 h-3 text-blue-200 shrink-0" aria-hidden="true" />
-            </button>
-          ))}
+        <div
+          className="bycn-ticker-track items-center"
+          data-paused={isPaused ? 'true' : 'false'}
+        >
+          <div className="bycn-ticker-half">
+            {repeatedItems.map((item, idx) =>
+              renderTickerItem(item, `a-${item.id}-${idx}`)
+            )}
+          </div>
+          <div className="bycn-ticker-half" aria-hidden="true">
+            {repeatedItems.map((item, idx) =>
+              renderTickerItem(item, `b-${item.id}-${idx}`, -1)
+            )}
+          </div>
         </div>
       </div>
+
+      {/* Accessible Pause / Resume Toggle */}
+      <button
+        type="button"
+        onClick={() => setIsPaused((prev) => !prev)}
+        aria-pressed={isPaused}
+        aria-label={
+          isPaused
+            ? isNepali ? 'सूचना स्क्रोल पुन: सुरु गर्नुहोस्' : 'Resume announcement scrolling'
+            : isNepali ? 'सूचना स्क्रोल रोक्नुहोस्' : 'Pause announcement scrolling'
+        }
+        className="relative z-10 self-stretch min-w-[38px] px-2 text-blue-100 hover:text-white hover:bg-white/15 transition-colors shrink-0 cursor-pointer border-l border-white/15 inline-flex items-center justify-center"
+      >
+        {isPaused ? (
+          <Play className="w-3.5 h-3.5" aria-hidden="true" />
+        ) : (
+          <Pause className="w-3.5 h-3.5" aria-hidden="true" />
+        )}
+      </button>
 
       {/* Accessible Dismiss Button (session persisted) */}
       <button
