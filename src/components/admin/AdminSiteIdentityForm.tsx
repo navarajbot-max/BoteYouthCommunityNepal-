@@ -302,30 +302,28 @@ export default function AdminSiteIdentityForm() {
           </p>
         </div>
 
-        {/* Organization Header: Establishment Date, Registration No & Affiliation No */}
+        {/* Organization Header: Establishment Date & Registration No */}
         <div className="sm:col-span-2 rounded-2xl border border-blue-100 bg-blue-50/50 p-4 space-y-4">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div>
               <h4 className="text-xs font-bold text-[#003893] flex items-center gap-1.5">
                 <Calendar className="w-3.5 h-3.5 text-[#DC143C]" />
-                <span>Organization Header — Establishment Date, Reg. No. &amp; Affiliation No.</span>
+                <span>Organization Header — Establishment Date &amp; Reg. No.</span>
               </h4>
               <p className="text-[11px] text-slate-600 mt-0.5">
-                Displayed dynamically directly beneath the organization name in the public header. Registration and affiliation numbers have been moved out of the footer.
+                Displayed dynamically directly beneath the organization name in the public header. Registration numbers have been moved out of the footer.
               </p>
             </div>
             {(formData.organizationEstablishmentDate ||
               formData.organizationEstablishmentDateNe ||
-              (formData.showOrgNumbersInHeader &&
-                (formData.organizationRegistrationNo || formData.organizationAffiliationNo))) && (
+              (formData.showOrgNumbersInHeader && formData.organizationRegistrationNo)) && (
               <div className="px-3 py-1.5 rounded-xl bg-[#003893] text-white text-left leading-tight shrink-0 max-w-full">
                 <span className="block text-xs font-bold">Bote Youth Community</span>
                 <span className="block text-[10px] text-amber-200 font-medium truncate max-w-[280px]">
                   {[
                     formData.organizationEstablishmentDate.trim() ||
                       formData.organizationEstablishmentDateNe.trim(),
-                    formData.showOrgNumbersInHeader ? formData.organizationRegistrationNo.trim() : '',
-                    formData.showOrgNumbersInHeader ? formData.organizationAffiliationNo.trim() : ''
+                    formData.showOrgNumbersInHeader ? formData.organizationRegistrationNo.trim() : ''
                   ]
                     .filter(Boolean)
                     .join(' · ')}
@@ -369,7 +367,7 @@ export default function AdminSiteIdentityForm() {
               />
             </div>
 
-            <div>
+            <div className="sm:col-span-2">
               <label
                 htmlFor="organizationRegistrationNo"
                 className="block text-xs font-bold text-slate-700 mb-1"
@@ -387,28 +385,10 @@ export default function AdminSiteIdentityForm() {
               />
             </div>
 
-            <div>
-              <label
-                htmlFor="organizationAffiliationNo"
-                className="block text-xs font-bold text-slate-700 mb-1"
-              >
-                Affiliation Number (Header)
-              </label>
-              <input
-                id="organizationAffiliationNo"
-                type="text"
-                name="organizationAffiliationNo"
-                value={formData.organizationAffiliationNo}
-                onChange={handleChange}
-                placeholder="e.g. SWC 56214"
-                className="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-sm text-slate-900 font-semibold focus:border-[#003893] focus:ring-1 focus:ring-[#003893] transition"
-              />
-            </div>
-
             <label className="sm:col-span-2 flex items-center justify-between gap-3 p-3 rounded-xl border border-blue-200 bg-white cursor-pointer hover:bg-blue-50/40 transition">
               <div>
                 <span className="block text-xs font-bold text-slate-900">
-                  Show Registration &amp; Affiliation Numbers in Public Header
+                  Show Registration Number in Public Header
                 </span>
                 <span className="block text-[11px] text-slate-500">
                   Toggle visibility directly beneath the organization name in the site header.
