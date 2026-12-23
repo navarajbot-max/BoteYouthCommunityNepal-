@@ -155,7 +155,7 @@ export default function HomeView({
             : heroConfig.ctaSecondaryLabel || (isNepali ? 'सार्वजनिक सूचनाहरू' : 'Public Notices')
         }
         customFirstImage={heroPhoto}
-        showOverlayActions={true}
+        showOverlayActions={false}
         setCurrentTab={setCurrentTab}
       />
 

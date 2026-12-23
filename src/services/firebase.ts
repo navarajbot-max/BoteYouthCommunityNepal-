@@ -6,28 +6,81 @@
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
 import {
   getFirestore,
+  initializeFirestore,
   collection,
   getDocs,
   doc,
   setDoc,
   getDoc,
+  getDocFromServer,
   updateDoc,
   deleteDoc,
   onSnapshot,
   Firestore,
   Unsubscribe
 } from 'firebase/firestore';
+import firebaseAppletConfig from '../../firebase-applet-config.json';
 import { RegisteredMember, KarmaiyaCentralOfficeDetails, CommunityPost, CommunityNotification, CommunityPollConfig, LeaderProfile } from '../types';
 
 export const firebaseConfig = {
-  projectId: "intrepid-container-dghtt",
-  appId: "1:304976336404:web:d63fdefb479092f6e53901",
-  apiKey: "AIzaSyB7IR8RFXQXQQqiyoBMk8KJs2vtBRo7tY4",
-  authDomain: "intrepid-container-dghtt.firebaseapp.com",
-  firestoreDatabaseId: "ai-studio-boteyouthcommuni-33bab8a3-45fd-4fe0-8042-c6c14138a400",
-  storageBucket: "intrepid-container-dghtt.firebasestorage.app",
-  messagingSenderId: "304976336404"
+  projectId: firebaseAppletConfig.projectId,
+  appId: firebaseAppletConfig.appId,
+  apiKey: firebaseAppletConfig.apiKey,
+  authDomain: firebaseAppletConfig.authDomain,
+  firestoreDatabaseId: firebaseAppletConfig.firestoreDatabaseId,
+  storageBucket: firebaseAppletConfig.storageBucket,
+  messagingSenderId: firebaseAppletConfig.messagingSenderId
 };
+
+export enum OperationType {
+  CREATE = 'create',
+  UPDATE = 'update',
+  DELETE = 'delete',
+  LIST = 'list',
+  GET = 'get',
+  WRITE = 'write',
+}
+
+export interface FirestoreErrorInfo {
+  error: string;
+  operationType: OperationType;
+  path: string | null;
+  code?: string;
+}
+
+export function isTransientOfflineError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const code = String((err as { code?: unknown }).code || '');
+  const message = String((err as { message?: unknown }).message || '');
+  return (
+    code === 'unavailable' ||
+    code === 'failed-precondition' ||
+    message.toLowerCase().includes('client is offline') ||
+    message.toLowerCase().includes('could not reach cloud firestore')
+  );
+}
+
+export function logFirestoreError(
+  error: unknown,
+  operationType: OperationType,
+  path: string | null
+): void {
+  const errCode =
+    error && typeof error === 'object' && 'code' in error
+      ? String((error as { code?: unknown }).code || '')
+      : undefined;
+  const errInfo: FirestoreErrorInfo = {
+    error: error instanceof Error ? error.message : String(error),
+    operationType,
+    path,
+    ...(errCode ? { code: errCode } : {})
+  };
+  if (isTransientOfflineError(error)) {
+    console.warn('Firestore temporarily offline:', JSON.stringify(errInfo));
+    return;
+  }
+  console.error('Firestore Error:', JSON.stringify(errInfo));
+}
 
 let app: FirebaseApp | null = null;
 let db: Firestore | null = null;
@@ -46,19 +99,41 @@ export function getFirebaseApp(): FirebaseApp {
 export function getFirestoreDb(): Firestore {
   if (!db) {
     const fApp = getFirebaseApp();
+    const databaseId = firebaseConfig.firestoreDatabaseId;
     try {
-      // Initialize with specific databaseId if provided
-      if (firebaseConfig.firestoreDatabaseId) {
-        db = getFirestore(fApp, firebaseConfig.firestoreDatabaseId);
-      } else {
-        db = getFirestore(fApp);
-      }
+      // Auto-detect long polling prevents [code=unavailable] WebChannel drops behind proxies/iframes
+      db = initializeFirestore(
+        fApp,
+        {
+          experimentalAutoDetectLongPolling: true,
+          experimentalLongPollingOptions: { timeoutSeconds: 20 },
+          ignoreUndefinedProperties: true
+        },
+        databaseId
+      );
     } catch {
-      // Fallback to default firestore instance
-      db = getFirestore(fApp);
+      // Already initialized (e.g. during module reload): retrieve the exact named database
+      db = databaseId ? getFirestore(fApp, databaseId) : getFirestore(fApp);
     }
   }
   return db;
+}
+
+/**
+ * Verifies Cloud Firestore connectivity against an allowed config document without throwing.
+ */
+export async function testFirestoreConnection(): Promise<boolean> {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    return false;
+  }
+  try {
+    const firestore = getFirestoreDb();
+    await getDocFromServer(doc(firestore, 'community_config', 'site_settings'));
+    return true;
+  } catch (error) {
+    logFirestoreError(error, OperationType.GET, 'community_config/site_settings');
+    return false;
+  }
 }
 
 const MEMBERS_COLLECTION = 'community_members';
