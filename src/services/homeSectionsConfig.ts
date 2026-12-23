@@ -20,7 +20,7 @@ export const HOME_SECTION_META: Record<HomeSectionId, HomeSectionMeta> = {
   'story-of-the-bote': {
     id: 'story-of-the-bote',
     label: 'Story of the Bote',
-    description: '7 river systems, traditional roles, Nepal Bote Samaj pillars, and existential threats.'
+    description: '7 river systems, traditional roles, and existential threats.'
   },
   'why-this-matches': {
     id: 'why-this-matches',

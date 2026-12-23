@@ -3774,6 +3774,315 @@ app.delete('/api/admin/donations/:id', verifyAdmin, (req, res) => {
   });
 });
 
+// ==========================================
+// STORY OF THE BOTE (PERSISTED HOMEPAGE SECTION)
+// ==========================================
+const STORY_OF_THE_BOTE_FILE = path.join(DATA_DIR, 'story_of_the_bote.json');
+const ALLOWED_STORY_TABS = new Set([
+  'history',
+  'cultures',
+  'dress',
+  'language',
+  'leaders',
+  'about',
+  'scholarships',
+  'donation',
+  'join',
+  'empower'
+]);
+
+function getDefaultStoryOfTheBote() {
+  return {
+    kickerEn: 'Indigenous Heritage & Identity',
+    kickerNe: 'आदिवासी पहिचान र इतिहास',
+    titleEn: 'Story of the Bote',
+    titleNe: 'बोटे समुदायको कथा',
+    introductionEn:
+      'The Bote are an indigenous community native to seven river systems in Nepal. With a population of roughly 12,000 to 15,000 people, they carry centuries of riparian knowledge alongside a critically endangered ancestral language.',
+    introductionNe:
+      'बोटे समुदाय नेपालका सात प्रमुख नदी प्रणालीहरूसँग पुस्तौँदेखि गाँसिएको आदिम आदिवासी समुदाय हो। करिब १२,००० देखि १५,००० को जनसंख्या रहेको यस समुदायसँग आफ्नै समृद्ध जल–संस्कृति, परम्परागत ज्ञान र अति लोपोन्मुख मातृभाषा छ।',
+    stats: [
+      { valueEn: '7', valueNe: '७', labelEn: 'River Systems in Nepal', labelNe: 'नेपालका प्रमुख नदी प्रणालीहरू', highlight: false },
+      { valueEn: '12,000–15,000', valueNe: '१२,०००–१५,०००', labelEn: 'Estimated Population', labelNe: 'अनुमानित जनसंख्या', highlight: false },
+      { valueEn: '70%+', valueNe: '७०%+', labelEn: 'Without Land Titles', labelNe: 'जग्गाधनी पुर्जाविहीन', highlight: true }
+    ],
+    traditionalRolesHeadingEn: 'Traditional Roles',
+    traditionalRolesHeadingNe: 'परम्परागत भूमिका तथा पेशाहरू',
+    traditionalRoles: [
+      {
+        id: 'role-boatmen',
+        titleEn: 'Boatmen',
+        titleNe: 'डुङ्गा चालक (माझी)',
+        descEn: 'Master navigators ferrying communities across rapid rivers in hand-carved wooden canoes.',
+        descNe: 'हातले कुँदिएका एक-ढुङ्गे काठका डुङ्गामार्फत उर्लँदो नदी पार गराउने पुस्तौँदेखिको सेवा।',
+        tab: 'history'
+      },
+      {
+        id: 'role-fishermen',
+        titleEn: 'Fishermen',
+        titleNe: 'माछा मार्ने (जालकरी)',
+        descEn: 'Stewards of sustainable river fishing guided by seasonal water and ecological knowledge.',
+        descNe: 'दिगो पारम्परिक जाल र नदी पर्यावरणको गहिरो ज्ञानमार्फत जीविकोपार्जन।',
+        tab: 'cultures'
+      },
+      {
+        id: 'role-gold-panners',
+        titleEn: 'Gold Panners',
+        titleNe: 'सुन चाल्ने (पनेरो)',
+        descEn: 'Skilled artisans panning trace river gold along sandy banks using ancestral methods.',
+        descNe: 'नदी किनारको बालुवाबाट परम्परागत प्रविधिद्वारा सुन छान्ने सीप र श्रम।',
+        tab: 'history'
+      },
+      {
+        id: 'role-bamboo-crafts',
+        titleEn: 'Bamboo Crafts',
+        titleNe: 'बाँसका हस्तकला',
+        descEn: 'Weaving woven fishing traps, baskets, and practical household tools from local bamboo.',
+        descNe: 'बाँसबाट माछा राख्ने ढडिया, नाङ्लो, डोको र घरायसी सामग्री निर्माण।',
+        tab: 'dress'
+      },
+      {
+        id: 'role-herb-collection',
+        titleEn: 'Herb Collection',
+        titleNe: 'जडीबुटी संकलन',
+        descEn: 'Gathering wild medicinal plants and forest herbs rooted in generational healing wisdom.',
+        descNe: 'वन तथा नदी तटीय क्षेत्रबाट परम्परागत औषधीय जडीबुटीको पहिचान र संकलन।',
+        tab: 'cultures'
+      }
+    ],
+    pillarsHeadingEn: 'Core Pillars of the Nepal Bote Samaj',
+    pillarsHeadingNe: 'नेपाल बोटे समाजका चार मूल स्तम्भ',
+    pillars: [
+      {
+        id: 'pillar-cultural-heritage',
+        titleEn: 'Cultural Heritage',
+        titleNe: 'सांस्कृतिक सम्पदा',
+        descEn: 'Safeguarding rituals, ancestral music, traditional attire, and indigenous river identity.',
+        descNe: 'जल पूजा, भाषा, परम्परागत पोशाक, गीत र नदी सभ्यताको संरक्षण र प्रवर्द्धन।',
+        tab: 'cultures'
+      },
+      {
+        id: 'pillar-youth-leadership',
+        titleEn: 'Youth Leadership',
+        titleNe: 'युवा नेतृत्व',
+        descEn: 'Preparing the next generation through mentorship, chapters, and civic representation.',
+        descNe: 'नयाँ पुस्तालाई शिक्षा, सीप विकास, डिजिटल पहुँच र नेतृत्व भूमिकामा अगाडि बढाउने।',
+        tab: 'leaders'
+      },
+      {
+        id: 'pillar-community-service',
+        titleEn: 'Community Service',
+        titleNe: 'सामुदायिक सेवा',
+        descEn: 'Delivering mutual aid, disaster relief, scholarships, and grassroots welfare.',
+        descNe: 'विपद् राहत, स्वास्थ्य शिविर, छात्रवृत्ति र पारस्परिक सामुदायिक सहयोग।',
+        tab: 'donation'
+      },
+      {
+        id: 'pillar-advocacy',
+        titleEn: 'Advocacy',
+        titleNe: 'अधिकार तथा पैरवी',
+        descEn: 'Championing land rights, livelihood protections, and indigenous policy representation.',
+        descNe: 'भूमिको अधिकार, परम्परागत पेशाको सुरक्षा र आदिवासी न्यायका लागि सामूहिक आवाज।',
+        tab: 'about'
+      }
+    ],
+    threatsHeadingEn: 'Existential Threats',
+    threatsHeadingNe: 'अस्तित्वमाथिका प्रमुख खतराहरू',
+    existentialThreats: [
+      {
+        id: 'threat-language-loss',
+        titleEn: 'Language Loss',
+        titleNe: 'भाषाको लोप',
+        descEn: 'Intergenerational transmission of the critically endangered Bote language is rapidly declining.',
+        descNe: 'अति लोपोन्मुख बोटे/तराही भाषा बोल्ने वक्ताहरू जेष्ठ नागरिकमा सीमित हुँदै गएको चुनौती।',
+        actionLabelEn: 'Explore lexicon',
+        actionLabelNe: 'भाषा शब्दकोश हेर्नुहोस्',
+        tab: 'language'
+      },
+      {
+        id: 'threat-landlessness',
+        titleEn: 'Landlessness (Over 70% Without Land Titles)',
+        titleNe: 'भूमिहीनता (७०% भन्दा बढी पुर्जाविहीन)',
+        descEn: 'More than seventy percent of Bote households lack formal land titles, threatening long-term security.',
+        descNe: '७० प्रतिशतभन्दा बढी बोटे परिवारहरूसँग स्थायी जग्गाधनी पुर्जा नहुँदा आवास र भविष्य असुरक्षित।',
+        actionLabelEn: 'Support advocacy',
+        actionLabelNe: 'पैरवीमा साथ दिनुहोस्',
+        tab: 'join'
+      },
+      {
+        id: 'threat-fishing-criminalization',
+        titleEn: 'Criminalization of Traditional Fishing',
+        titleNe: 'परम्परागत माछा मार्ने पेशाको अपराधीकरण',
+        descEn: 'Restrictive conservation laws increasingly penalize customary small-scale river fishing livelihoods.',
+        descNe: 'संरक्षित क्षेत्रका कडा नियम र प्रतिबन्धका कारण पुर्ख्यौली जीविकोपार्जन संकटमा।',
+        actionLabelEn: 'See our mission',
+        actionLabelNe: 'हाम्रो अभियान हेर्नुहोस्',
+        tab: 'about'
+      },
+      {
+        id: 'threat-education-access',
+        titleEn: 'Lack of Access to Quality Education',
+        titleNe: 'गुणस्तरीय शिक्षाको अभाव',
+        descEn: 'Economic hardship and geographic marginalization limit equitable access to quality schooling.',
+        descNe: 'आर्थिक अभाव, भौगोलिक दूरी र स्रोतको कमीले उच्च शिक्षामा सीमित पहुँच।',
+        actionLabelEn: 'View scholarships',
+        actionLabelNe: 'छात्रवृत्ति कार्यक्रम',
+        tab: 'scholarships'
+      }
+    ],
+    updatedAt: undefined as string | undefined
+  };
+}
+
+function sanitizeStoryField(raw: unknown, fallback: string, maxLen: number): string {
+  const cleaned = sanitizeText(raw, maxLen);
+  return cleaned.length > 0 ? cleaned : fallback;
+}
+
+function sanitizeStoryTab(raw: unknown, fallback: string): string {
+  return typeof raw === 'string' && ALLOWED_STORY_TABS.has(raw) ? raw : fallback;
+}
+
+function sanitizeStoryOfTheBoteServer(raw: any) {
+  const defaults = getDefaultStoryOfTheBote();
+  if (!raw || typeof raw !== 'object') return defaults;
+
+  const stats =
+    Array.isArray(raw.stats) && raw.stats.length > 0
+      ? raw.stats.slice(0, 6).map((item: any, idx: number) => {
+          const def = defaults.stats[idx] || { valueEn: '', valueNe: '', labelEn: '', labelNe: '', highlight: false };
+          return {
+            valueEn: sanitizeStoryField(item?.valueEn, def.valueEn, 40),
+            valueNe: sanitizeStoryField(item?.valueNe, def.valueNe, 50),
+            labelEn: sanitizeStoryField(item?.labelEn, def.labelEn, 80),
+            labelNe: sanitizeStoryField(item?.labelNe, def.labelNe, 100),
+            highlight: typeof item?.highlight === 'boolean' ? item.highlight : Boolean(def.highlight)
+          };
+        })
+      : defaults.stats;
+
+  const traditionalRoles =
+    Array.isArray(raw.traditionalRoles) && raw.traditionalRoles.length > 0
+      ? raw.traditionalRoles.slice(0, 12).map((item: any, idx: number) => {
+          const def = defaults.traditionalRoles[idx];
+          return {
+            id: sanitizeStoryField(item?.id, def?.id || `role-${idx + 1}`, 60),
+            titleEn: sanitizeStoryField(item?.titleEn, def?.titleEn || `Role ${idx + 1}`, 100),
+            titleNe: sanitizeStoryField(item?.titleNe, def?.titleNe || '', 120),
+            descEn: sanitizeStoryField(item?.descEn, def?.descEn || '', 400),
+            descNe: sanitizeStoryField(item?.descNe, def?.descNe || '', 500),
+            tab: sanitizeStoryTab(item?.tab, def?.tab || 'history')
+          };
+        })
+      : defaults.traditionalRoles;
+
+  const pillars =
+    Array.isArray(raw.pillars) && raw.pillars.length > 0
+      ? raw.pillars.slice(0, 8).map((item: any, idx: number) => {
+          const def = defaults.pillars[idx];
+          return {
+            id: sanitizeStoryField(item?.id, def?.id || `pillar-${idx + 1}`, 60),
+            titleEn: sanitizeStoryField(item?.titleEn, def?.titleEn || `Pillar ${idx + 1}`, 100),
+            titleNe: sanitizeStoryField(item?.titleNe, def?.titleNe || '', 120),
+            descEn: sanitizeStoryField(item?.descEn, def?.descEn || '', 400),
+            descNe: sanitizeStoryField(item?.descNe, def?.descNe || '', 500),
+            tab: sanitizeStoryTab(item?.tab, def?.tab || 'about')
+          };
+        })
+      : defaults.pillars;
+
+  const existentialThreats =
+    Array.isArray(raw.existentialThreats) && raw.existentialThreats.length > 0
+      ? raw.existentialThreats.slice(0, 10).map((item: any, idx: number) => {
+          const def = defaults.existentialThreats[idx];
+          return {
+            id: sanitizeStoryField(item?.id, def?.id || `threat-${idx + 1}`, 60),
+            titleEn: sanitizeStoryField(item?.titleEn, def?.titleEn || `Threat ${idx + 1}`, 140),
+            titleNe: sanitizeStoryField(item?.titleNe, def?.titleNe || '', 180),
+            descEn: sanitizeStoryField(item?.descEn, def?.descEn || '', 500),
+            descNe: sanitizeStoryField(item?.descNe, def?.descNe || '', 600),
+            actionLabelEn: sanitizeStoryField(item?.actionLabelEn, def?.actionLabelEn || 'Learn more', 60),
+            actionLabelNe: sanitizeStoryField(item?.actionLabelNe, def?.actionLabelNe || 'थप हेर्नुहोस्', 80),
+            tab: sanitizeStoryTab(item?.tab, def?.tab || 'about')
+          };
+        })
+      : defaults.existentialThreats;
+
+  return {
+    kickerEn: sanitizeStoryField(raw.kickerEn, defaults.kickerEn, 100),
+    kickerNe: sanitizeStoryField(raw.kickerNe, defaults.kickerNe, 120),
+    titleEn: sanitizeStoryField(raw.titleEn, defaults.titleEn, 140),
+    titleNe: sanitizeStoryField(raw.titleNe, defaults.titleNe, 180),
+    introductionEn: sanitizeStoryField(raw.introductionEn, defaults.introductionEn, 1500),
+    introductionNe: sanitizeStoryField(raw.introductionNe, defaults.introductionNe, 1800),
+    stats,
+    traditionalRolesHeadingEn: sanitizeStoryField(raw.traditionalRolesHeadingEn, defaults.traditionalRolesHeadingEn, 120),
+    traditionalRolesHeadingNe: sanitizeStoryField(raw.traditionalRolesHeadingNe, defaults.traditionalRolesHeadingNe, 150),
+    traditionalRoles,
+    pillarsHeadingEn: sanitizeStoryField(raw.pillarsHeadingEn, defaults.pillarsHeadingEn, 140),
+    pillarsHeadingNe: sanitizeStoryField(raw.pillarsHeadingNe, defaults.pillarsHeadingNe, 160),
+    pillars,
+    threatsHeadingEn: sanitizeStoryField(raw.threatsHeadingEn, defaults.threatsHeadingEn, 140),
+    threatsHeadingNe: sanitizeStoryField(raw.threatsHeadingNe, defaults.threatsHeadingNe, 160),
+    existentialThreats,
+    updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : undefined
+  };
+}
+
+function loadStoryOfTheBoteStore() {
+  try {
+    if (fs.existsSync(STORY_OF_THE_BOTE_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(STORY_OF_THE_BOTE_FILE, 'utf8'));
+      return sanitizeStoryOfTheBoteServer(parsed);
+    }
+  } catch (err) {
+    console.warn('[Story of the Bote] Failed to load, using defaults:', err);
+  }
+  return getDefaultStoryOfTheBote();
+}
+
+app.get('/api/story-of-the-bote', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({
+    success: true,
+    story: loadStoryOfTheBoteStore()
+  });
+});
+
+app.post('/api/admin/story-of-the-bote', verifyAdmin, (req, res) => {
+  const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+  const payload = req.body?.story || req.body;
+  if (!payload || typeof payload !== 'object') {
+    return res.status(400).json({ success: false, error: 'Story payload is required.' });
+  }
+
+  const sanitized = sanitizeStoryOfTheBoteServer({
+    ...payload,
+    updatedAt: new Date().toISOString()
+  });
+
+  try {
+    writeJsonAtomic(STORY_OF_THE_BOTE_FILE, sanitized);
+  } catch (err) {
+    console.error('[Story of the Bote] Failed to persist:', err);
+    return res.status(500).json({ success: false, error: 'Failed to save Story of the Bote.' });
+  }
+
+  logSecurityEvent('ADMIN_STORY_OF_THE_BOTE_UPDATED', clientIp, `Updated Story of the Bote: ${sanitized.titleEn}`);
+
+  broadcastServerEvent({
+    type: 'GLOBAL_UPDATE',
+    scope: 'story_of_the_bote',
+    timestamp: Date.now(),
+    data: sanitized
+  });
+
+  res.json({
+    success: true,
+    story: sanitized
+  });
+});
+
 // Global Express Error Handler Middleware (avoids exposing internal details)
 app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
   console.warn('[Express Error] %s %s:', req.method, req.path, err?.message || err);

@@ -1909,6 +1909,14 @@ export const CommunityDataProvider: React.FC<{ children: React.ReactNode }> = ({
             } catch {}
           }
           break;
+        case 'story_of_the_bote':
+          if (payload && typeof payload === 'object') {
+            try {
+              localStorage.setItem('bycn_story_of_the_bote_v1', JSON.stringify(payload));
+            } catch {}
+            window.dispatchEvent(new CustomEvent('bycn_story_of_the_bote_updated', { detail: payload }));
+          }
+          break;
         case 'site_identity':
           if (payload) {
             const incomingFlagUrl = String(payload.headerFlagUrl ?? payload.header_flag_url ?? '').trim();
