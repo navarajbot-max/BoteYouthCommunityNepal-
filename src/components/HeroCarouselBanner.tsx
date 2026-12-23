@@ -213,7 +213,7 @@ export default function HeroCarouselBanner({
 
         {/* Text Overlaid DIRECTLY on Top of the Background Image — NO Bounding Box, NO Card */}
         <div className="relative z-10 w-full max-w-7xl mx-auto px-5 sm:px-14 lg:px-20 pt-24 pb-20 sm:pb-24 lg:pb-28">
-          <div className="max-w-3xl space-y-2.5 sm:space-y-3.5 bycn-option-entrance">
+          <div className="banner-text max-w-3xl space-y-2.5 sm:space-y-3.5 bycn-option-entrance">
             <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold tracking-wide text-amber-200 drop-shadow-[0_2px_6px_rgba(0,0,0,0.65)]">
               <NepaliPennantAccent size={18} className="shrink-0" />
               <span>{isNepali ? 'कर्मैया, सर्लाही • नेपाल' : 'Karmaiya, Sarlahi • Nepal'}</span>
