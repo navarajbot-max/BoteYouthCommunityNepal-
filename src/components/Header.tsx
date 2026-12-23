@@ -159,16 +159,11 @@ export default function Header({
                 const rawRegNo =
                   (siteIdentity?.organizationRegistrationNo || '').trim() ||
                   (centralOffice?.daoRegistrationNo ? centralOffice.daoRegistrationNo.split('(')[0].trim() : '');
-                const rawAffilNo =
-                  (siteIdentity?.organizationAffiliationNo || '').trim() ||
-                  (centralOffice?.swcAffiliationNo ? centralOffice.swcAffiliationNo.split('(')[0].trim() : '');
 
                 const regLabel = rawRegNo ? formatBilingualText(rawRegNo, lang) : '';
-                const affilLabel = rawAffilNo ? formatBilingualText(rawAffilNo, lang) : '';
                 const metaParts: string[] = [];
                 if (estLabel) metaParts.push(estLabel);
                 if (showNumbers && regLabel) metaParts.push(regLabel);
-                if (showNumbers && affilLabel) metaParts.push(affilLabel);
 
                 if (metaParts.length > 0) {
                   return (
