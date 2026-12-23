@@ -136,7 +136,7 @@
     flex-wrap: nowrap;
     width: max-content;
     will-change: transform;
-    animation: bycn-ticker-scroll 30s linear infinite;
+    animation: bycn-ticker-scroll 65s linear infinite;
   }
 
   .bycn-ticker-half {
@@ -278,7 +278,10 @@ input[type="range"].timeline-scrubber::-moz-range-thumb {
   }
 
   .bycn-ticker-track {
-    animation: bycn-ticker-scroll 38s linear infinite !important;
+    animation-name: bycn-ticker-scroll !important;
+    animation-timing-function: linear !important;
+    animation-iteration-count: infinite !important;
+    animation-duration: var(--bycn-ticker-duration, 75s) !important;
   }
 
   .bycn-ticker-wrapper:hover .bycn-ticker-track,

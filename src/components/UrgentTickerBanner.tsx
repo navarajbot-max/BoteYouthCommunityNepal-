@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Megaphone, X, ArrowRight, Pause, Play } from 'lucide-react';
 import { CommunityPost, LiveTickerAlert, TabType } from '../types';
 import { communityRepository, isPostExpired } from '../services/communityRepository';
@@ -28,6 +28,8 @@ export default function UrgentTickerBanner({
     communityRepository.getLiveTickerAlerts()
   );
   const [isPaused, setIsPaused] = useState(false);
+  const [durationSeconds, setDurationSeconds] = useState(65);
+  const halfRef = useRef<HTMLDivElement | null>(null);
   const [barDismissed, setBarDismissed] = useState<boolean>(() => {
     try {
       return sessionStorage.getItem(DISMISS_ALL_KEY) === '1';
@@ -95,6 +97,29 @@ export default function UrgentTickerBanner({
 
     return list;
   }, [liveAlerts, posts, dismissedIds, isNepali, setCurrentTab, onOpenNotice]);
+
+  // Calibrate scroll speed to a comfortable constant reading pace (~36 px/s mobile, ~42 px/s desktop)
+  useEffect(() => {
+    const el = halfRef.current;
+    if (!el || barDismissed || items.length === 0) return;
+
+    const recalc = () => {
+      const width = el.scrollWidth || el.getBoundingClientRect().width;
+      if (!width) return;
+      const pxPerSec = window.innerWidth < 640 ? 36 : 42;
+      const next = Math.max(45, Math.min(240, Math.round(width / pxPerSec)));
+      setDurationSeconds(next);
+    };
+
+    recalc();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(recalc) : null;
+    if (ro) ro.observe(el);
+    window.addEventListener('resize', recalc);
+    return () => {
+      if (ro) ro.disconnect();
+      window.removeEventListener('resize', recalc);
+    };
+  }, [items, barDismissed, isNepali]);
 
   if (barDismissed || items.length === 0) return null;
 
@@ -168,8 +193,14 @@ export default function UrgentTickerBanner({
         <div
           className="bycn-ticker-track items-center"
           data-paused={isPaused ? 'true' : 'false'}
+          style={
+            {
+              animationDuration: `${durationSeconds}s`,
+              '--bycn-ticker-duration': `${durationSeconds}s`
+            } as React.CSSProperties
+          }
         >
-          <div className="bycn-ticker-half">
+          <div ref={halfRef} className="bycn-ticker-half">
             {repeatedItems.map((item, idx) =>
               renderTickerItem(item, `a-${item.id}-${idx}`)
             )}
