@@ -30,6 +30,7 @@ export type TabType =
 
 export type HomeSectionId =
   | 'about-and-purpose'
+  | 'story-of-the-bote'
   | 'why-this-matches'
   | 'heritage-empowerment'
   | 'our-four-pillars'

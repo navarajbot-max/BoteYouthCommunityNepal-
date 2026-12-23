@@ -46,6 +46,7 @@ import LiveMetricsStrip from '../components/LiveMetricsStrip';
 import InteractiveTimelineSlider from '../components/InteractiveTimelineSlider';
 import QuickMembershipContactSection from '../components/QuickMembershipContactSection';
 import HeroCarouselBanner from '../components/HeroCarouselBanner';
+import StoryOfTheBoteSection from '../components/StoryOfTheBoteSection';
 
 interface HomeViewProps {
   setCurrentTab: (tab: TabType) => void;
@@ -230,6 +231,21 @@ export default function HomeView({
             </div>
           </div>
         </section>
+      ),
+
+      /* 1b. Story of the Bote */
+      'story-of-the-bote': () => (
+        <div key={section.id} className={pad}>
+          <StoryOfTheBoteSection
+            setCurrentTab={setCurrentTab}
+            kickerEn={section.kickerEn}
+            kickerNe={section.kickerNe}
+            titleEn={section.titleEn}
+            titleNe={section.titleNe}
+            subtitleEn={section.subtitleEn}
+            subtitleNe={section.subtitleNe}
+          />
+        </div>
       ),
 
       /* 2. Why This Platform Is Special */

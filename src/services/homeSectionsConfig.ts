@@ -17,6 +17,11 @@ export const HOME_SECTION_META: Record<HomeSectionId, HomeSectionMeta> = {
     label: 'Our Introduction',
     description: 'Introduction, objectives, and key community programs grid.'
   },
+  'story-of-the-bote': {
+    id: 'story-of-the-bote',
+    label: 'Story of the Bote',
+    description: '7 river systems, traditional roles, Nepal Bote Samaj pillars, and existential threats.'
+  },
   'why-this-matches': {
     id: 'why-this-matches',
     label: 'Why This Platform Is Special',
@@ -80,8 +85,22 @@ export const DEFAULT_HOME_SECTIONS: HomeSectionConfig[] = [
     spacing: 'normal'
   },
   {
-    id: 'why-this-matches',
+    id: 'story-of-the-bote',
     order: 1,
+    visible: true,
+    kickerEn: 'Indigenous Heritage & Identity',
+    kickerNe: 'आदिवासी पहिचान र इतिहास',
+    titleEn: 'Story of the Bote',
+    titleNe: 'बोटे समुदायको कथा',
+    subtitleEn:
+      'The Bote are an indigenous community native to seven river systems in Nepal. With a population of roughly 12,000 to 15,000 people, they carry centuries of riparian knowledge alongside a critically endangered ancestral language.',
+    subtitleNe:
+      'बोटे समुदाय नेपालका सात प्रमुख नदी प्रणालीहरूसँग पुस्तौँदेखि गाँसिएको आदिम आदिवासी समुदाय हो। करिब १२,००० देखि १५,००० को जनसंख्या रहेको यस समुदायसँग आफ्नै समृद्ध जल–संस्कृति, परम्परागत ज्ञान र अति लोपोन्मुख मातृभाषा छ।',
+    spacing: 'normal'
+  },
+  {
+    id: 'why-this-matches',
+    order: 2,
     visible: true,
     kickerEn: 'Why This Platform Is Special',
     kickerNe: 'किन यो प्लेटफर्म विशेष छ',
@@ -93,7 +112,7 @@ export const DEFAULT_HOME_SECTIONS: HomeSectionConfig[] = [
   },
   {
     id: 'heritage-empowerment',
-    order: 2,
+    order: 3,
     visible: true,
     kickerEn: 'Heritage & Youth Action',
     kickerNe: 'सम्पदा र युवा अभियान',
@@ -107,7 +126,7 @@ export const DEFAULT_HOME_SECTIONS: HomeSectionConfig[] = [
   },
   {
     id: 'our-four-pillars',
-    order: 3,
+    order: 4,
     visible: true,
     kickerEn: 'Our Four Pillars',
     kickerNe: 'हाम्रा चार आधार स्तम्भ',
@@ -119,7 +138,7 @@ export const DEFAULT_HOME_SECTIONS: HomeSectionConfig[] = [
   },
   {
     id: 'program-metrics',
-    order: 4,
+    order: 5,
     visible: true,
     kickerEn: 'NSO Census 2021 & Live Registry',
     kickerNe: 'राष्ट्रिय जनगणना २०२१ तथा प्रत्यक्ष अभिलेख',
@@ -131,7 +150,7 @@ export const DEFAULT_HOME_SECTIONS: HomeSectionConfig[] = [
   },
   {
     id: 'historical-timeline',
-    order: 5,
+    order: 6,
     visible: true,
     kickerEn: 'Interactive Archive',
     kickerNe: 'ऐतिहासिक अभिलेख',
@@ -143,7 +162,7 @@ export const DEFAULT_HOME_SECTIONS: HomeSectionConfig[] = [
   },
   {
     id: 'stories-that-matter',
-    order: 6,
+    order: 7,
     visible: true,
     kickerEn: 'Stories That Matter',
     kickerNe: 'महत्त्वपूर्ण कथा र गतिविधि',
@@ -155,7 +174,7 @@ export const DEFAULT_HOME_SECTIONS: HomeSectionConfig[] = [
   },
   {
     id: 'community-leadership',
-    order: 7,
+    order: 8,
     visible: true,
     kickerEn: 'Youth & Elders',
     kickerNe: 'युवा तथा समुदाय प्रतिनिधि',
@@ -169,7 +188,7 @@ export const DEFAULT_HOME_SECTIONS: HomeSectionConfig[] = [
   },
   {
     id: 'contact-join-section',
-    order: 8,
+    order: 9,
     visible: true,
     kickerEn: 'Get Involved',
     kickerNe: 'सहभागिता तथा सम्पर्क',
@@ -181,7 +200,7 @@ export const DEFAULT_HOME_SECTIONS: HomeSectionConfig[] = [
   },
   {
     id: 'notices-and-resources',
-    order: 9,
+    order: 10,
     visible: true,
     kickerEn: 'Updates & Downloads',
     kickerNe: 'सूचना तथा डाउनलोड',

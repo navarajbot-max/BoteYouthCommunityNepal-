@@ -8,6 +8,7 @@ import { TabType } from '../types';
 import { Compass, Flame, Shield, ArrowRight, Anchor, Clock } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import InteractiveHistoryTimeline from '../components/InteractiveHistoryTimeline';
+import StoryOfTheBoteSection from '../components/StoryOfTheBoteSection';
 
 interface HistoryViewProps {
   setCurrentTab: (tab: TabType) => void;
@@ -33,6 +34,9 @@ export default function HistoryView({ setCurrentTab }: HistoryViewProps) {
             : 'Trace the ancient evolutionary timeline of the Bote people of Sarlahi, Nepal — from navigating rapid river rapids in handcrafted single-log dugouts to organizing modern youth leadership initiatives.'}
         </p>
       </div>
+
+      {/* Story of the Bote: Intro, Traditional Roles, Nepal Bote Samaj Pillars & Existential Threats */}
+      <StoryOfTheBoteSection setCurrentTab={setCurrentTab} showHistoryLink={false} />
 
       {/* Feature Section: The Architecture of Ek-Dunge Nau */}
       <div className="bg-white rounded-3xl p-8 sm:p-10 border border-slate-200 shadow-sm space-y-6">
