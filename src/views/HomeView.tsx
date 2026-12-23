@@ -24,7 +24,10 @@ import {
   MapPin,
   CheckCircle2,
   Globe,
-  ExternalLink
+  ExternalLink,
+  ShieldCheck,
+  Shirt,
+  Newspaper
 } from 'lucide-react';
 import { CommunityPost, LeaderProfile, TabType } from '../types';
 import { useCommunityData } from '../context/CommunityDataContext';
@@ -88,7 +91,7 @@ export default function HomeView({
   onSelectLeader,
   onOpenNotice
 }: HomeViewProps) {
-  const { posts, timelineEvents, leaders } = useCommunityData();
+  const { posts, timelineEvents, leaders, pillarsConfig } = useCommunityData();
   const { isNepali } = useLanguage();
   const [heroConfig, setHeroConfig] = useState(() => communityRepository.getHeroConfig().data);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
@@ -152,7 +155,7 @@ export default function HomeView({
             : heroConfig.ctaSecondaryLabel || (isNepali ? 'सार्वजनिक सूचनाहरू' : 'Public Notices')
         }
         customFirstImage={heroPhoto}
-        showOverlayActions={false}
+        showOverlayActions={true}
         setCurrentTab={setCurrentTab}
       />
 
@@ -224,6 +227,355 @@ export default function HomeView({
             </div>
           </div>
         </section>
+
+      {/* Why This Matches — Trust, Access & Community Value */}
+      <section id="why-this-matches" className="space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-[#DC143C] dark:text-rose-400">
+              {isNepali ? 'किन यो प्लेटफर्म विशेष छ' : 'Why This Matches'}
+            </p>
+            <h2 className="font-display font-bold text-xl sm:text-2xl text-[#003893] dark:text-sky-300 mt-0.5">
+              {isNepali
+                ? 'विश्वासनीय समुदाय, सुरक्षित अभिलेख र प्रत्यक्ष पहुँच'
+                : 'Built for Heritage, Transparency & Action'}
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={() => setCurrentTab('about')}
+            className="text-sm font-semibold text-[#DC143C] dark:text-rose-400 inline-flex items-center gap-1 hover:underline active:scale-[0.98] transition cursor-pointer"
+          >
+            <span>{isNepali ? 'हाम्रो मिशन हेर्नुहोस्' : 'Explore mission'}</span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {[
+            {
+              tab: 'digital-id' as TabType,
+              title: isNepali ? 'प्रमाणित डिजिटल परिचयपत्र' : 'Verified Digital ID',
+              desc: isNepali
+                ? 'दर्ता भएका सदस्यका लागि आधिकारिक ISO ID-1 कार्ड डाउनलोड र प्रमाणीकरण।'
+                : 'Instant ISO ID-1 member cards with verified organization credentials.',
+              icon: <ShieldCheck className="w-5 h-5 text-[#003893] dark:text-sky-400" />,
+              accent: 'border-t-[#003893]'
+            },
+            {
+              tab: 'language' as TabType,
+              title: isNepali ? 'द्विभाषिक नेपाली / अंग्रेजी' : 'Bilingual EN / नेपाली',
+              desc: isNepali
+                ? 'तराही बोटे शब्दकोश सहित सम्पूर्ण वेबसाइट नेपाली र अंग्रेजीमा उपलब्ध।'
+                : 'Switch seamlessly between English and Nepali across every page and tool.',
+              icon: <Globe className="w-5 h-5 text-[#DC143C]" />,
+              accent: 'border-t-[#DC143C]'
+            },
+            {
+              tab: 'donation' as TabType,
+              title: isNepali ? 'पारदर्शी सहयोग र QR' : 'Direct Bank & QR Giving',
+              desc: isNepali
+                ? 'बैंक खाता, eSewa, Khalti तथा आधिकारिक QR कोडमार्फत सुरक्षित सहयोग।'
+                : 'Verified bank transfer details, digital wallets, and live QR support.',
+              icon: <HeartHandshake className="w-5 h-5 text-[#003893] dark:text-sky-400" />,
+              accent: 'border-t-[#003893]'
+            },
+            {
+              tab: 'history' as TabType,
+              title: isNepali ? 'युवा नेतृत्व सम्पदा अभिलेख' : 'Living River Archive',
+              desc: isNepali
+                ? 'बागमती र नारायणी नदी किनारका इतिहास, रीतिरिवाज र डुङ्गा कला संरक्षण।'
+                : 'Safeguarding Bagmati river history, oral stories, and canoe craftsmanship.',
+              icon: <Landmark className="w-5 h-5 text-[#DC143C]" />,
+              accent: 'border-t-[#DC143C]'
+            }
+          ].map((item) => (
+            <button
+              key={item.tab}
+              type="button"
+              onClick={() => setCurrentTab(item.tab)}
+              className={`group rounded-xl border border-slate-200 dark:border-slate-800 border-t-4 ${item.accent} bg-white dark:bg-slate-900 p-5 text-left space-y-2.5 shadow-xs hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] transition-all cursor-pointer`}
+            >
+              <div className="flex items-center justify-between">
+                <span className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800">{item.icon}</span>
+                <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-[#DC143C] group-hover:translate-x-0.5 transition-all" />
+              </div>
+              <h3 className="font-display font-bold text-base text-slate-900 dark:text-slate-100">
+                {item.title}
+              </h3>
+              <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                {item.desc}
+              </p>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* Our Four Pillars — Powered by Admin-Editable pillarsConfig */}
+      <section id="our-four-pillars" className="space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div className="max-w-2xl">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#DC143C] dark:text-rose-400">
+              {isNepali ? 'हाम्रा चार आधार स्तम्भ' : 'Our Four Pillars'}
+            </p>
+            <h2 className="font-display font-bold text-xl sm:text-2xl text-[#003893] dark:text-sky-300 mt-0.5">
+              {isNepali
+                ? translateStringToNepali(pillarsConfig?.title || 'Heritage Preserved, Generation Empowered')
+                : pillarsConfig?.title || 'Heritage Preserved, Generation Empowered'}
+            </h2>
+            <p className="text-sm text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
+              {isNepali
+                ? translateStringToNepali(
+                    pillarsConfig?.desc ||
+                      'From the banks of the Bagmati River in Karmaiya, Sarlahi to settlements across inner-Terai Nepal, our community unites to protect indigenous identity.'
+                  )
+                : pillarsConfig?.desc ||
+                  'From the banks of the Bagmati River in Karmaiya, Sarlahi to settlements across inner-Terai Nepal, our community unites to protect indigenous identity.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setCurrentTab('cultures')}
+            className="text-sm font-semibold text-[#DC143C] dark:text-rose-400 inline-flex items-center gap-1 hover:underline active:scale-[0.98] transition cursor-pointer"
+          >
+            <span>{isNepali ? 'सम्पदा अन्वेषण गर्नुहोस्' : 'Explore heritage'}</span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {[
+            {
+              num: isNepali ? '०१' : '01',
+              tab: 'history' as TabType,
+              title: isNepali
+                ? translateStringToNepali(pillarsConfig?.p1Title || 'Bote History & Origins')
+                : pillarsConfig?.p1Title || 'Bote History & Origins',
+              desc: isNepali
+                ? translateStringToNepali(
+                    pillarsConfig?.p1Desc ||
+                      'The legend of the tree trunk origin, river ferry kings, and the single-log dugout canoe.'
+                  )
+                : pillarsConfig?.p1Desc ||
+                  'The legend of the tree trunk origin, river ferry kings, and the single-log dugout canoe.',
+              icon: <Landmark className="w-5 h-5 text-[#003893] dark:text-sky-400" />
+            },
+            {
+              num: isNepali ? '०२' : '02',
+              tab: 'cultures' as TabType,
+              title: isNepali
+                ? translateStringToNepali(pillarsConfig?.p2Title || 'Cultures & River Rituals')
+                : pillarsConfig?.p2Title || 'Cultures & River Rituals',
+              desc: isNepali
+                ? translateStringToNepali(
+                    pillarsConfig?.p2Desc ||
+                      'Sansari Devi Puja, Jal Puja, Maghe Sankranti boat races, and animist water worship.'
+                  )
+                : pillarsConfig?.p2Desc ||
+                  'Sansari Devi Puja, Jal Puja, Maghe Sankranti boat races, and animist water worship.',
+              icon: <Sparkles className="w-5 h-5 text-[#DC143C]" />
+            },
+            {
+              num: isNepali ? '०३' : '03',
+              tab: 'language' as TabType,
+              title: isNepali
+                ? translateStringToNepali(pillarsConfig?.p3Title || 'Bote Language (Tarahi)')
+                : pillarsConfig?.p3Title || 'Bote Language (Tarahi)',
+              desc: isNepali
+                ? translateStringToNepali(
+                    pillarsConfig?.p3Desc ||
+                      'Save the endangered Tarahi Bote dialect with a searchable community lexicon.'
+                  )
+                : pillarsConfig?.p3Desc ||
+                  'Save the endangered Tarahi Bote dialect with a searchable community lexicon.',
+              icon: <BookOpen className="w-5 h-5 text-[#003893] dark:text-sky-400" />
+            },
+            {
+              num: isNepali ? '०४' : '04',
+              tab: 'dress' as TabType,
+              title: isNepali
+                ? translateStringToNepali(pillarsConfig?.p4Title || 'Culture Dress & Jewelry')
+                : pillarsConfig?.p4Title || 'Culture Dress & Jewelry',
+              desc: isNepali
+                ? translateStringToNepali(
+                    pillarsConfig?.p4Desc ||
+                      'Traditional Gunya, Cholo, Hansuli necklaces, Bulaki nose rings, and Kalli anklets.'
+                  )
+                : pillarsConfig?.p4Desc ||
+                  'Traditional Gunya, Cholo, Hansuli necklaces, Bulaki nose rings, and Kalli anklets.',
+              icon: <Shirt className="w-5 h-5 text-[#DC143C]" />
+            }
+          ].map((pillar) => (
+            <button
+              key={pillar.tab}
+              type="button"
+              onClick={() => setCurrentTab(pillar.tab)}
+              className="group rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 text-left flex flex-col justify-between gap-4 shadow-xs hover:shadow-md hover:border-[#003893]/50 dark:hover:border-sky-500/40 active:scale-[0.98] transition-all cursor-pointer"
+            >
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700">
+                    {pillar.icon}
+                  </span>
+                  <span className="font-display font-extrabold text-2xl text-slate-200 dark:text-slate-700 group-hover:text-[#DC143C]/40 transition-colors tabular-nums">
+                    {pillar.num}
+                  </span>
+                </div>
+                <h3 className="font-display font-bold text-base sm:text-lg text-[#003893] dark:text-sky-300 leading-snug">
+                  {pillar.title}
+                </h3>
+                <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                  {pillar.desc}
+                </p>
+              </div>
+              <span className="text-xs font-bold text-[#DC143C] dark:text-rose-400 inline-flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+                <span>{isNepali ? 'अझै हेर्नुहोस्' : 'Read more'}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* Stories That Matter — Featured Community Updates & Heritage Stories */}
+      <section id="stories-that-matter" className="space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-[#DC143C] dark:text-rose-400 inline-flex items-center gap-1.5">
+              <Newspaper className="w-3.5 h-3.5" />
+              <span>{isNepali ? 'महत्त्वपूर्ण कथा र गतिविधि' : 'Stories That Matter'}</span>
+            </p>
+            <h2 className="font-display font-bold text-xl sm:text-2xl text-[#003893] dark:text-sky-300 mt-0.5">
+              {isNepali ? 'समुदायका पछिल्ला कथा र पहलहरू' : 'Voices, Culture & Living Impact'}
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={() => setCurrentTab('notices')}
+            className="text-sm font-semibold text-[#DC143C] dark:text-rose-400 inline-flex items-center gap-1 hover:underline active:scale-[0.98] transition cursor-pointer"
+          >
+            <span>{isNepali ? 'सबै कथा र सूचना' : 'View all stories'}</span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          {latestNotices.length >= 3
+            ? latestNotices.slice(0, 3).map((story, idx) => {
+                const fallbackImg = GALLERY_PHOTOS[idx % GALLERY_PHOTOS.length].src;
+                const storyTitle = isNepali && story.titleNepali ? story.titleNepali : story.title;
+                const storySummary =
+                  story.summary ||
+                  (isNepali && story.contentNepali ? story.contentNepali : story.content) ||
+                  '';
+                const storyImg =
+                  story.eventBanner?.trim() || story.photos?.[0]?.trim() || fallbackImg;
+                return (
+                  <button
+                    key={story.id}
+                    type="button"
+                    onClick={() => (onOpenNotice ? onOpenNotice(story) : setCurrentTab('notices'))}
+                    className="group rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-left flex flex-col shadow-xs hover:shadow-md hover:-translate-y-0.5 active:scale-[0.99] transition-all cursor-pointer"
+                  >
+                    <div className="relative aspect-[16/10] bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                      <img
+                        src={storyImg}
+                        alt={storyTitle}
+                        loading="lazy"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                      <span className="sr-only">{getNoticeCategory(story)}</span>
+                    </div>
+                    <div className="p-5 flex-1 flex flex-col justify-between gap-3">
+                      <div className="space-y-1.5">
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-[#DC143C] dark:text-rose-400">
+                          {story.publishedDate || story.createdAt?.slice(0, 10) || (isNepali ? 'समुदाय कथा' : 'Community Story')}
+                        </p>
+                        <h3 className="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-slate-100 line-clamp-2 group-hover:text-[#003893] dark:group-hover:text-sky-300 transition-colors">
+                          {storyTitle}
+                        </h3>
+                        <p className="text-sm text-slate-600 dark:text-slate-300 line-clamp-3 leading-relaxed">
+                          {storySummary}
+                        </p>
+                      </div>
+                      <span className="text-xs font-bold text-[#003893] dark:text-sky-400 inline-flex items-center gap-1 pt-1">
+                        <span>{isNepali ? 'पूरा पढ्नुहोस्' : 'Read full story'}</span>
+                        <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                      </span>
+                    </div>
+                  </button>
+                );
+              })
+            : [
+                {
+                  tab: 'history' as TabType,
+                  img: '/images/timeline_canoe_craft.jpg',
+                  kicker: isNepali ? 'सम्पदा कथा' : 'Heritage Story',
+                  title: isNepali
+                    ? 'एक-ढुङ्गे काठको डुङ्गा र नदी कौशलको संरक्षण'
+                    : 'Keepers of the Single-Log Canoe Tradition',
+                  desc: isNepali
+                    ? 'पुस्तौँदेखि हस्तान्तरण हुँदै आएको डुङ्गा निर्माण कला र बागमती नदी ज्ञान अभिलेखीकरण।'
+                    : 'Documenting ancestral Ek-Dunge Nau craftsmanship and river navigation along the Bagmati.'
+                },
+                {
+                  tab: 'cultures' as TabType,
+                  img: '/images/timeline_river_festival.jpg',
+                  kicker: isNepali ? 'सांस्कृतिक उत्सव' : 'Culture & Rituals',
+                  title: isNepali
+                    ? 'जल पूजा र नदी संरक्षणमा युवाको ऐक्यबद्धता'
+                    : 'Sacred Jal Puja & Community River Stewardship',
+                  desc: isNepali
+                    ? 'पवित्र नदीको पूजा, मौलिक लोकगीत र वातावरण संरक्षणमा बोटे युवाहरूको सक्रिय भूमिका।'
+                    : 'Honoring sacred water rites while leading seasonal river cleanup and cultural festivals.'
+                },
+                {
+                  tab: 'scholarships' as TabType,
+                  img: '/images/timeline_youth_council.jpg',
+                  kicker: isNepali ? 'शिक्षा र नेतृत्व' : 'Youth & Education',
+                  title: isNepali
+                    ? 'बोटे विद्यार्थीका लागि छात्रवृत्ति र नेतृत्व अभियान'
+                    : 'Opening Doors Through Youth Scholarships',
+                  desc: isNepali
+                    ? 'विद्यालय र उच्च शिक्षा अध्ययनरत विद्यार्थीलाई आर्थिक तथा शैक्षिक मार्गदर्शन सहयोग।'
+                    : 'Supporting first-generation Bote students with grants, mentoring, and leadership workshops.'
+                }
+              ].map((story) => (
+                <button
+                  key={story.tab}
+                  type="button"
+                  onClick={() => setCurrentTab(story.tab)}
+                  className="group rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-left flex flex-col shadow-xs hover:shadow-md hover:-translate-y-0.5 active:scale-[0.99] transition-all cursor-pointer"
+                >
+                  <div className="relative aspect-[16/10] bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                    <img
+                      src={story.img}
+                      alt={story.title}
+                      loading="lazy"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                  </div>
+                  <div className="p-5 flex-1 flex flex-col justify-between gap-3">
+                    <div className="space-y-1.5">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-[#DC143C] dark:text-rose-400">
+                        {story.kicker}
+                      </p>
+                      <h3 className="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-slate-100 group-hover:text-[#003893] dark:group-hover:text-sky-300 transition-colors">
+                        {story.title}
+                      </h3>
+                      <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                        {story.desc}
+                      </p>
+                    </div>
+                    <span className="text-xs font-bold text-[#003893] dark:text-sky-400 inline-flex items-center gap-1 pt-1">
+                      <span>{isNepali ? 'थप पढ्नुहोस्' : 'Explore story'}</span>
+                      <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                    </span>
+                  </div>
+                </button>
+              ))}
+        </div>
+      </section>
 
       {/* Live Metrics & Community Counters (moved higher up in the layout) */}
       <section id="program-metrics" className="space-y-2.5">

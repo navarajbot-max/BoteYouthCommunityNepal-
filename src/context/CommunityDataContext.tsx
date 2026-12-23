@@ -128,7 +128,33 @@ export interface SiteIdentityConfig {
   headerFlagExplicitlyReset?: boolean;
   navigationMenu?: NavigationMenuItem[];
   organizationRegistrationDate?: string;
+  organizationEstablishmentDate?: string;
+  organizationEstablishmentDateNe?: string;
+  organizationRegistrationNo?: string;
+  organizationAffiliationNo?: string;
+  showOrgNumbersInHeader?: boolean;
   developerCredit?: string;
+  developerCreditUrl?: string;
+  showDeveloperCredit?: boolean;
+  copyrightHolder?: string;
+  copyrightHolderNe?: string;
+  copyrightStartYear?: string;
+  copyrightDynamicYear?: boolean;
+  copyrightCustomYear?: string;
+  copyrightCustomText?: string;
+  copyrightCustomTextNe?: string;
+  copyrightAllRightsText?: string;
+  copyrightAllRightsTextNe?: string;
+  copyrightRightsText?: string;
+  copyrightRightsTextNe?: string;
+  showRegistrationDetails?: boolean;
+  footerDescription?: string;
+  footerDescriptionNe?: string;
+  showSocialLinksInFooter?: boolean;
+  showAdminShortcutInFooter?: boolean;
+  systemNoticeEnabled?: boolean;
+  systemNoticeText?: string;
+  systemNoticeTextNe?: string;
 }
 
 const DEFAULT_BENTO_CONFIG: BentoConfig = {
@@ -177,7 +203,33 @@ const DEFAULT_SITE_IDENTITY: SiteIdentityConfig = {
   googleSiteVerificationCode: 'ZZ8jKxT9NeljW8zcOXO1HjIn5-weF8pC0qVd4hsZoEw',
   favicon: DEFAULT_LOGO_URL,
   organizationRegistrationDate: '',
-  developerCredit: 'Developed by Navaraj Bot'
+  organizationEstablishmentDate: '',
+  organizationEstablishmentDateNe: '',
+  organizationRegistrationNo: '',
+  organizationAffiliationNo: '',
+  showOrgNumbersInHeader: true,
+  developerCredit: 'Developed by Navaraj Bot',
+  developerCreditUrl: '',
+  showDeveloperCredit: true,
+  copyrightHolder: 'Bote Youth Community Nepal',
+  copyrightHolderNe: 'बोटे युवा समुदाय नेपाल',
+  copyrightStartYear: '',
+  copyrightDynamicYear: true,
+  copyrightCustomYear: '',
+  copyrightCustomText: '',
+  copyrightCustomTextNe: '',
+  copyrightAllRightsText: 'All Rights Reserved.',
+  copyrightAllRightsTextNe: 'सर्वाधिकार सुरक्षित।',
+  copyrightRightsText: 'Honoring Indigenous Water Traditions.',
+  copyrightRightsTextNe: 'आदिवासी जल परम्पराको सम्मान।',
+  showRegistrationDetails: true,
+  footerDescription: 'Official bilingual civic & cultural portal safeguarding Bagmati river heritage, revitalizing the Tarahi Bote dialect, and connecting members nationwide.',
+  footerDescriptionNe: 'बागमती तथा नारायणी नदी तटीय बोटे आदिवासी सम्पदा, तराही भाषा संरक्षण र युवा नेतृत्व सशक्तीकरणको आधिकारिक द्विभाषिक पोर्टल।',
+  showSocialLinksInFooter: true,
+  showAdminShortcutInFooter: true,
+  systemNoticeEnabled: false,
+  systemNoticeText: '',
+  systemNoticeTextNe: ''
 };
 
 const DEFAULT_CUSTOM_DOMAINS: CustomDomainConfig = {

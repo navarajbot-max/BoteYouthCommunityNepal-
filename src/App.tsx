@@ -25,9 +25,8 @@ import ThemeCustomizerModal from './components/ThemeCustomizerModal';
 import LeadershipModal from './components/LeadershipModal';
 import ScrollProgressBar from './components/ScrollProgressBar';
 
-// Eager views for instant load & zero dynamic-fetch failure on critical routes
+// Eager view for instant load on the primary landing route
 import HomeView from './views/HomeView';
-import AdminPanelView from './views/AdminPanelView';
 
 // Retry wrapper for lazy-loaded routes to survive transient proxy/network drops
 function lazyWithRetry<T extends React.ComponentType<any>>(
@@ -50,7 +49,8 @@ function lazyWithRetry<T extends React.ComponentType<any>>(
   });
 }
 
-// Lazy-loaded feature & heritage views
+// Lazy-loaded feature, heritage & admin views
+const AdminPanelView = lazyWithRetry(() => import('./views/AdminPanelView'));
 const NoticesView = lazyWithRetry(() => import('./views/NoticesView'));
 const TimelineView = lazyWithRetry(() => import('./views/TimelineView'));
 const CommunityView = lazyWithRetry(() => import('./views/CommunityView'));
@@ -220,6 +220,22 @@ function MainApp() {
         setCurrentTab={handleSetTab}
         onOpenNotice={(post) => setSelectedNotice(post)}
       />
+
+      {/* Optional Admin-Configured Site-Wide System Notice */}
+      {siteIdentity?.systemNoticeEnabled &&
+        ((language === 'ne'
+          ? siteIdentity.systemNoticeTextNe || siteIdentity.systemNoticeText
+          : siteIdentity.systemNoticeText || siteIdentity.systemNoticeTextNe) || '').trim() && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="w-full bg-amber-50 dark:bg-amber-950/70 border-b border-amber-200 dark:border-amber-800/70 text-amber-950 dark:text-amber-100 text-xs sm:text-sm font-medium px-4 py-2 text-center"
+          >
+            {language === 'ne'
+              ? (siteIdentity.systemNoticeTextNe || siteIdentity.systemNoticeText || '').trim()
+              : (siteIdentity.systemNoticeText || siteIdentity.systemNoticeTextNe || '').trim()}
+          </div>
+        )}
 
       {/* Sticky Single-Row Header with Backdrop Blur on Scroll */}
       <Header

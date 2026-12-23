@@ -15,11 +15,8 @@ import {
   Sparkles,
   AlertCircle,
   Calendar,
-  Code2,
   X
 } from 'lucide-react';
-
-const DEFAULT_DEVELOPER_CREDIT = 'Developed by Navaraj Bot';
 
 function isValidIsoDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -60,7 +57,11 @@ export default function AdminSiteIdentityForm() {
       siteIdentity.aboutSummary ||
       'The official collective of Bote youth and elders dedicated to indigenous river protection, Tarahi Bote language preservation, and youth empowerment in Sarlahi and across Nepal.',
     organizationRegistrationDate: siteIdentity.organizationRegistrationDate || '',
-    developerCredit: siteIdentity.developerCredit || DEFAULT_DEVELOPER_CREDIT
+    organizationEstablishmentDate: siteIdentity.organizationEstablishmentDate || '',
+    organizationEstablishmentDateNe: siteIdentity.organizationEstablishmentDateNe || '',
+    organizationRegistrationNo: siteIdentity.organizationRegistrationNo || '',
+    organizationAffiliationNo: siteIdentity.organizationAffiliationNo || '',
+    showOrgNumbersInHeader: siteIdentity.showOrgNumbersInHeader !== false
   });
 
   const [isSaving, setIsSaving] = useState(false);
@@ -77,7 +78,11 @@ export default function AdminSiteIdentityForm() {
       contactEmail: siteIdentity.contactEmail || 'boteyouthcommunitynepal@gmail.com',
       aboutSummary: siteIdentity.aboutSummary || '',
       organizationRegistrationDate: siteIdentity.organizationRegistrationDate || '',
-      developerCredit: siteIdentity.developerCredit || DEFAULT_DEVELOPER_CREDIT
+      organizationEstablishmentDate: siteIdentity.organizationEstablishmentDate || '',
+      organizationEstablishmentDateNe: siteIdentity.organizationEstablishmentDateNe || '',
+      organizationRegistrationNo: siteIdentity.organizationRegistrationNo || '',
+      organizationAffiliationNo: siteIdentity.organizationAffiliationNo || '',
+      showOrgNumbersInHeader: siteIdentity.showOrgNumbersInHeader !== false
     });
   }, [siteIdentity]);
 
@@ -94,7 +99,6 @@ export default function AdminSiteIdentityForm() {
 
     const trimmedEmail = formData.contactEmail.trim();
     const trimmedDate = formData.organizationRegistrationDate.trim();
-    const trimmedCredit = formData.developerCredit.trim() || DEFAULT_DEVELOPER_CREDIT;
 
     if (!formData.siteName.trim() || !formData.tagline.trim() || !formData.location.trim()) {
       setErrorMessage('Site Name, Official Tagline, and Headquarters Location are required.');
@@ -118,14 +122,18 @@ export default function AdminSiteIdentityForm() {
       contactEmail: trimmedEmail,
       aboutSummary: formData.aboutSummary.trim(),
       organizationRegistrationDate: trimmedDate,
-      developerCredit: trimmedCredit
+      organizationEstablishmentDate: formData.organizationEstablishmentDate.trim(),
+      organizationEstablishmentDateNe: formData.organizationEstablishmentDateNe.trim(),
+      organizationRegistrationNo: formData.organizationRegistrationNo.trim(),
+      organizationAffiliationNo: formData.organizationAffiliationNo.trim(),
+      showOrgNumbersInHeader: formData.showOrgNumbersInHeader
     };
 
     setIsSaving(true);
     try {
       const ok = await saveSiteIdentity(payload);
       if (ok) {
-        setSuccessMessage('Organization details, registration date, and footer credit saved and updated live across the site.');
+        setSuccessMessage('Organization details, header registration/affiliation numbers, establishment date, and registration date saved live.');
       } else {
         setSuccessMessage('Settings saved locally on this device and will sync when connected.');
       }
@@ -151,7 +159,7 @@ export default function AdminSiteIdentityForm() {
           </span>
         </div>
         <p className="text-xs text-slate-500 mt-1">
-          Update official community contact details, organization registration date, and footer developer credit. Changes sync across the site and persist across reloads.
+          Update official community contact details and organization registration date. Manage copyright &amp; developer credits in Copyright &amp; System Config.
         </p>
       </div>
 
@@ -258,7 +266,7 @@ export default function AdminSiteIdentityForm() {
           <p className="text-[10px] text-slate-400 mt-1">Official inbox for national and international correspondence.</p>
         </div>
 
-        <div>
+        <div className="sm:col-span-2">
           <label
             htmlFor="organizationRegistrationDate"
             className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center gap-1.5"
@@ -294,24 +302,131 @@ export default function AdminSiteIdentityForm() {
           </p>
         </div>
 
-        <div>
-          <label
-            htmlFor="developerCredit"
-            className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center gap-1.5"
-          >
-            <Code2 className="w-3.5 h-3.5 text-slate-500" />
-            <span>Footer Developer Credit</span>
-          </label>
-          <input
-            id="developerCredit"
-            type="text"
-            name="developerCredit"
-            value={formData.developerCredit}
-            onChange={handleChange}
-            className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 font-semibold focus:bg-white focus:border-[#003893] focus:ring-1 focus:ring-[#003893] transition"
-            placeholder={DEFAULT_DEVELOPER_CREDIT}
-          />
-          <p className="text-[10px] text-slate-400 mt-1">Displayed subtly at the bottom of the shared site footer.</p>
+        {/* Organization Header: Establishment Date, Registration No & Affiliation No */}
+        <div className="sm:col-span-2 rounded-2xl border border-blue-100 bg-blue-50/50 p-4 space-y-4">
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <div>
+              <h4 className="text-xs font-bold text-[#003893] flex items-center gap-1.5">
+                <Calendar className="w-3.5 h-3.5 text-[#DC143C]" />
+                <span>Organization Header — Establishment Date, Reg. No. &amp; Affiliation No.</span>
+              </h4>
+              <p className="text-[11px] text-slate-600 mt-0.5">
+                Displayed dynamically directly beneath the organization name in the public header. Registration and affiliation numbers have been moved out of the footer.
+              </p>
+            </div>
+            {(formData.organizationEstablishmentDate ||
+              formData.organizationEstablishmentDateNe ||
+              (formData.showOrgNumbersInHeader &&
+                (formData.organizationRegistrationNo || formData.organizationAffiliationNo))) && (
+              <div className="px-3 py-1.5 rounded-xl bg-[#003893] text-white text-left leading-tight shrink-0 max-w-full">
+                <span className="block text-xs font-bold">Bote Youth Community</span>
+                <span className="block text-[10px] text-amber-200 font-medium truncate max-w-[280px]">
+                  {[
+                    formData.organizationEstablishmentDate.trim() ||
+                      formData.organizationEstablishmentDateNe.trim(),
+                    formData.showOrgNumbersInHeader ? formData.organizationRegistrationNo.trim() : '',
+                    formData.showOrgNumbersInHeader ? formData.organizationAffiliationNo.trim() : ''
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
+              </div>
+            )}
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label
+                htmlFor="organizationEstablishmentDate"
+                className="block text-xs font-bold text-slate-700 mb-1"
+              >
+                Establishment Date (English)
+              </label>
+              <input
+                id="organizationEstablishmentDate"
+                type="text"
+                name="organizationEstablishmentDate"
+                value={formData.organizationEstablishmentDate}
+                onChange={handleChange}
+                placeholder="e.g. Est. 2078 BS (2021 AD)"
+                className="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-sm text-slate-900 font-semibold focus:border-[#003893] focus:ring-1 focus:ring-[#003893] transition"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="organizationEstablishmentDateNe"
+                className="block text-xs font-bold text-slate-700 mb-1"
+              >
+                Establishment Date (Nepali / नेपाली)
+              </label>
+              <input
+                id="organizationEstablishmentDateNe"
+                type="text"
+                name="organizationEstablishmentDateNe"
+                value={formData.organizationEstablishmentDateNe}
+                onChange={handleChange}
+                placeholder="उदाहरण: स्थापना: २०७८ वि.सं."
+                className="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-sm text-slate-900 font-semibold focus:border-[#003893] focus:ring-1 focus:ring-[#003893] transition"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="organizationRegistrationNo"
+                className="block text-xs font-bold text-slate-700 mb-1"
+              >
+                Registration Number (Header)
+              </label>
+              <input
+                id="organizationRegistrationNo"
+                type="text"
+                name="organizationRegistrationNo"
+                value={formData.organizationRegistrationNo}
+                onChange={handleChange}
+                placeholder="e.g. DAO Reg. 142/080/081"
+                className="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-sm text-slate-900 font-semibold focus:border-[#003893] focus:ring-1 focus:ring-[#003893] transition"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="organizationAffiliationNo"
+                className="block text-xs font-bold text-slate-700 mb-1"
+              >
+                Affiliation Number (Header)
+              </label>
+              <input
+                id="organizationAffiliationNo"
+                type="text"
+                name="organizationAffiliationNo"
+                value={formData.organizationAffiliationNo}
+                onChange={handleChange}
+                placeholder="e.g. SWC 56214"
+                className="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-sm text-slate-900 font-semibold focus:border-[#003893] focus:ring-1 focus:ring-[#003893] transition"
+              />
+            </div>
+
+            <label className="sm:col-span-2 flex items-center justify-between gap-3 p-3 rounded-xl border border-blue-200 bg-white cursor-pointer hover:bg-blue-50/40 transition">
+              <div>
+                <span className="block text-xs font-bold text-slate-900">
+                  Show Registration &amp; Affiliation Numbers in Public Header
+                </span>
+                <span className="block text-[11px] text-slate-500">
+                  Toggle visibility directly beneath the organization name in the site header.
+                </span>
+              </div>
+              <input
+                type="checkbox"
+                checked={formData.showOrgNumbersInHeader}
+                onChange={() =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    showOrgNumbersInHeader: !prev.showOrgNumbersInHeader
+                  }))
+                }
+                className="w-4 h-4 accent-[#003893] cursor-pointer shrink-0"
+              />
+            </label>
+          </div>
         </div>
 
         <div className="sm:col-span-2">

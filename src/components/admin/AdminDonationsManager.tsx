@@ -78,7 +78,7 @@ const EMPTY_SETTINGS: DonationGatewaySettings = {
   esewa: { enabled: false, merchantId: '', accountName: '', qrImageUrl: '', mode: 'live' },
   khalti: { enabled: false, merchantId: '', accountName: '', qrImageUrl: '', mode: 'live' },
   fonepay: { enabled: false, merchantLabel: '', qrImageUrl: '' },
-  bank: { enabled: false, bankName: '', accountName: '', accountNumber: '', branch: '', swiftCode: '' }
+  bank: { enabled: false, bankName: '', accountName: '', accountNumber: '', branch: '', swiftCode: '', qrImageUrl: '' }
 };
 
 function csvEscapeCell(value: unknown): string {
@@ -293,7 +293,8 @@ export default function AdminDonationsManager({ onNotify, setCurrentTab }: Admin
       setSettings(data.settings);
       setPresetsText((data.settings.presetAmounts || []).join(', '));
       if (data.gatewayStatus) setGatewayStatus(data.gatewayStatus);
-      onNotify('Payment gateway & receiving settings saved live.', 'success');
+      window.dispatchEvent(new CustomEvent('bycn_donations_updated', { detail: data.settings }));
+      onNotify('Payment gateway, bank transfer & QR settings saved live.', 'success');
     } catch (err: any) {
       onNotify(err?.message || 'Failed to save gateway settings.', 'error');
     } finally {
@@ -356,7 +357,7 @@ export default function AdminDonationsManager({ onNotify, setCurrentTab }: Admin
     settings.esewa.enabled && settings.esewa.merchantId ? 'eSewa' : null,
     settings.khalti.enabled && settings.khalti.merchantId ? 'Khalti' : null,
     settings.fonepay.enabled && (settings.fonepay.qrImageUrl || settings.fonepay.merchantLabel) ? 'FonePay QR' : null,
-    settings.bank.enabled && settings.bank.accountNumber ? 'Bank Transfer' : null
+    settings.bank.enabled && (settings.bank.accountNumber || settings.bank.qrImageUrl) ? 'Bank Transfer' : null
   ].filter(Boolean) as string[];
 
   return (
@@ -1086,6 +1087,18 @@ export default function AdminDonationsManager({ onNotify, setCurrentTab }: Admin
                     className="w-full h-9 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs font-mono"
                   />
                 </div>
+              </div>
+              <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
+                <DirectImageUploader
+                  label="Bank / Donation QR Code Image"
+                  value={settings.bank.qrImageUrl || ''}
+                  onChange={(url) =>
+                    setSettings((s) => ({ ...s, bank: { ...s.bank, qrImageUrl: url } }))
+                  }
+                  aspectRatio="square"
+                  maxDimension={700}
+                  hint="Upload a mobile banking, NepalPay, or ConnectIPS QR image displayed on the public Donation page."
+                />
               </div>
             </div>
           </div>

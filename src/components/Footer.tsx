@@ -25,9 +25,66 @@ export default function Footer({ setCurrentTab }: FooterProps) {
     (siteIdentity?.footerLogo && siteIdentity.footerLogo.trim()) ||
     siteIdentity?.headerLogo ||
     DEFAULT_LOGO_URL;
+  const currentYear = new Date().getFullYear();
+  const dynamicYearEnabled = siteIdentity?.copyrightDynamicYear !== false;
+  const customYearRaw = (siteIdentity?.copyrightCustomYear || '').trim();
+  const startYearRaw = (siteIdentity?.copyrightStartYear || '').trim();
+  const yearRangeEn = dynamicYearEnabled
+    ? /^\d{4}$/.test(startYearRaw) && Number(startYearRaw) >= 1900 && Number(startYearRaw) < currentYear
+      ? `${startYearRaw}–${currentYear}`
+      : String(currentYear)
+    : customYearRaw || String(currentYear);
+  const yearRangeLabel = isNepali ? latinDigitsToDevanagari(yearRangeEn) : yearRangeEn;
+
+  const copyrightHolder = isNepali
+    ? (siteIdentity?.copyrightHolderNe && siteIdentity.copyrightHolderNe.trim()) || 'बोटे युवा समुदाय नेपाल'
+    : (siteIdentity?.copyrightHolder && siteIdentity.copyrightHolder.trim()) || 'Bote Youth Community Nepal';
+
+  const customCopyrightTemplate = isNepali
+    ? (siteIdentity?.copyrightCustomTextNe || siteIdentity?.copyrightCustomText || '').trim()
+    : (siteIdentity?.copyrightCustomText || '').trim();
+  const copyrightStatement = customCopyrightTemplate
+    ? customCopyrightTemplate.replace(/\{year\}/gi, yearRangeLabel)
+    : `© ${yearRangeLabel} ${copyrightHolder}`;
+
+  const allRightsText = isNepali
+    ? (siteIdentity?.copyrightAllRightsTextNe !== undefined
+        ? siteIdentity.copyrightAllRightsTextNe
+        : 'सर्वाधिकार सुरक्षित।').trim()
+    : (siteIdentity?.copyrightAllRightsText !== undefined
+        ? siteIdentity.copyrightAllRightsText
+        : 'All Rights Reserved.').trim();
+
+  const rightsText = isNepali
+    ? (siteIdentity?.copyrightRightsTextNe && siteIdentity.copyrightRightsTextNe.trim()) ||
+      t('footer.rights', 'आदिवासी जल परम्पराको सम्मान।')
+    : (siteIdentity?.copyrightRightsText && siteIdentity.copyrightRightsText.trim()) ||
+      t('footer.rights', 'Honoring Indigenous Water Traditions.');
+
+  const showRegistrationDetails = siteIdentity?.showRegistrationDetails !== false;
+  const showSocialLinksInFooter = siteIdentity?.showSocialLinksInFooter !== false;
+  const showAdminShortcutInFooter = siteIdentity?.showAdminShortcutInFooter !== false;
+
+  const footerDescription = isNepali
+    ? (siteIdentity?.footerDescriptionNe && siteIdentity.footerDescriptionNe.trim()) ||
+      'बागमती तथा नारायणी नदी तटीय बोटे आदिवासी सम्पदा, तराही भाषा संरक्षण र युवा नेतृत्व सशक्तीकरणको आधिकारिक द्विभाषिक पोर्टल।'
+    : (siteIdentity?.footerDescription && siteIdentity.footerDescription.trim()) ||
+      'Official bilingual civic & cultural portal safeguarding Bagmati river heritage, revitalizing the Tarahi Bote dialect, and connecting members nationwide.';
+
+  const showDeveloperCredit = siteIdentity?.showDeveloperCredit !== false;
   const developerCredit =
     (siteIdentity?.developerCredit && siteIdentity.developerCredit.trim()) ||
     'Developed by Navaraj Bot';
+  const rawCreditUrl = (siteIdentity?.developerCreditUrl || '').trim();
+  const safeCreditUrl = (() => {
+    if (!rawCreditUrl) return '';
+    try {
+      const parsed = new URL(rawCreditUrl);
+      return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.href : '';
+    } catch {
+      return '';
+    }
+  })();
   const rawRegDate = (siteIdentity?.organizationRegistrationDate || '').trim();
   const formattedRegDate = React.useMemo(() => {
     if (!rawRegDate) return '';
@@ -74,16 +131,16 @@ export default function Footer({ setCurrentTab }: FooterProps) {
               </div>
             </div>
             <p className="text-sm leading-relaxed text-blue-100 max-w-[46ch]">
-              {isNepali
-                ? 'बागमती तथा नारायणी नदी तटीय बोटे आदिवासी सम्पदा, तराही भाषा संरक्षण र युवा नेतृत्व सशक्तीकरणको आधिकारिक द्विभाषिक पोर्टल।'
-                : 'Official bilingual civic & cultural portal safeguarding Bagmati river heritage, revitalizing the Tarahi Bote dialect, and connecting members nationwide.'}
+              {footerDescription}
             </p>
-            <div className="pt-1 space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-wider text-blue-200">
-                {isNepali ? 'सामाजिक सञ्जाल' : 'Follow Us'}
-              </p>
-              <SocialLinksBar variant="on-dark" />
-            </div>
+            {showSocialLinksInFooter && (
+              <div className="pt-1 space-y-2">
+                <p className="text-xs font-semibold uppercase tracking-wider text-blue-200">
+                  {isNepali ? 'सामाजिक सञ्जाल' : 'Follow Us'}
+                </p>
+                <SocialLinksBar variant="on-dark" />
+              </div>
+            )}
           </div>
 
           {/* Central Office */}
@@ -143,17 +200,19 @@ export default function Footer({ setCurrentTab }: FooterProps) {
                   )}
                 </span>
               </li>
-              <li className="pt-1">
-                <button
-                  type="button"
-                  onClick={() => setCurrentTab('admin')}
-                  className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-md bg-[#DC143C] hover:bg-[#B81031] text-white text-sm font-semibold cursor-pointer transition-colors"
-                >
-                  <ShieldCheck className="w-4 h-4" />
-                  <span>{isNepali ? 'व्यवस्थापक प्यानल' : 'Admin Panel'}</span>
-                  <ArrowUpRight className="w-3.5 h-3.5" />
-                </button>
-              </li>
+              {showAdminShortcutInFooter && (
+                <li className="pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setCurrentTab('admin')}
+                    className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-md bg-[#DC143C] hover:bg-[#B81031] text-white text-sm font-semibold cursor-pointer transition-colors"
+                  >
+                    <ShieldCheck className="w-4 h-4" />
+                    <span>{isNepali ? 'व्यवस्थापक प्यानल' : 'Admin Panel'}</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </button>
+                </li>
+              )}
             </ul>
           </div>
         </div>
@@ -161,15 +220,9 @@ export default function Footer({ setCurrentTab }: FooterProps) {
         <div className="mt-8 pt-5 border-t border-white/15 space-y-2 text-xs sm:text-sm text-blue-100 text-center sm:text-left">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-2">
             <p>
-              © {new Date().getFullYear()} {isNepali ? 'बोटे युवा समुदाय नेपाल' : 'Bote Youth Community Nepal'} ·{' '}
-              {centralOffice?.daoRegistrationNo
-                ? formatBilingualText(centralOffice.daoRegistrationNo.split('(')[0].trim(), lang)
-                : isNepali ? 'दर्ता नं. १४२/०८०/०८१' : 'DAO Reg. 142/080/081'}
-              {' · '}
-              {centralOffice?.swcAffiliationNo
-                ? formatBilingualText(centralOffice.swcAffiliationNo.split('(')[0].trim(), lang)
-                : isNepali ? 'आवद्धता नं. ५६२१४' : 'SWC 56214'}
-              {formattedRegDate && (
+              {copyrightStatement}
+              {allRightsText ? ` ${allRightsText}` : ''}
+              {showRegistrationDetails && formattedRegDate && (
                 <>
                   {' · '}
                   <span className="whitespace-nowrap">
@@ -178,14 +231,27 @@ export default function Footer({ setCurrentTab }: FooterProps) {
                 </>
               )}
             </p>
-            <p>{t('footer.rights', 'Honoring Indigenous Water Traditions.')}</p>
+            <p>{rightsText}</p>
           </div>
-          <p
-            data-keep-nepali="true"
-            className="text-[11px] sm:text-xs text-blue-200/75 text-center sm:text-right tracking-wide"
-          >
-            {developerCredit}
-          </p>
+          {showDeveloperCredit && (
+            <p
+              data-keep-nepali="true"
+              className="text-[11px] sm:text-xs text-blue-200/75 text-center sm:text-right tracking-wide"
+            >
+              {safeCreditUrl ? (
+                <a
+                  href={safeCreditUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-white underline underline-offset-2 transition-colors"
+                >
+                  {developerCredit}
+                </a>
+              ) : (
+                developerCredit
+              )}
+            </p>
+          )}
         </div>
       </div>
     </footer>

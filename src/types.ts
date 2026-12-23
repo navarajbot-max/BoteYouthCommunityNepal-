@@ -423,7 +423,33 @@ export interface SiteIdentityConfig {
   headerFlagExplicitlyReset?: boolean;
   navigationMenu?: NavigationMenuItem[];
   organizationRegistrationDate?: string;
+  organizationEstablishmentDate?: string;
+  organizationEstablishmentDateNe?: string;
+  organizationRegistrationNo?: string;
+  organizationAffiliationNo?: string;
+  showOrgNumbersInHeader?: boolean;
   developerCredit?: string;
+  developerCreditUrl?: string;
+  showDeveloperCredit?: boolean;
+  copyrightHolder?: string;
+  copyrightHolderNe?: string;
+  copyrightStartYear?: string;
+  copyrightDynamicYear?: boolean;
+  copyrightCustomYear?: string;
+  copyrightCustomText?: string;
+  copyrightCustomTextNe?: string;
+  copyrightAllRightsText?: string;
+  copyrightAllRightsTextNe?: string;
+  copyrightRightsText?: string;
+  copyrightRightsTextNe?: string;
+  showRegistrationDetails?: boolean;
+  footerDescription?: string;
+  footerDescriptionNe?: string;
+  showSocialLinksInFooter?: boolean;
+  showAdminShortcutInFooter?: boolean;
+  systemNoticeEnabled?: boolean;
+  systemNoticeText?: string;
+  systemNoticeTextNe?: string;
 }
 
 export interface PollOption {
@@ -600,6 +626,7 @@ export interface DonationGatewaySettings {
     accountNumber: string;
     branch: string;
     swiftCode: string;
+    qrImageUrl?: string;
   };
   updatedAt?: string;
 }

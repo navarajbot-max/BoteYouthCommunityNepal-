@@ -25,6 +25,7 @@ import AdminDomainsManager from '../components/admin/AdminDomainsManager';
 import AdminSiteIdentityForm from '../components/admin/AdminSiteIdentityForm';
 import AdminHeaderFlagManager from '../components/admin/AdminHeaderFlagManager';
 import AdminOgImageSettings from '../components/admin/AdminOgImageSettings';
+import AdminSystemConfigManager from '../components/admin/AdminSystemConfigManager';
 import HeaderFlag from '../components/HeaderFlag';
 import AdminGmailAccessManager from '../components/admin/AdminGmailAccessManager';
 import AdminGoogleDriveManager from '../components/admin/AdminGoogleDriveManager';
@@ -82,7 +83,8 @@ import {
   ChevronRight,
   Menu,
   X,
-  HeartHandshake
+  HeartHandshake,
+  Copyright
 } from 'lucide-react';
 
 interface AdminPanelViewProps {
@@ -113,6 +115,7 @@ type AdminSubTab =
   | 'pillars'
   | 'central-office'
   | 'analytics-favicon'
+  | 'system-config'
   | 'settings'
   | 'security';
 
@@ -347,6 +350,7 @@ export default function AdminPanelView({ setCurrentTab }: AdminPanelViewProps) {
         { id: 'cms-hub', label: 'Community Data & Publish', icon: <LayoutGrid className="w-4 h-4 shrink-0" /> },
         { id: 'navigation-menu', label: 'Navigation Menu', icon: <Menu className="w-4 h-4 shrink-0" /> },
         { id: 'settings', label: 'Branding & Site Identity', icon: <Settings className="w-4 h-4 shrink-0" /> },
+        { id: 'system-config', label: 'Copyright & System Config', icon: <Copyright className="w-4 h-4 shrink-0" /> },
         { id: 'domains', label: 'Domain Management', icon: <Globe className="w-4 h-4 shrink-0" /> },
         { id: 'seo', label: 'SEO Settings (EN / ने)', icon: <Search className="w-4 h-4 shrink-0" /> },
         { id: 'analytics-favicon', label: 'Analytics & Favicon', icon: <BarChart3 className="w-4 h-4 shrink-0" /> },
@@ -686,6 +690,10 @@ export default function AdminPanelView({ setCurrentTab }: AdminPanelViewProps) {
             showNotification={showNotificationMsg}
           />
         </div>
+      )}
+
+      {activeTab === 'system-config' && (
+        <AdminSystemConfigManager onNotify={showNotificationMsg} />
       )}
 
       {/* ============================================================ */}

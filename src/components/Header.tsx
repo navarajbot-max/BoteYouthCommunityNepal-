@@ -12,6 +12,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { useColorMode } from '../context/ColorModeContext';
 import { DEFAULT_LOGO_URL } from '../data/communityData';
 import { resolveNavigationMenu } from '../services/navigationConfig';
+import { formatBilingualText, latinDigitsToDevanagari } from '../utils/bilingualSync';
 import SocialLinksBar from './SocialLinksBar';
 import HeaderFlag from './HeaderFlag';
 
@@ -45,7 +46,7 @@ export default function Header({
   setCurrentTab,
   onOpenSearch
 }: HeaderProps) {
-  const { siteIdentity } = useCommunityData();
+  const { siteIdentity, centralOffice } = useCommunityData();
   const { isNepali, setLanguage, t } = useLanguage();
   const { isDark, toggleMode } = useColorMode();
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -146,9 +147,42 @@ export default function Header({
               <span className="font-display font-bold text-[15px] sm:text-base tracking-tight text-white whitespace-nowrap truncate max-w-[140px] sm:max-w-none">
                 {isNepali ? 'बोटे युवा समुदाय' : 'Bote Youth Community'}
               </span>
-              <span className="hidden 2xl:block text-xs text-blue-100 whitespace-nowrap truncate">
-                {isNepali ? 'नेपाल · कर्मैया, सर्लाही' : 'Nepal · Karmaiya, Sarlahi'}
-              </span>
+              {(() => {
+                const lang = isNepali ? 'ne' : 'en';
+                const rawEn = (siteIdentity?.organizationEstablishmentDate || '').trim();
+                const rawNe = (siteIdentity?.organizationEstablishmentDateNe || '').trim();
+                const estLabel = isNepali
+                  ? rawNe || (rawEn ? latinDigitsToDevanagari(rawEn) : '')
+                  : rawEn || rawNe;
+
+                const showNumbers = siteIdentity?.showOrgNumbersInHeader !== false;
+                const rawRegNo =
+                  (siteIdentity?.organizationRegistrationNo || '').trim() ||
+                  (centralOffice?.daoRegistrationNo ? centralOffice.daoRegistrationNo.split('(')[0].trim() : '');
+                const rawAffilNo =
+                  (siteIdentity?.organizationAffiliationNo || '').trim() ||
+                  (centralOffice?.swcAffiliationNo ? centralOffice.swcAffiliationNo.split('(')[0].trim() : '');
+
+                const regLabel = rawRegNo ? formatBilingualText(rawRegNo, lang) : '';
+                const affilLabel = rawAffilNo ? formatBilingualText(rawAffilNo, lang) : '';
+                const metaParts: string[] = [];
+                if (estLabel) metaParts.push(estLabel);
+                if (showNumbers && regLabel) metaParts.push(regLabel);
+                if (showNumbers && affilLabel) metaParts.push(affilLabel);
+
+                if (metaParts.length > 0) {
+                  return (
+                    <span className="text-[10px] sm:text-[11px] font-medium text-amber-200 whitespace-nowrap truncate max-w-[180px] sm:max-w-[300px] lg:max-w-[360px]">
+                      {metaParts.join(' · ')}
+                    </span>
+                  );
+                }
+                return (
+                  <span className="hidden 2xl:block text-xs text-blue-100 whitespace-nowrap truncate">
+                    {isNepali ? 'नेपाल · कर्मैया, सर्लाही' : 'Nepal · Karmaiya, Sarlahi'}
+                  </span>
+                );
+              })()}
             </div>
           </button>
           <div className="pl-2 sm:pl-2.5 border-l border-white/20 flex items-center bg-transparent shrink-0">

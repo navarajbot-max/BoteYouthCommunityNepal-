@@ -2003,6 +2003,89 @@ app.post('/api/site-logo', verifyAdmin, (req, res) => {
   });
 });
 
+// Admin-only GET: export system configuration, metadata & optional CMS content as a clean JSON backup
+app.get('/api/admin/config-backup', verifyAdmin, (req, res) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+
+  if (!communityStore) {
+    loadCommunityStore();
+  }
+
+  const scope = req.query.scope === 'full' ? 'full' : 'config';
+  const dateStamp = new Date().toISOString().slice(0, 10);
+  const filename =
+    scope === 'full'
+      ? `bycn-full-backup-${dateStamp}.json`
+      : `bycn-config-backup-${dateStamp}.json`;
+
+  const adminEmail = String(req.headers['x-admin-email'] || 'admin').trim();
+  const safeStore = communityStore || {};
+
+  let donationSettings: any = null;
+  try {
+    const dStore = loadDonationsStore();
+    if (dStore && dStore.settings) {
+      donationSettings = dStore.settings;
+    }
+  } catch {
+    donationSettings = null;
+  }
+
+  const backupPayload: Record<string, any> = {
+    backupMeta: {
+      format: 'bycn-system-config-backup',
+      schemaVersion: '1.0',
+      exportedAt: new Date().toISOString(),
+      exportedBy: adminEmail,
+      scope,
+      source: 'server-authoritative-store',
+      lastUpdated: safeStore.lastUpdated || null,
+      includesSecrets: false
+    },
+    siteIdentity: { ...(safeStore.siteIdentity || {}) },
+    centralOffice: safeStore.centralOffice || null,
+    customDomains: safeStore.customDomains || null,
+    communityMetrics: safeStore.communityMetrics || null,
+    bentoConfig: safeStore.bentoConfig || null,
+    pillarsConfig: safeStore.pillarsConfig || null,
+    donationSettings,
+    contentSummary: {
+      leaders: Array.isArray(safeStore.leaders) ? safeStore.leaders.length : 0,
+      timelineEvents: Array.isArray(safeStore.timelineEvents) ? safeStore.timelineEvents.length : 0,
+      culturalTraditions: Array.isArray(safeStore.culturalTraditions) ? safeStore.culturalTraditions.length : 0,
+      dictionaryWords: Array.isArray(safeStore.dictionaryWords) ? safeStore.dictionaryWords.length : 0,
+      dressItems: Array.isArray(safeStore.dressItems) ? safeStore.dressItems.length : 0,
+      costumes: Array.isArray(safeStore.costumes) ? safeStore.costumes.length : 0,
+      posts: Array.isArray(safeStore.posts) ? safeStore.posts.length : 0
+    }
+  };
+
+  if (scope === 'full') {
+    backupPayload.content = {
+      leaders: Array.isArray(safeStore.leaders) ? safeStore.leaders : [],
+      timelineEvents: Array.isArray(safeStore.timelineEvents) ? safeStore.timelineEvents : [],
+      culturalTraditions: Array.isArray(safeStore.culturalTraditions) ? safeStore.culturalTraditions : [],
+      dictionaryWords: Array.isArray(safeStore.dictionaryWords) ? safeStore.dictionaryWords : [],
+      dressItems: Array.isArray(safeStore.dressItems) ? safeStore.dressItems : [],
+      costumes: Array.isArray(safeStore.costumes) ? safeStore.costumes : [],
+      posts: Array.isArray(safeStore.posts) ? safeStore.posts : []
+    };
+  }
+
+  const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+  logSecurityEvent(
+    'ADMIN_CONFIG_BACKUP_EXPORTED',
+    clientIp,
+    `Scope: ${scope}, By: ${adminEmail}`
+  );
+
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+  res.status(200).send(JSON.stringify(backupPayload, null, 2));
+});
+
 // Update Live Community Data (Protected Admin Real-time Endpoint with strict version locking)
 app.post('/api/community-data', verifyAdmin, (req, res) => {
   const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
@@ -3275,7 +3358,8 @@ function getDefaultDonationSettings() {
       accountName: '',
       accountNumber: '',
       branch: '',
-      swiftCode: ''
+      swiftCode: '',
+      qrImageUrl: ''
     },
     updatedAt: new Date().toISOString()
   };
@@ -3527,7 +3611,8 @@ app.post('/api/admin/donation-settings', verifyAdmin, (req, res) => {
       accountName: sanitizeText(body.bank?.accountName, 120),
       accountNumber: sanitizeText(body.bank?.accountNumber, 80),
       branch: sanitizeText(body.bank?.branch, 120),
-      swiftCode: sanitizeText(body.bank?.swiftCode, 40)
+      swiftCode: sanitizeText(body.bank?.swiftCode, 40),
+      qrImageUrl: sanitizeImageUrlInput(body.bank?.qrImageUrl)
     },
     updatedAt: new Date().toISOString()
   };

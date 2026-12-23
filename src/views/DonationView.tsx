@@ -104,7 +104,7 @@ export default function DonationView({ setCurrentTab }: DonationViewProps) {
             setSelectedMethod('khalti');
           } else if (s.fonepay?.enabled && (s.fonepay.qrImageUrl || s.fonepay.merchantLabel)) {
             setSelectedMethod('fonepay');
-          } else if (s.bank?.enabled && s.bank.accountNumber) {
+          } else if (s.bank?.enabled && (s.bank.accountNumber || s.bank.qrImageUrl)) {
             setSelectedMethod('bank');
           } else {
             setSelectedMethod('pledge');
@@ -125,8 +125,15 @@ export default function DonationView({ setCurrentTab }: DonationViewProps) {
       }
     }
     load();
+    const handleRefresh = () => {
+      load();
+    };
+    window.addEventListener('bycn_donations_updated', handleRefresh);
+    window.addEventListener('focus', handleRefresh);
     return () => {
       active = false;
+      window.removeEventListener('bycn_donations_updated', handleRefresh);
+      window.removeEventListener('focus', handleRefresh);
     };
   }, []);
 
@@ -141,7 +148,7 @@ export default function DonationView({ setCurrentTab }: DonationViewProps) {
     if (settings?.fonepay?.enabled && (settings.fonepay.qrImageUrl || settings.fonepay.merchantLabel)) {
       list.push({ id: 'fonepay', labelEn: 'FonePay QR', labelNe: 'FonePay QR' });
     }
-    if (settings?.bank?.enabled && settings.bank.accountNumber) {
+    if (settings?.bank?.enabled && (settings.bank.accountNumber || settings.bank.qrImageUrl)) {
       list.push({ id: 'bank', labelEn: 'Bank Transfer', labelNe: 'बैंक ट्रान्सफर' });
     }
     list.push({ id: 'pledge', labelEn: 'Pledge / Request Details', labelNe: 'विवरण अनुरोध गर्नुहोस्' });
@@ -554,43 +561,52 @@ export default function DonationView({ setCurrentTab }: DonationViewProps) {
                 )}
 
                 {selectedMethod === 'bank' && settings?.bank && (
-                  <div className="rounded-lg border border-blue-200 dark:border-blue-900 bg-blue-50/50 dark:bg-blue-950/20 p-4 space-y-1.5 text-xs">
-                    <p className="font-bold text-[#003893] dark:text-sky-300 inline-flex items-center gap-1.5">
-                      <Landmark className="w-4 h-4" />
-                      <span>{settings.bank.bankName || 'Official Bank Account'}</span>
-                    </p>
-                    {settings.bank.accountName && (
-                      <p className="text-slate-700 dark:text-slate-300">
-                        <strong>{isNepali ? 'खातावालाको नाम:' : 'Account Name:'}</strong> {settings.bank.accountName}
+                  <div className="rounded-lg border border-blue-200 dark:border-blue-900 bg-blue-50/50 dark:bg-blue-950/20 p-4 flex flex-col sm:flex-row gap-4 items-start">
+                    <div className="flex-1 space-y-1.5 text-xs">
+                      <p className="font-bold text-[#003893] dark:text-sky-300 inline-flex items-center gap-1.5">
+                        <Landmark className="w-4 h-4" />
+                        <span>{settings.bank.bankName || 'Official Bank Account'}</span>
                       </p>
-                    )}
-                    {settings.bank.accountNumber && (
-                      <div className="flex items-center gap-2">
-                        <strong className="text-slate-700 dark:text-slate-300">
-                          {isNepali ? 'खाता नम्बर:' : 'Account No:'}
-                        </strong>
-                        <span className="font-mono font-bold text-slate-900 dark:text-white">
-                          {settings.bank.accountNumber}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => handleCopy(settings.bank.accountNumber, 'bank')}
-                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#003893] dark:text-sky-400 hover:underline cursor-pointer"
-                        >
-                          {copiedKey === 'bank' ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                          <span>{copiedKey === 'bank' ? 'Copied' : 'Copy'}</span>
-                        </button>
-                      </div>
-                    )}
-                    {settings.bank.branch && (
-                      <p className="text-slate-700 dark:text-slate-300">
-                        <strong>{isNepali ? 'शाखा:' : 'Branch:'}</strong> {settings.bank.branch}
-                      </p>
-                    )}
-                    {settings.bank.swiftCode && (
-                      <p className="text-slate-700 dark:text-slate-300 font-mono">
-                        <strong>SWIFT:</strong> {settings.bank.swiftCode}
-                      </p>
+                      {settings.bank.accountName && (
+                        <p className="text-slate-700 dark:text-slate-300">
+                          <strong>{isNepali ? 'खातावालाको नाम:' : 'Account Name:'}</strong> {settings.bank.accountName}
+                        </p>
+                      )}
+                      {settings.bank.accountNumber && (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <strong className="text-slate-700 dark:text-slate-300">
+                            {isNepali ? 'खाता नम्बर:' : 'Account No:'}
+                          </strong>
+                          <span className="font-mono font-bold text-slate-900 dark:text-white">
+                            {settings.bank.accountNumber}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleCopy(settings.bank.accountNumber, 'bank')}
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#003893] dark:text-sky-400 hover:underline cursor-pointer"
+                          >
+                            {copiedKey === 'bank' ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                            <span>{copiedKey === 'bank' ? 'Copied' : 'Copy'}</span>
+                          </button>
+                        </div>
+                      )}
+                      {settings.bank.branch && (
+                        <p className="text-slate-700 dark:text-slate-300">
+                          <strong>{isNepali ? 'शाखा:' : 'Branch:'}</strong> {settings.bank.branch}
+                        </p>
+                      )}
+                      {settings.bank.swiftCode && (
+                        <p className="text-slate-700 dark:text-slate-300 font-mono">
+                          <strong>SWIFT:</strong> {settings.bank.swiftCode}
+                        </p>
+                      )}
+                    </div>
+                    {isSafeImageSrc(settings.bank.qrImageUrl || '') && (
+                      <img
+                        src={settings.bank.qrImageUrl}
+                        alt={isNepali ? 'बैंक सहयोग QR कोड' : 'Bank Donation QR Code'}
+                        className="w-32 h-32 object-contain rounded-lg border border-slate-200 bg-white p-1.5 shrink-0 shadow-xs"
+                      />
                     )}
                   </div>
                 )}
@@ -720,8 +736,71 @@ export default function DonationView({ setCurrentTab }: DonationViewProps) {
           )}
         </div>
 
-        {/* Direct Official Office Info */}
+        {/* Direct Official Office Info & Active Bank / QR Card */}
         <aside className="lg:col-span-5 space-y-4">
+          {settings?.bank?.enabled &&
+            (settings.bank.bankName ||
+              settings.bank.accountName ||
+              settings.bank.accountNumber ||
+              isSafeImageSrc(settings.bank.qrImageUrl || '')) && (
+              <div className="rounded-xl border-2 border-[#003893]/20 dark:border-sky-800/60 bg-white dark:bg-slate-900 p-5 space-y-3 shadow-xs">
+                <h2 className="font-display font-bold text-base text-[#003893] dark:text-sky-300 flex items-center gap-2">
+                  <Landmark className="w-4 h-4 text-[#DC143C] shrink-0" />
+                  <span>{isNepali ? 'बैंक ट्रान्सफर र QR कोड' : 'Official Bank Transfer & QR'}</span>
+                </h2>
+                <div className="space-y-1.5 text-xs text-slate-700 dark:text-slate-300">
+                  {settings.bank.bankName && (
+                    <p>
+                      <strong>{isNepali ? 'बैंकको नाम:' : 'Bank Name:'}</strong> {settings.bank.bankName}
+                    </p>
+                  )}
+                  {settings.bank.accountName && (
+                    <p>
+                      <strong>{isNepali ? 'खाताको नाम:' : 'Account Name:'}</strong> {settings.bank.accountName}
+                    </p>
+                  )}
+                  {settings.bank.accountNumber && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <strong>{isNepali ? 'खाता नम्बर:' : 'Account No:'}</strong>
+                      <span className="font-mono font-bold text-slate-900 dark:text-white">
+                        {settings.bank.accountNumber}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleCopy(settings.bank.accountNumber, 'sidebar-bank')}
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#003893] dark:text-sky-400 hover:underline cursor-pointer"
+                      >
+                        {copiedKey === 'sidebar-bank' ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                        <span>{copiedKey === 'sidebar-bank' ? 'Copied' : 'Copy'}</span>
+                      </button>
+                    </div>
+                  )}
+                  {settings.bank.branch && (
+                    <p>
+                      <strong>{isNepali ? 'शाखा:' : 'Branch:'}</strong> {settings.bank.branch}
+                    </p>
+                  )}
+                  {settings.bank.swiftCode && (
+                    <p className="font-mono">
+                      <strong>SWIFT:</strong> {settings.bank.swiftCode}
+                    </p>
+                  )}
+                </div>
+                {isSafeImageSrc(settings.bank.qrImageUrl || '') && (
+                  <div className="pt-2 flex flex-col items-center">
+                    <img
+                      src={settings.bank.qrImageUrl}
+                      alt={isNepali ? 'दान QR कोड' : 'Donation QR Code'}
+                      className="w-44 h-44 object-contain rounded-xl border border-slate-200 dark:border-slate-700 bg-white p-2 shadow-xs"
+                    />
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5">
+                      {isNepali ? 'स्क्यान गरी सहयोग पठाउनुहोस्' : 'Scan to donate directly'}
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
+
           <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
             <h2 className="font-display font-bold text-base text-[#003893] dark:text-sky-300">
               {isNepali ? 'आधिकारिक कार्यालय सम्पर्क' : 'Verified Central Office Desk'}
