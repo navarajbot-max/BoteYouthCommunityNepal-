@@ -41,7 +41,7 @@ import {
   isPostExpired
 } from '../services/communityRepository';
 import { resolveHomeSections } from '../services/homeSectionsConfig';
-import { GALLERY_PHOTOS } from './GalleryView';
+import { GALLERY_PHOTOS } from '../data/galleryPhotos';
 import LiveMetricsStrip from '../components/LiveMetricsStrip';
 import InteractiveTimelineSlider from '../components/InteractiveTimelineSlider';
 import QuickMembershipContactSection from '../components/QuickMembershipContactSection';
@@ -217,16 +217,17 @@ export default function HomeView({
                   desc: isNepali ? 'स्थानीय शाखा समन्वय र नेतृत्व क्षमता अभिवृद्धि।' : 'Coordinating chapter delegates, workshops, and civic advocacy.',
                   icon: <Users className="w-4 h-4 text-[#DC143C]" />
                 }
-              ].map((prog) => (
+              ].map((prog, idx) => (
                 <button
                   key={prog.tab}
                   type="button"
                   onClick={() => setCurrentTab(prog.tab)}
-                  className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-[#003893]/50 dark:hover:border-sky-500/40 active:scale-[0.98] text-left space-y-1.5 transition-all cursor-pointer"
+                  style={{ animationDelay: `${80 + idx * 90}ms` }}
+                  className="group bycn-option-entrance bycn-luxury-card p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-[#003893]/50 dark:hover:border-sky-500/40 active:scale-[0.98] text-left space-y-1.5 cursor-pointer"
                 >
                   <div className="flex items-center justify-between">
                     {prog.icon}
-                    <ArrowRight className="w-3.5 h-3.5 text-slate-300" />
+                    <ArrowRight className="w-3.5 h-3.5 text-slate-300 group-hover:translate-x-0.5 transition-transform" />
                   </div>
                   <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">{prog.title}</h3>
                   <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{prog.desc}</p>

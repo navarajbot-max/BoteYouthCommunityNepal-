@@ -4,7 +4,7 @@
  */
 
 import React, { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { Bell, ChevronLeft, ChevronRight, IdCard, Pause, Play, UserPlus } from 'lucide-react';
 import { TabType } from '../types';
 import { useLanguage } from '../context/LanguageContext';
@@ -23,7 +23,7 @@ export interface HeroSlide {
 
 /**
  * Heritage & community hero slides.
- * Face-safe objectPosition ensures human subjects stay clearly framed without cropping.
+ * Face-safe objectPosition keeps human subjects framed in the upper/clear area above the text overlay.
  */
 export const HERO_SLIDES: HeroSlide[] = [
   {
@@ -33,7 +33,7 @@ export const HERO_SLIDES: HeroSlide[] = [
     altNe: 'कर्मैया, सर्लाहीस्थित बागमती नदी तटीय बोटे आदिवासी बस्तीको प्रभात दृश्य',
     captionEn: 'Bagmati River Basin Indigenous Heritage',
     captionNe: 'बागमती नदी तटीय बोटे आदिवासी सम्पदा',
-    objectPosition: '50% 58%'
+    objectPosition: '50% 52%'
   },
   {
     id: 'canoe-craft',
@@ -42,7 +42,7 @@ export const HERO_SLIDES: HeroSlide[] = [
     altNe: 'परम्परागत हातले कुँदिएको एक-ढुङ्गे काठको डुङ्गा',
     captionEn: 'Single-Log Canoe Craftsmanship (Ek-Dunge Nau)',
     captionNe: 'एक-ढुङ्गे काठको डुङ्गा निर्माण कला',
-    objectPosition: '50% 24%'
+    objectPosition: '50% 22%'
   },
   {
     id: 'river-festival',
@@ -51,7 +51,7 @@ export const HERO_SLIDES: HeroSlide[] = [
     altNe: 'जल पूजा र नदी सांस्कृतिक उत्सवमा सहभागी बोटे समुदाय',
     captionEn: 'Sacred River Puja & Cultural Gatherings',
     captionNe: 'जल पूजा तथा सामुदायिक सांस्कृतिक उत्सव',
-    objectPosition: '68% 45%'
+    objectPosition: '66% 42%'
   },
   {
     id: 'youth-council',
@@ -60,7 +60,7 @@ export const HERO_SLIDES: HeroSlide[] = [
     altNe: 'शिक्षा र नदी संरक्षणका लागि सहकार्यरत बोटे युवा नेतृत्व परिषद',
     captionEn: 'Youth Leadership Council & Community Initiatives',
     captionNe: 'युवा नेतृत्व परिषद तथा समुदाय सशक्तीकरण अभियान',
-    objectPosition: '48% 36%'
+    objectPosition: '50% 26%'
   }
 ];
 
@@ -75,7 +75,7 @@ interface HeroCarouselBannerProps {
   setCurrentTab: (tab: TabType) => void;
 }
 
-const AUTOPLAY_INTERVAL_MS = 5200;
+const AUTOPLAY_INTERVAL_MS = 4800;
 
 export default function HeroCarouselBanner({
   title,
@@ -88,7 +88,6 @@ export default function HeroCarouselBanner({
   setCurrentTab
 }: HeroCarouselBannerProps) {
   const { isNepali } = useLanguage();
-  const prefersReducedMotion = useReducedMotion();
 
   const slides: HeroSlide[] = React.useMemo(() => {
     const cleanCustom = (customFirstImage || '').trim();
@@ -113,13 +112,14 @@ export default function HeroCarouselBanner({
   const handleNext = () => goTo(activeIndex + 1);
   const handlePrev = () => goTo(activeIndex - 1);
 
+  // Always auto-slide on desktop & mobile unless explicitly paused via Pause button
   useEffect(() => {
-    if (isPaused || prefersReducedMotion || slides.length <= 1) return;
+    if (isPaused || slides.length <= 1) return;
     const timer = window.setInterval(() => {
       setActiveIndex((prev) => (prev + 1) % slides.length);
     }, AUTOPLAY_INTERVAL_MS);
     return () => window.clearInterval(timer);
-  }, [isPaused, prefersReducedMotion, slides.length]);
+  }, [isPaused, slides.length]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowRight') {
@@ -156,105 +156,129 @@ export default function HeroCarouselBanner({
   return (
     <div className="relative w-full overflow-hidden">
       {/* Ultra-thin waving crimson/white/royal top silk accent */}
-      <div aria-hidden="true" className="bycn-flag-ribbon h-[3px] w-full" />
+      <div aria-hidden="true" className="bycn-flag-ribbon h-[3px] w-full relative z-20" />
 
-      {/* 100% Pure Full-Bleed Sliding Photo Banner — Zero Text Overlay, Zero Box Background */}
       <section
         role="region"
         aria-roledescription="carousel"
         aria-label={isNepali ? 'नेपाल बोटे युवा समुदाय फोटो ग्यालरी' : 'Bote Youth Community hero gallery'}
         tabIndex={0}
         onKeyDown={handleKeyDown}
-        onMouseEnter={() => setIsPaused(true)}
-        onMouseLeave={() => setIsPaused(false)}
-        onFocusCapture={() => setIsPaused(true)}
-        onBlurCapture={() => setIsPaused(false)}
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
-        className="relative w-full aspect-[16/9] sm:aspect-auto sm:h-[58vh] lg:h-[70vh] min-h-[240px] sm:min-h-[420px] max-h-[720px] overflow-hidden bg-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#DC143C]"
+        className="relative w-full min-h-[480px] sm:min-h-[580px] lg:min-h-[76vh] max-h-[800px] flex flex-col justify-end overflow-hidden bg-[#001438] text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#DC143C]"
       >
-        <AnimatePresence mode="sync">
-          <motion.img
-            key={activeSlide.id}
-            src={activeSlide.image}
-            alt={isNepali ? activeSlide.altNe : activeSlide.altEn}
-            style={{ objectPosition: activeSlide.objectPosition || '50% 35%' }}
-            initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, scale: 1.035 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 1.01 }}
-            transition={{
-              opacity: { duration: prefersReducedMotion ? 0 : 0.72, ease: [0.22, 1, 0.36, 1] },
-              scale: { duration: prefersReducedMotion ? 0 : 5.4, ease: 'easeOut' }
-            }}
-            className="absolute inset-0 w-full h-full object-cover select-none"
-            referrerPolicy="no-referrer"
-            onError={(e) => {
-              const target = e.currentTarget as HTMLImageElement;
-              if (!target.src.endsWith('/images/hero_bagmati_river.jpg')) {
-                target.src = '/images/hero_bagmati_river.jpg';
-              }
-            }}
-          />
-        </AnimatePresence>
+        {/* Full-Bleed Auto-Sliding Background Images */}
+        <div className="absolute inset-0 z-0" aria-hidden="true">
+          <AnimatePresence mode="sync">
+            <motion.img
+              key={activeSlide.id}
+              src={activeSlide.image}
+              alt={isNepali ? activeSlide.altNe : activeSlide.altEn}
+              style={{ objectPosition: activeSlide.objectPosition || '50% 30%' }}
+              initial={{ opacity: 0, scale: 1.045 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 1.01 }}
+              transition={{
+                opacity: { duration: 0.78, ease: [0.22, 1, 0.36, 1] },
+                scale: { duration: 5.2, ease: 'easeOut' }
+              }}
+              className="absolute inset-0 w-full h-full object-cover select-none"
+              referrerPolicy="no-referrer"
+              onError={(e) => {
+                const target = e.currentTarget as HTMLImageElement;
+                if (!target.src.endsWith('/images/hero_bagmati_river.jpg')) {
+                  target.src = '/images/hero_bagmati_river.jpg';
+                }
+              }}
+            />
+          </AnimatePresence>
+        </div>
 
-        {/* Minimal Edge Previous / Next Arrows */}
-        {slides.length > 1 && (
-          <>
-            <button
-              type="button"
-              onClick={handlePrev}
-              aria-label={isNepali ? 'अघिल्लो तस्बिर' : 'Previous slide'}
-              className="absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 z-10 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-black/35 hover:bg-[#DC143C] border border-white/50 text-white inline-flex items-center justify-center backdrop-blur-xs transition-colors cursor-pointer"
-            >
-              <ChevronLeft className="w-5 h-5" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={handleNext}
-              aria-label={isNepali ? 'अर्को तस्बिर' : 'Next slide'}
-              className="absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 z-10 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-black/35 hover:bg-[#DC143C] border border-white/50 text-white inline-flex items-center justify-center backdrop-blur-xs transition-colors cursor-pointer"
-            >
-              <ChevronRight className="w-5 h-5" aria-hidden="true" />
-            </button>
-          </>
-        )}
-      </section>
-
-      {/* Auto-Slide Progress Rail (Crimson → Crisp White → Royal Blue) */}
-      <div className="relative h-1 w-full bg-[#001438] overflow-hidden" aria-hidden="true">
-        {!prefersReducedMotion && !isPaused ? (
-          <motion.div
-            key={`${activeSlide.id}-progress`}
-            initial={{ scaleX: 0 }}
-            animate={{ scaleX: 1 }}
-            transition={{ duration: AUTOPLAY_INTERVAL_MS / 1000, ease: 'linear' }}
-            style={{ transformOrigin: 'left center' }}
-            className="h-full w-full bg-gradient-to-r from-[#DC143C] via-white to-[#3B82F6]"
-          />
-        ) : (
-          <div
-            className="h-full bg-[#DC143C]"
-            style={{ width: `${((activeIndex + 1) / slides.length) * 100}%` }}
-          />
-        )}
-      </div>
-
-      {/* Clean Caption, Controls & Preserved Title/Slogan Band BELOW the Photo (never overlaps photos) */}
-      <div className="bycn-hero-flag-canvas relative w-full text-white overflow-hidden">
+        {/* Soft Animated Waving Silk Aura Layer (transparent, never creates a box) */}
         <div
           aria-hidden="true"
-          className="bycn-hero-silk-sweep pointer-events-none absolute -inset-y-10 -inset-x-24 z-0"
+          className="bycn-hero-silk-sweep pointer-events-none absolute inset-0 z-[1] opacity-40"
         />
 
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-14 sm:pt-7 sm:pb-16 lg:pb-20 space-y-5">
-          {/* Slide Caption & Pagination Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/15">
-            <p
-              className="text-xs sm:text-sm font-medium text-blue-100 truncate max-w-full sm:max-w-[65%]"
-              aria-live="polite"
+        {/* Bottom-Feathered Gradient Scrim ONLY — keeps upper faces vivid & bright, ensures AA contrast under text */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[78%] z-[2] bg-gradient-to-t from-[#001233]/88 via-[#001a48]/46 to-transparent"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 left-0 w-[62%] z-[2] bg-gradient-to-r from-[#001233]/52 via-[#001842]/18 to-transparent"
+        />
+
+        {/* Text Overlaid DIRECTLY on Top of the Background Image — NO Bounding Box, NO Card */}
+        <div className="relative z-10 w-full max-w-7xl mx-auto px-5 sm:px-14 lg:px-20 pt-24 pb-20 sm:pb-24 lg:pb-28">
+          <div className="max-w-3xl space-y-2.5 sm:space-y-3.5 bycn-option-entrance">
+            <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold tracking-wide text-amber-200 drop-shadow-[0_2px_6px_rgba(0,0,0,0.65)]">
+              <NepaliPennantAccent size={18} className="shrink-0" />
+              <span>{isNepali ? 'कर्मैया, सर्लाही • नेपाल' : 'Karmaiya, Sarlahi • Nepal'}</span>
+            </div>
+
+            <h1
+              className="font-display font-bold tracking-tight text-white leading-[1.08] drop-shadow-[0_3px_14px_rgba(0,0,0,0.65)]"
+              style={{ fontSize: 'clamp(2rem, 4.3vw, 3.6rem)' }}
             >
-              {isNepali ? activeSlide.captionNe : activeSlide.captionEn}
+              {title}
+            </h1>
+
+            {/* Official Slogan */}
+            <p className="text-sm sm:text-base lg:text-[18px] font-medium text-blue-50 leading-relaxed max-w-[60ch] drop-shadow-[0_2px_10px_rgba(0,0,0,0.72)]">
+              {slogan}
             </p>
+
+            <div aria-hidden="true" className="bycn-flag-ribbon h-[2px] w-28 rounded-full opacity-95" />
+
+            <p className="text-sm sm:text-base lg:text-[17px] text-white/95 leading-relaxed max-w-[58ch] drop-shadow-[0_2px_10px_rgba(0,0,0,0.7)]">
+              {subtitle}
+            </p>
+
+            {showOverlayActions && (
+              <div className="flex flex-wrap items-center gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCurrentTab('join')}
+                  className="min-h-[46px] px-5 rounded-md bg-[#C81035] hover:bg-[#A60D2B] text-white text-sm font-bold inline-flex items-center gap-2 shadow-lg transition-colors cursor-pointer"
+                >
+                  <UserPlus className="w-4 h-4" aria-hidden="true" />
+                  <span>{primaryCtaLabel || (isNepali ? 'समुदायमा आबद्ध हुनुहोस्' : 'Join Community')}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setCurrentTab('notices')}
+                  className="min-h-[46px] px-5 rounded-md border border-white/60 bg-black/25 hover:bg-white/20 text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
+                >
+                  <Bell className="w-4 h-4" aria-hidden="true" />
+                  <span>{secondaryCtaLabel || (isNepali ? 'सार्वजनिक सूचनाहरू' : 'Public Notices')}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setCurrentTab('digital-id')}
+                  className="min-h-[46px] px-3 text-sm font-semibold text-amber-200 hover:text-white underline underline-offset-4 inline-flex items-center gap-1.5 transition-colors cursor-pointer drop-shadow"
+                >
+                  <IdCard className="w-4 h-4" aria-hidden="true" />
+                  <span>{isNepali ? 'डिजिटल ID' : 'Digital ID'}</span>
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Caption & Auto-Slide Controls Bar pinned cleanly near bottom */}
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <p
+                className="text-xs sm:text-sm font-medium text-white/90 drop-shadow-[0_1px_6px_rgba(0,0,0,0.75)]"
+                aria-live="polite"
+              >
+                {isNepali ? activeSlide.captionNe : activeSlide.captionEn}
+              </p>
+            </div>
 
             <div className="flex items-center gap-2 shrink-0">
               <div
@@ -276,15 +300,15 @@ export default function HeroCarouselBanner({
                           : `Go to slide ${idx + 1}: ${slide.captionEn}`
                       }
                       onClick={() => goTo(idx)}
-                      className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
-                        isActive ? 'w-6 bg-[#DC143C]' : 'w-2 bg-white/45 hover:bg-white/85'
+                      className={`h-2 rounded-full transition-all duration-300 cursor-pointer shadow-xs ${
+                        isActive ? 'w-7 bg-[#DC143C]' : 'w-2 bg-white/60 hover:bg-white'
                       }`}
                     />
                   );
                 })}
               </div>
 
-              <span className="text-[11px] font-mono text-blue-100 tabular-nums ml-1">
+              <span className="text-[11px] font-mono text-white/90 tabular-nums ml-1 drop-shadow">
                 {activeIndex + 1}/{slides.length}
               </span>
 
@@ -300,7 +324,7 @@ export default function HeroCarouselBanner({
                       ? 'स्लाइड रोक्नुहोस्'
                       : 'Pause slideshow'
                 }
-                className="w-7 h-7 rounded-md border border-white/25 bg-white/10 hover:bg-[#DC143C] text-white inline-flex items-center justify-center transition-colors cursor-pointer"
+                className="w-8 h-8 rounded-full border border-white/45 bg-black/30 hover:bg-[#DC143C] text-white inline-flex items-center justify-center transition-colors cursor-pointer"
               >
                 {isPaused ? (
                   <Play className="w-3.5 h-3.5" aria-hidden="true" />
@@ -311,70 +335,59 @@ export default function HeroCarouselBanner({
             </div>
           </div>
 
-          {/* Preserved Title, Official Slogan & Subtitle */}
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-            <div className="max-w-3xl space-y-3">
-              <div className="flex items-center gap-2.5 text-xs sm:text-sm font-semibold tracking-wide text-amber-200">
-                <NepaliPennantAccent size={18} className="shrink-0" />
-                <span>{isNepali ? 'कर्मैया, सर्लाही • नेपाल' : 'Karmaiya, Sarlahi • Nepal'}</span>
-              </div>
-
-              <h1
-                className="font-display font-bold tracking-tight text-white leading-[1.12]"
-                style={{ fontSize: 'clamp(1.75rem, 3.2vw, 2.75rem)' }}
-              >
-                {title}
-              </h1>
-
-              <p className="text-sm sm:text-base lg:text-[17px] font-medium text-blue-100 leading-relaxed max-w-[65ch]">
-                {slogan}
-              </p>
-
-              <p className="text-sm sm:text-base text-white/90 leading-relaxed max-w-[62ch]">
-                {subtitle}
-              </p>
-
-              {showOverlayActions && (
-                <div className="flex flex-wrap items-center gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setCurrentTab('join')}
-                    className="min-h-[44px] px-5 rounded-md bg-[#C81035] hover:bg-[#A60D2B] text-white text-sm font-bold inline-flex items-center gap-2 shadow-lg transition-colors cursor-pointer"
-                  >
-                    <UserPlus className="w-4 h-4" aria-hidden="true" />
-                    <span>{primaryCtaLabel || (isNepali ? 'समुदायमा आबद्ध हुनुहोस्' : 'Join Community')}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setCurrentTab('notices')}
-                    className="min-h-[44px] px-5 rounded-md border border-white/55 bg-white/10 hover:bg-white/20 text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
-                  >
-                    <Bell className="w-4 h-4" aria-hidden="true" />
-                    <span>{secondaryCtaLabel || (isNepali ? 'सार्वजनिक सूचनाहरू' : 'Public Notices')}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setCurrentTab('digital-id')}
-                    className="min-h-[44px] px-3 text-sm font-semibold text-amber-200 hover:text-white underline underline-offset-4 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-                  >
-                    <IdCard className="w-4 h-4" aria-hidden="true" />
-                    <span>{isNepali ? 'डिजिटल ID' : 'Digital ID'}</span>
-                  </button>
-                </div>
-              )}
-            </div>
-
-            <div className="hidden lg:flex items-center gap-4 shrink-0 pb-1 opacity-85">
-              <RhododendronMotif size={40} variant="crimson" />
-              <DanpheMotif size={48} variant="white" />
-            </div>
+          {/* Floating subtle heritage emblems in lower right corner (desktop) */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none hidden lg:flex items-center gap-3 absolute right-14 bottom-24 opacity-60"
+          >
+            <RhododendronMotif size={36} variant="crimson" />
+            <DanpheMotif size={44} variant="white" />
           </div>
         </div>
-      </div>
 
-      {/* Seamless Multi-Layer Interactive Wave Transition into Homepage Content */}
+        {/* Left / Right Carousel Arrows */}
+        {slides.length > 1 && (
+          <>
+            <button
+              type="button"
+              onClick={handlePrev}
+              aria-label={isNepali ? 'अघिल्लो तस्बिर' : 'Previous slide'}
+              className="hidden sm:inline-flex absolute left-3 lg:left-5 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-black/35 hover:bg-[#DC143C] border border-white/45 text-white items-center justify-center transition-colors cursor-pointer"
+            >
+              <ChevronLeft className="w-5 h-5" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={handleNext}
+              aria-label={isNepali ? 'अर्को तस्बिर' : 'Next slide'}
+              className="hidden sm:inline-flex absolute right-3 lg:right-5 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-black/35 hover:bg-[#DC143C] border border-white/45 text-white items-center justify-center transition-colors cursor-pointer"
+            >
+              <ChevronRight className="w-5 h-5" aria-hidden="true" />
+            </button>
+          </>
+        )}
+
+        {/* Auto-Slide Progress Rail along the bottom edge */}
+        <div className="absolute inset-x-0 bottom-0 h-[3px] z-20 bg-white/15 overflow-hidden" aria-hidden="true">
+          {!isPaused ? (
+            <motion.div
+              key={`${activeSlide.id}-progress`}
+              initial={{ scaleX: 0 }}
+              animate={{ scaleX: 1 }}
+              transition={{ duration: AUTOPLAY_INTERVAL_MS / 1000, ease: 'linear' }}
+              style={{ transformOrigin: 'left center' }}
+              className="h-full w-full bg-gradient-to-r from-[#DC143C] via-white to-[#3B82F6]"
+            />
+          ) : (
+            <div
+              className="h-full bg-[#DC143C]"
+              style={{ width: `${((activeIndex + 1) / slides.length) * 100}%` }}
+            />
+          )}
+        </div>
+      </section>
+
+      {/* Multi-Layer Interactive Waving Transition directly blending hero into homepage */}
       <InteractiveWaveDivider variant="hero-to-page" />
     </div>
   );
