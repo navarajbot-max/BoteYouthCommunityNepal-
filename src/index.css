@@ -262,6 +262,213 @@ input[type="range"].timeline-scrubber::-moz-range-thumb {
   }
 }
 
+/* =====================================================================
+ * Ultra-Luxury Animated Nepali Flag Heritage Theme
+ * Crimson (#DC143C) · Royal Blue (#003893) · Crisp White (#FFFFFF)
+ * Compositor-only GPU transforms & opacity for 60fps silky motion
+ * ===================================================================== */
+@keyframes bycn-silk-drift {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes bycn-silk-wave-sweep {
+  0% {
+    transform: translate3d(-18%, -4%, 0) skewX(-6deg) scaleX(1.06);
+    opacity: 0.24;
+  }
+  50% {
+    transform: translate3d(18%, 3%, 0) skewX(5deg) scaleX(1.1);
+    opacity: 0.42;
+  }
+  100% {
+    transform: translate3d(-18%, -4%, 0) skewX(-6deg) scaleX(1.06);
+    opacity: 0.24;
+  }
+}
+
+@keyframes bycn-wave-drift-slow {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes bycn-wave-drift-mid {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes bycn-particle-float {
+  0% {
+    transform: translate3d(0, 4px, 0) scale(0.85) rotate(0deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.85;
+  }
+  55% {
+    transform: translate3d(14px, -10px, 0) scale(1.1) rotate(22deg);
+    opacity: 0.95;
+  }
+  85% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate3d(28px, -22px, 0) scale(0.8) rotate(40deg);
+    opacity: 0;
+  }
+}
+
+@keyframes bycn-motif-sway {
+  0%, 100% {
+    transform: rotate(-2.2deg) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: rotate(2.6deg) translate3d(0, -3px, 0);
+  }
+}
+
+@keyframes bycn-danphe-glide {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(-1.5deg);
+  }
+  50% {
+    transform: translate3d(6px, -6px, 0) rotate(2deg);
+  }
+}
+
+@layer components {
+  .bycn-luxury-canvas {
+    background-image:
+      radial-gradient(ellipse 65% 32% at 8% 0%, rgba(0, 56, 147, 0.055), transparent 65%),
+      radial-gradient(ellipse 55% 28% at 95% 20%, rgba(220, 20, 60, 0.05), transparent 65%),
+      radial-gradient(ellipse 60% 30% at 50% 65%, rgba(0, 56, 147, 0.035), transparent 65%);
+  }
+
+  .dark .bycn-luxury-canvas {
+    background-image:
+      radial-gradient(ellipse 65% 32% at 8% 0%, rgba(30, 64, 175, 0.16), transparent 65%),
+      radial-gradient(ellipse 55% 28% at 95% 20%, rgba(220, 20, 60, 0.11), transparent 65%),
+      radial-gradient(ellipse 60% 30% at 50% 65%, rgba(0, 56, 147, 0.12), transparent 65%);
+  }
+
+  .bycn-flag-ribbon {
+    background: linear-gradient(
+      90deg,
+      #003893 0%,
+      #0d47a1 18%,
+      #ffffff 28%,
+      #DC143C 38%,
+      #b81031 52%,
+      #ffffff 62%,
+      #003893 74%,
+      #DC143C 88%,
+      #003893 100%
+    );
+    background-size: 260% 100%;
+    animation: bycn-silk-drift 14s ease-in-out infinite;
+  }
+
+  .bycn-hero-flag-canvas {
+    background:
+      radial-gradient(ellipse 85% 75% at 15% 20%, rgba(220, 20, 60, 0.34), transparent 58%),
+      radial-gradient(ellipse 75% 85% at 90% 90%, rgba(14, 72, 168, 0.55), transparent 60%),
+      linear-gradient(135deg, #001438 0%, #00286d 45%, #003893 76%, #181a4b 100%);
+  }
+
+  .bycn-hero-silk-sweep {
+    background: linear-gradient(
+      115deg,
+      transparent 10%,
+      rgba(255, 255, 255, 0.08) 32%,
+      rgba(220, 20, 60, 0.22) 48%,
+      rgba(255, 255, 255, 0.11) 58%,
+      transparent 78%
+    );
+    animation: bycn-silk-wave-sweep 11s ease-in-out infinite;
+    will-change: transform, opacity;
+  }
+
+  .bycn-wave-track-slow {
+    animation: bycn-wave-drift-slow 24s linear infinite;
+    will-change: transform;
+  }
+
+  .bycn-wave-track-mid {
+    animation: bycn-wave-drift-mid 18s linear infinite;
+    will-change: transform;
+  }
+
+  .bycn-wave-track-fast {
+    animation: bycn-wave-drift-slow 13s linear infinite;
+    will-change: transform;
+  }
+
+  .bycn-wave-interactive:hover .bycn-wave-track-slow {
+    animation-duration: 14s;
+  }
+
+  .bycn-wave-interactive:hover .bycn-wave-track-mid {
+    animation-duration: 10.5s;
+  }
+
+  .bycn-wave-interactive:hover .bycn-wave-track-fast {
+    animation-duration: 7.5s;
+  }
+
+  .bycn-wave-particle {
+    animation: bycn-particle-float 6.5s ease-in-out infinite;
+    will-change: transform, opacity;
+  }
+
+  .bycn-wave-interactive:hover .bycn-wave-particle {
+    animation-duration: 3.8s;
+  }
+
+  .bycn-motif-sway {
+    transform-origin: bottom center;
+    animation: bycn-motif-sway 7s ease-in-out infinite;
+    will-change: transform;
+  }
+
+  .bycn-danphe-glide {
+    animation: bycn-danphe-glide 6.2s ease-in-out infinite;
+    will-change: transform;
+  }
+
+  .bycn-luxury-card {
+    position: relative;
+    transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1),
+      border-color 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .bycn-luxury-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 30px -14px rgba(0, 56, 147, 0.22),
+      0 4px 12px -6px rgba(220, 20, 60, 0.14);
+  }
+
+  .dark .bycn-luxury-card:hover {
+    box-shadow: 0 14px 34px -16px rgba(0, 0, 0, 0.65),
+      0 0 0 1px rgba(96, 165, 250, 0.22);
+  }
+}
+
 /* Global reduced-motion respect (keep urgent news ticker usable with manual pause toggle) */
 @media (prefers-reduced-motion: reduce) {
   html {

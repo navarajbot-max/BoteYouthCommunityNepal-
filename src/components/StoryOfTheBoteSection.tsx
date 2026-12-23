@@ -17,13 +17,11 @@ import {
   GraduationCap,
   ArrowRight,
   Waves,
-  PencilLine,
-  CheckCircle2,
   Briefcase
 } from 'lucide-react';
 import { TabType } from '../types';
 import { useLanguage } from '../context/LanguageContext';
-import StoryOfTheBoteForm from './StoryOfTheBoteForm';
+import { DanpheMotif, RhododendronMotif } from './NepaliHeritageMotifs';
 import {
   STORY_OF_THE_BOTE_UPDATED_EVENT,
   StoryOfTheBoteData,
@@ -96,8 +94,6 @@ export default function StoryOfTheBoteSection({
 }: StoryOfTheBoteSectionProps) {
   const { isNepali } = useLanguage();
   const [story, setStory] = useState<StoryOfTheBoteData>(() => loadCachedStoryOfTheBote());
-  const [isEditing, setIsEditing] = useState(false);
-  const [savedNotice, setSavedNotice] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -137,67 +133,27 @@ export default function StoryOfTheBoteSection({
     ? (hasSavedBackendVersion ? story.introductionNe : (subtitleNe || '').trim() || story.introductionNe)
     : (hasSavedBackendVersion ? story.introductionEn : (subtitleEn || '').trim() || story.introductionEn);
 
-  const handleFormSaved = (updated: StoryOfTheBoteData) => {
-    setStory(updated);
-    setIsEditing(false);
-    setSavedNotice(true);
-    window.setTimeout(() => setSavedNotice(false), 4500);
-  };
-
   return (
     <section
       id="story-of-the-bote"
-      className={`rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden ${className}`}
+      className={`bycn-luxury-card relative rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden ${className}`}
     >
-      {/* Top Heritage Accent Bar */}
-      <div className="h-1.5 w-full bg-gradient-to-r from-[#003893] via-[#DC143C] to-[#003893]" />
+      {/* Animated Nepali Flag Silk Top Ribbon */}
+      <div className="bycn-flag-ribbon h-1.5 w-full" aria-hidden="true" />
 
-      <div className="p-5 sm:p-8 space-y-8">
-        {/* Top Action Bar for Editing Story of the Bote */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
-          <p className="text-xs font-bold uppercase tracking-wider text-[#DC143C] dark:text-rose-400 inline-flex items-center gap-1.5">
-            <Waves className="w-4 h-4" aria-hidden="true" />
-            <span>{kicker}</span>
-          </p>
+      {/* Subtle corner heritage motifs */}
+      <div aria-hidden="true" className="pointer-events-none absolute top-4 right-4 opacity-20 hidden sm:block">
+        <RhododendronMotif size={54} variant="crimson" />
+      </div>
 
-          <div className="flex items-center gap-2">
-            {savedNotice && (
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>{isNepali ? 'ब्याकएन्डमा सुरक्षित भयो' : 'Saved to backend'}</span>
-              </span>
-            )}
-            <button
-              type="button"
-              onClick={() => setIsEditing((prev) => !prev)}
-              className="min-h-[34px] px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:border-[#003893]/40 dark:hover:border-sky-400/50 text-xs font-bold text-[#003893] dark:text-sky-300 inline-flex items-center gap-1.5 transition cursor-pointer"
-            >
-              <PencilLine className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>
-                {isEditing
-                  ? isNepali
-                    ? 'फारम बन्द गर्नुहोस्'
-                    : 'Close Form'
-                  : isNepali
-                    ? 'सम्पादन गर्नुहोस्'
-                    : 'Edit Story'}
-              </span>
-            </button>
-          </div>
-        </div>
-
-        {/* Inline Edit Form */}
-        {isEditing && (
-          <StoryOfTheBoteForm
-            initialData={story}
-            onSaved={handleFormSaved}
-            onCancel={() => setIsEditing(false)}
-          />
-        )}
-
+      <div className="relative z-[1] p-5 sm:p-8 space-y-8">
         {/* 1. Introduction + Key Community Metrics */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-7 space-y-3">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#DC143C] dark:text-rose-400 inline-flex items-center gap-1.5">
+              <Waves className="w-4 h-4" aria-hidden="true" />
+              <span>{kicker}</span>
+            </p>
             <h2 className="font-display font-bold text-2xl sm:text-3xl text-[#003893] dark:text-sky-300 leading-tight">
               {heading}
             </h2>
@@ -244,14 +200,18 @@ export default function StoryOfTheBoteSection({
         </div>
 
         {/* 2. Traditional Roles */}
-        <div className="space-y-4 pt-2 border-t border-slate-200/80 dark:border-slate-800">
-          <div className="space-y-0.5">
-            <p className="text-xs font-bold uppercase tracking-wider text-[#003893] dark:text-sky-400">
-              {isNepali ? 'पुर्ख्यौली जीविकोपार्जन तथा सीप' : 'Ancestral Livelihoods'}
-            </p>
-            <h3 className="font-display font-bold text-lg sm:text-xl text-slate-900 dark:text-slate-100">
-              {isNepali ? story.traditionalRolesHeadingNe : story.traditionalRolesHeadingEn}
-            </h3>
+        <div className="space-y-4 pt-3 relative">
+          <div aria-hidden="true" className="bycn-flag-ribbon h-[1.5px] w-full opacity-35 rounded-full mb-2" />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="space-y-0.5">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#003893] dark:text-sky-400">
+                {isNepali ? 'पुर्ख्यौली जीविकोपार्जन तथा सीप' : 'Ancestral Livelihoods'}
+              </p>
+              <h3 className="font-display font-bold text-lg sm:text-xl text-slate-900 dark:text-slate-100">
+                {isNepali ? story.traditionalRolesHeadingNe : story.traditionalRolesHeadingEn}
+              </h3>
+            </div>
+            <DanpheMotif size={40} variant="iridescent" className="hidden sm:block opacity-75" />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">

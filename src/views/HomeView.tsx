@@ -47,6 +47,7 @@ import InteractiveTimelineSlider from '../components/InteractiveTimelineSlider';
 import QuickMembershipContactSection from '../components/QuickMembershipContactSection';
 import HeroCarouselBanner from '../components/HeroCarouselBanner';
 import StoryOfTheBoteSection from '../components/StoryOfTheBoteSection';
+import InteractiveWaveDivider, { WaveDividerVariant } from '../components/InteractiveWaveDivider';
 
 interface HomeViewProps {
   setCurrentTab: (tab: TabType) => void;
@@ -137,7 +138,9 @@ export default function HomeView({
           id="about-and-purpose"
           className={`grid grid-cols-1 lg:grid-cols-12 gap-6 ${pad}`}
         >
-          <div className="lg:col-span-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 space-y-3">
+          <div className="bycn-luxury-card lg:col-span-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
+            <div aria-hidden="true" className="bycn-flag-ribbon h-1 w-full" />
+            <div className="p-5 sm:p-6 space-y-3">
             <p className="text-xs font-bold uppercase tracking-wider text-[#DC143C] dark:text-rose-400">
               {pickText(
                 section.kickerEn,
@@ -170,6 +173,7 @@ export default function HomeView({
               <span>{isNepali ? 'थप जानकारी पढ्नुहोस्' : 'Learn more about our mission'}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
+            </div>
           </div>
 
           <div className="lg:col-span-7 space-y-3">
@@ -1057,7 +1061,7 @@ export default function HomeView({
         <div
           key={section.id}
           id="notices-and-resources"
-          className={`space-y-8 pt-6 pb-2 border-t border-slate-200 dark:border-slate-800 ${pad}`}
+          className={`space-y-8 pt-2 pb-2 ${pad}`}
         >
           <section id="public-notices-section" className="space-y-3">
             <div className="flex items-center justify-between gap-2">
@@ -1177,8 +1181,28 @@ export default function HomeView({
         setCurrentTab={setCurrentTab}
       />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8 sm:space-y-10">
-        {orderedSections.map((section) => renderSection(section))}
+      <div className="bycn-luxury-canvas w-full">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-10 sm:pt-6 sm:pb-12 space-y-2 sm:space-y-3">
+          {orderedSections.map((section, idx) => {
+            const waveSequence: WaveDividerVariant[] = [
+              'rhododendron',
+              'royal',
+              'danphe',
+              'crimson'
+            ];
+            const waveVariant = waveSequence[idx % waveSequence.length];
+            return (
+              <React.Fragment key={section.id}>
+                {idx > 0 && (
+                  <div className="-mx-4 sm:-mx-6 lg:-mx-8">
+                    <InteractiveWaveDivider variant={waveVariant} />
+                  </div>
+                )}
+                {renderSection(section)}
+              </React.Fragment>
+            );
+          })}
+        </div>
       </div>
     </>
   );

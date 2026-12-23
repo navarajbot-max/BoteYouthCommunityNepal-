@@ -114,6 +114,9 @@ export default function Header({
           : 'bg-[var(--surface-header)] shadow-sm'
       }`}
     >
+      {/* Animated Nepali Flag Silk Crown Ribbon */}
+      <div aria-hidden="true" className="bycn-flag-ribbon h-[3px] w-full" />
+
       {/* Official Top Header Slogan Ribbon (preserved verbatim) */}
       <div
         data-keep-nepali="true"

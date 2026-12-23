@@ -5,9 +5,11 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { Bell, ChevronLeft, ChevronRight, IdCard, UserPlus } from 'lucide-react';
+import { Bell, ChevronLeft, ChevronRight, IdCard, Pause, Play, UserPlus } from 'lucide-react';
 import { TabType } from '../types';
 import { useLanguage } from '../context/LanguageContext';
+import { DanpheMotif, NepaliPennantAccent, RhododendronMotif } from './NepaliHeritageMotifs';
+import InteractiveWaveDivider from './InteractiveWaveDivider';
 
 export interface HeroSlide {
   id: string;
@@ -16,11 +18,12 @@ export interface HeroSlide {
   altNe: string;
   captionEn: string;
   captionNe: string;
+  objectPosition?: string;
 }
 
 /**
  * Heritage & community hero slides.
- * Keep the Bagmati river heritage photo first; add or swap slide entries here anytime.
+ * Face-safe objectPosition ensures human subjects stay clearly framed without cropping.
  */
 export const HERO_SLIDES: HeroSlide[] = [
   {
@@ -29,7 +32,8 @@ export const HERO_SLIDES: HeroSlide[] = [
     altEn: 'Bagmati River sunrise near Bote settlements in Karmaiya, Sarlahi, Nepal',
     altNe: 'कर्मैया, सर्लाहीस्थित बागमती नदी तटीय बोटे आदिवासी बस्तीको प्रभात दृश्य',
     captionEn: 'Bagmati River Basin Indigenous Heritage',
-    captionNe: 'बागमती नदी तटीय बोटे आदिवासी सम्पदा'
+    captionNe: 'बागमती नदी तटीय बोटे आदिवासी सम्पदा',
+    objectPosition: '50% 58%'
   },
   {
     id: 'canoe-craft',
@@ -37,7 +41,8 @@ export const HERO_SLIDES: HeroSlide[] = [
     altEn: 'Traditional hand-carved single-log wooden canoe (Ek-Dunge Nau)',
     altNe: 'परम्परागत हातले कुँदिएको एक-ढुङ्गे काठको डुङ्गा',
     captionEn: 'Single-Log Canoe Craftsmanship (Ek-Dunge Nau)',
-    captionNe: 'एक-ढुङ्गे काठको डुङ्गा निर्माण कला'
+    captionNe: 'एक-ढुङ्गे काठको डुङ्गा निर्माण कला',
+    objectPosition: '50% 24%'
   },
   {
     id: 'river-festival',
@@ -45,7 +50,8 @@ export const HERO_SLIDES: HeroSlide[] = [
     altEn: 'Bote community gathering for sacred river cultural puja and festival',
     altNe: 'जल पूजा र नदी सांस्कृतिक उत्सवमा सहभागी बोटे समुदाय',
     captionEn: 'Sacred River Puja & Cultural Gatherings',
-    captionNe: 'जल पूजा तथा सामुदायिक सांस्कृतिक उत्सव'
+    captionNe: 'जल पूजा तथा सामुदायिक सांस्कृतिक उत्सव',
+    objectPosition: '68% 45%'
   },
   {
     id: 'youth-council',
@@ -53,7 +59,8 @@ export const HERO_SLIDES: HeroSlide[] = [
     altEn: 'Bote youth leaders collaborating on education and river conservation',
     altNe: 'शिक्षा र नदी संरक्षणका लागि सहकार्यरत बोटे युवा नेतृत्व परिषद',
     captionEn: 'Youth Leadership Council & Community Initiatives',
-    captionNe: 'युवा नेतृत्व परिषद तथा समुदाय सशक्तीकरण अभियान'
+    captionNe: 'युवा नेतृत्व परिषद तथा समुदाय सशक्तीकरण अभियान',
+    objectPosition: '48% 36%'
   }
 ];
 
@@ -68,7 +75,7 @@ interface HeroCarouselBannerProps {
   setCurrentTab: (tab: TabType) => void;
 }
 
-const AUTOPLAY_INTERVAL_MS = 5000;
+const AUTOPLAY_INTERVAL_MS = 5200;
 
 export default function HeroCarouselBanner({
   title,
@@ -147,194 +154,258 @@ export default function HeroCarouselBanner({
   const activeSlide = slides[activeIndex] || slides[0];
 
   return (
-    <section
-      role="region"
-      aria-roledescription="carousel"
-      aria-label={isNepali ? 'नेपाल बोटे युवा समुदाय फोटो ग्यालरी' : 'Bote Youth Community hero gallery'}
-      tabIndex={0}
-      onKeyDown={handleKeyDown}
-      onMouseEnter={() => setIsPaused(true)}
-      onMouseLeave={() => setIsPaused(false)}
-      onFocusCapture={() => setIsPaused(true)}
-      onBlurCapture={() => setIsPaused(false)}
-      onTouchStart={handleTouchStart}
-      onTouchEnd={handleTouchEnd}
-      className="relative w-full min-h-[540px] sm:min-h-[600px] lg:min-h-[78vh] max-h-[820px] flex items-center overflow-hidden bg-[#001842] text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-300"
-    >
-      {/* Full-Bleed Sliding Background Images */}
-      <div className="absolute inset-0 z-0" aria-hidden="true">
-        <AnimatePresence mode="sync">
-          <motion.img
-            key={activeSlide.id}
-            src={activeSlide.image}
-            alt={isNepali ? activeSlide.altNe : activeSlide.altEn}
-            initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, scale: 1.04 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 1.01 }}
-            transition={{
-              opacity: { duration: prefersReducedMotion ? 0 : 0.75, ease: [0.22, 1, 0.36, 1] },
-              scale: { duration: prefersReducedMotion ? 0 : 5.2, ease: 'easeOut' }
-            }}
-            className="absolute inset-0 w-full h-full object-cover object-center select-none"
-            referrerPolicy="no-referrer"
-            onError={(e) => {
-              const target = e.currentTarget as HTMLImageElement;
-              if (!target.src.endsWith('/images/hero_bagmati_river.jpg')) {
-                target.src = '/images/hero_bagmati_river.jpg';
-              }
-            }}
-          />
-        </AnimatePresence>
-      </div>
+    <div className="relative w-full overflow-hidden">
+      <section
+        role="region"
+        aria-roledescription="carousel"
+        aria-label={isNepali ? 'नेपाल बोटे युवा समुदाय फोटो ग्यालरी' : 'Bote Youth Community hero gallery'}
+        tabIndex={0}
+        onKeyDown={handleKeyDown}
+        onMouseEnter={() => setIsPaused(true)}
+        onMouseLeave={() => setIsPaused(false)}
+        onFocusCapture={() => setIsPaused(true)}
+        onBlurCapture={() => setIsPaused(false)}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+        className="bycn-hero-flag-canvas relative w-full text-white overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-300"
+      >
+        {/* Animated Nepali Flag Silk Sheen */}
+        <div
+          aria-hidden="true"
+          className="bycn-hero-silk-sweep pointer-events-none absolute -inset-y-10 -inset-x-24 z-0"
+        />
 
-      {/* Rich Dark Gradient Scrims for High WCAG Contrast */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 z-[1] pointer-events-none bg-gradient-to-r from-[#001336]/92 via-[#00225C]/72 to-[#001336]/30"
-      />
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 z-[1] pointer-events-none bg-gradient-to-t from-[#00102B]/88 via-transparent to-[#001336]/40"
-      />
+        {/* Ultra-thin waving crimson/white/royal top silk accent */}
+        <div aria-hidden="true" className="bycn-flag-ribbon h-[3px] w-full relative z-10" />
 
-      {/* Overlaid Hero Content (generous horizontal padding clears left/right nav arrows on sm+) */}
-      <div className="relative z-10 w-full max-w-7xl mx-auto px-5 sm:px-20 lg:px-24 pt-12 pb-20 sm:py-16 sm:pb-24 lg:py-20 lg:pb-24">
-        <div className="max-w-3xl space-y-4 sm:space-y-5">
-          <p className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold tracking-wide text-amber-200 drop-shadow-sm">
-            <span className="w-2 h-2 rounded-full bg-[#DC143C] shrink-0" aria-hidden="true" />
-            <span>{isNepali ? 'कर्मैया, सर्लाही • नेपाल' : 'Karmaiya, Sarlahi • Nepal'}</span>
-          </p>
-
-          <h1
-            className="font-display font-bold tracking-tight text-white leading-[1.1] drop-shadow-md"
-            style={{ fontSize: 'clamp(2rem, 4.4vw, 3.45rem)' }}
-          >
-            {title}
-          </h1>
-
-          {/* Official Slogan */}
-          <p className="text-sm sm:text-base lg:text-[17px] font-medium text-blue-100 leading-relaxed max-w-[62ch] pb-3.5 border-b border-white/20 drop-shadow-sm">
-            {slogan}
-          </p>
-
-          <p className="text-base sm:text-lg text-white/95 leading-relaxed max-w-[58ch] drop-shadow-sm">
-            {subtitle}
-          </p>
-
-          {showOverlayActions && (
-            <div className="flex flex-wrap items-center gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => setCurrentTab('join')}
-                className="min-h-[48px] px-6 rounded-md bg-[#C81035] hover:bg-[#A60D2B] text-white text-sm sm:text-base font-bold inline-flex items-center gap-2 shadow-lg transition-colors cursor-pointer"
-              >
-                <UserPlus className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
-                <span>{primaryCtaLabel || (isNepali ? 'समुदायमा आबद्ध हुनुहोस्' : 'Join Community')}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setCurrentTab('notices')}
-                className="min-h-[48px] px-5 rounded-md border border-white/55 bg-[#001842]/45 hover:bg-white/20 backdrop-blur-[2px] text-white text-sm sm:text-base font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
-              >
-                <Bell className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
-                <span>{secondaryCtaLabel || (isNepali ? 'सार्वजनिक सूचनाहरू' : 'Public Notices')}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setCurrentTab('digital-id')}
-                className="min-h-[48px] px-3 text-sm sm:text-base font-semibold text-amber-200 hover:text-white underline underline-offset-4 inline-flex items-center gap-1.5 transition-colors cursor-pointer drop-shadow-sm"
-              >
-                <IdCard className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
-                <span>{isNepali ? 'डिजिटल ID' : 'Digital ID'}</span>
-              </button>
-            </div>
-          )}
+        {/* Subtle Floating Rhododendron & Danphe Heritage Motifs */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-3 -left-3 sm:top-4 sm:left-4 opacity-25 z-[1]"
+        >
+          <RhododendronMotif size={76} variant="white" />
         </div>
-      </div>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none hidden lg:block absolute bottom-16 left-[34%] opacity-25 z-[1]"
+        >
+          <DanpheMotif size={82} variant="white" />
+        </div>
 
-      {/* Subtle Previous / Next Carousel Arrows (desktop & tablet) */}
-      {slides.length > 1 && (
-        <>
-          <button
-            type="button"
-            onClick={handlePrev}
-            aria-label={isNepali ? 'अघिल्लो तस्बिर' : 'Previous slide'}
-            className="hidden sm:inline-flex absolute left-3 sm:left-4 lg:left-5 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-[#001842]/60 hover:bg-[#DC143C] border border-white/30 text-white items-center justify-center backdrop-blur-xs transition-colors cursor-pointer"
-          >
-            <ChevronLeft className="w-5 h-5" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            onClick={handleNext}
-            aria-label={isNepali ? 'अर्को तस्बिर' : 'Next slide'}
-            className="hidden sm:inline-flex absolute right-3 sm:right-4 lg:right-5 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-[#001842]/60 hover:bg-[#DC143C] border border-white/30 text-white items-center justify-center backdrop-blur-xs transition-colors cursor-pointer"
-          >
-            <ChevronRight className="w-5 h-5" aria-hidden="true" />
-          </button>
-        </>
-      )}
+        {/* Main Split Heritage Stage: Text Left (uncluttered), Auto-Sliding Community Photos Right (zero text over faces) */}
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-16 sm:pt-12 sm:pb-20 lg:pt-14 lg:pb-24">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 items-center">
+            {/* Left Stage: Flag-Inspired Royal Silk Narrative Column */}
+            <div className="lg:col-span-5 space-y-4 sm:space-y-5">
+              <div className="flex items-center gap-2.5 text-xs sm:text-sm font-semibold tracking-wide text-amber-200">
+                <NepaliPennantAccent size={20} className="shrink-0 drop-shadow-sm" />
+                <span>{isNepali ? 'कर्मैया, सर्लाही • नेपाल' : 'Karmaiya, Sarlahi • Nepal'}</span>
+              </div>
 
-      {/* Bottom Bar: Slide Caption & Pagination Dots */}
-      <div className="absolute inset-x-0 bottom-0 z-20 pointer-events-none">
-        <div className="max-w-7xl mx-auto px-5 sm:px-20 lg:px-24 pb-4 sm:pb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-2.5">
-          <div className="space-y-1 pointer-events-auto" aria-live="polite">
-            <p className="text-xs sm:text-sm font-medium text-white/95 drop-shadow">
-              {isNepali ? activeSlide.captionNe : activeSlide.captionEn}
-            </p>
-            <div className="flex items-center gap-2" role="tablist" aria-label={isNepali ? 'स्लाइड चयन' : 'Choose slide'}>
-              {slides.map((slide, idx) => {
-                const isActive = idx === activeIndex;
-                return (
+              <h1
+                className="font-display font-bold tracking-tight text-white leading-[1.1] drop-shadow-sm"
+                style={{ fontSize: 'clamp(1.95rem, 3.6vw, 3.2rem)' }}
+              >
+                {title}
+              </h1>
+
+              {/* Official Slogan with delicate waving crimson/white accent */}
+              <div className="space-y-3">
+                <p className="text-sm sm:text-base lg:text-[17px] font-medium text-blue-100 leading-relaxed max-w-[48ch]">
+                  {slogan}
+                </p>
+                <div aria-hidden="true" className="bycn-flag-ribbon h-[2px] w-28 rounded-full opacity-90" />
+              </div>
+
+              <p className="text-[15px] sm:text-base text-white/90 leading-relaxed max-w-[52ch]">
+                {subtitle}
+              </p>
+
+              {showOverlayActions && (
+                <div className="flex flex-wrap items-center gap-3 pt-2">
                   <button
-                    key={slide.id}
                     type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    aria-label={
-                      isNepali
-                        ? `स्लाइड ${idx + 1}: ${slide.captionNe}`
-                        : `Go to slide ${idx + 1}: ${slide.captionEn}`
-                    }
-                    onClick={() => goTo(idx)}
-                    className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
-                      isActive
-                        ? 'w-7 bg-[#DC143C]'
-                        : 'w-2 bg-white/55 hover:bg-white/90'
-                    }`}
-                  />
-                );
-              })}
-              <span className="ml-2 text-xs font-mono text-white/85 tabular-nums">
-                {activeIndex + 1} / {slides.length}
-              </span>
+                    onClick={() => setCurrentTab('join')}
+                    className="min-h-[46px] px-5 rounded-md bg-[#C81035] hover:bg-[#A60D2B] text-white text-sm font-bold inline-flex items-center gap-2 shadow-lg transition-colors cursor-pointer"
+                  >
+                    <UserPlus className="w-4 h-4" aria-hidden="true" />
+                    <span>{primaryCtaLabel || (isNepali ? 'समुदायमा आबद्ध हुनुहोस्' : 'Join Community')}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setCurrentTab('notices')}
+                    className="min-h-[46px] px-5 rounded-md border border-white/55 bg-white/10 hover:bg-white/20 backdrop-blur-[2px] text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
+                  >
+                    <Bell className="w-4 h-4" aria-hidden="true" />
+                    <span>{secondaryCtaLabel || (isNepali ? 'सार्वजनिक सूचनाहरू' : 'Public Notices')}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setCurrentTab('digital-id')}
+                    className="min-h-[46px] px-3 text-sm font-semibold text-amber-200 hover:text-white underline underline-offset-4 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <IdCard className="w-4 h-4" aria-hidden="true" />
+                    <span>{isNepali ? 'डिजिटल ID' : 'Digital ID'}</span>
+                  </button>
+                </div>
+              )}
+
+              {/* Subtle Heritage Line */}
+              <div className="pt-1 hidden lg:flex items-center gap-3 text-xs text-blue-200/80">
+                <RhododendronMotif size={24} variant="crimson" />
+                <span aria-hidden="true" className="h-3 w-px bg-white/25" />
+                <DanpheMotif size={30} variant="white" />
+              </div>
+            </div>
+
+            {/* Right Stage: Unobstructed Automatic Sliding Community Photo Carousel (never covers faces) */}
+            <div className="lg:col-span-7">
+              <div className="relative rounded-2xl p-[3px] bg-gradient-to-br from-white/70 via-[#DC143C]/85 to-[#003893]/80 shadow-2xl shadow-black/40">
+                <div className="rounded-[13px] overflow-hidden bg-[#001438]">
+                  {/* Photo Viewport — pure unobstructed photography with face-safe object-position */}
+                  <div className="relative aspect-[16/10] sm:aspect-[16/9.5] w-full overflow-hidden bg-[#001438]">
+                    <AnimatePresence mode="sync">
+                      <motion.img
+                        key={activeSlide.id}
+                        src={activeSlide.image}
+                        alt={isNepali ? activeSlide.altNe : activeSlide.altEn}
+                        style={{ objectPosition: activeSlide.objectPosition || '50% 35%' }}
+                        initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, scale: 1.05 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 1.01 }}
+                        transition={{
+                          opacity: { duration: prefersReducedMotion ? 0 : 0.72, ease: [0.22, 1, 0.36, 1] },
+                          scale: { duration: prefersReducedMotion ? 0 : 5.4, ease: 'easeOut' }
+                        }}
+                        className="absolute inset-0 w-full h-full object-cover select-none"
+                        referrerPolicy="no-referrer"
+                        onError={(e) => {
+                          const target = e.currentTarget as HTMLImageElement;
+                          if (!target.src.endsWith('/images/hero_bagmati_river.jpg')) {
+                            target.src = '/images/hero_bagmati_river.jpg';
+                          }
+                        }}
+                      />
+                    </AnimatePresence>
+
+                    {/* Side Arrow Controls pinned cleanly at frame outer edges */}
+                    {slides.length > 1 && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={handlePrev}
+                          aria-label={isNepali ? 'अघिल्लो तस्बिर' : 'Previous slide'}
+                          className="absolute left-2.5 sm:left-3.5 top-1/2 -translate-y-1/2 z-10 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#001842]/70 hover:bg-[#DC143C] border border-white/40 text-white inline-flex items-center justify-center backdrop-blur-xs transition-colors cursor-pointer shadow-md"
+                        >
+                          <ChevronLeft className="w-5 h-5" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleNext}
+                          aria-label={isNepali ? 'अर्को तस्बिर' : 'Next slide'}
+                          className="absolute right-2.5 sm:right-3.5 top-1/2 -translate-y-1/2 z-10 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#001842]/70 hover:bg-[#DC143C] border border-white/40 text-white inline-flex items-center justify-center backdrop-blur-xs transition-colors cursor-pointer shadow-md"
+                        >
+                          <ChevronRight className="w-5 h-5" aria-hidden="true" />
+                        </button>
+                      </>
+                    )}
+                  </div>
+
+                  {/* Auto-Slide Progress Rail (Crimson → Crisp White → Royal Blue) */}
+                  <div className="relative h-1 w-full bg-white/15 overflow-hidden" aria-hidden="true">
+                    {!prefersReducedMotion && !isPaused ? (
+                      <motion.div
+                        key={`${activeSlide.id}-progress`}
+                        initial={{ scaleX: 0 }}
+                        animate={{ scaleX: 1 }}
+                        transition={{ duration: AUTOPLAY_INTERVAL_MS / 1000, ease: 'linear' }}
+                        style={{ transformOrigin: 'left center' }}
+                        className="h-full w-full bg-gradient-to-r from-[#DC143C] via-white to-[#3B82F6]"
+                      />
+                    ) : (
+                      <div
+                        className="h-full bg-[#DC143C]"
+                        style={{ width: `${((activeIndex + 1) / slides.length) * 100}%` }}
+                      />
+                    )}
+                  </div>
+
+                  {/* Clean Caption & Carousel Controls Bar BELOW the photo — zero overlap with faces */}
+                  <div className="px-4 sm:px-5 py-3 bg-[#001845]/95 flex flex-wrap items-center justify-between gap-3">
+                    <p
+                      className="text-xs sm:text-sm font-medium text-white/95 truncate max-w-full sm:max-w-[60%]"
+                      aria-live="polite"
+                    >
+                      {isNepali ? activeSlide.captionNe : activeSlide.captionEn}
+                    </p>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <div
+                        className="flex items-center gap-1.5"
+                        role="tablist"
+                        aria-label={isNepali ? 'स्लाइड चयन' : 'Choose slide'}
+                      >
+                        {slides.map((slide, idx) => {
+                          const isActive = idx === activeIndex;
+                          return (
+                            <button
+                              key={slide.id}
+                              type="button"
+                              role="tab"
+                              aria-selected={isActive}
+                              aria-label={
+                                isNepali
+                                  ? `स्लाइड ${idx + 1}: ${slide.captionNe}`
+                                  : `Go to slide ${idx + 1}: ${slide.captionEn}`
+                              }
+                              onClick={() => goTo(idx)}
+                              className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
+                                isActive
+                                  ? 'w-6 bg-[#DC143C]'
+                                  : 'w-2 bg-white/45 hover:bg-white/85'
+                              }`}
+                            />
+                          );
+                        })}
+                      </div>
+
+                      <span className="text-[11px] font-mono text-blue-100 tabular-nums ml-1">
+                        {activeIndex + 1}/{slides.length}
+                      </span>
+
+                      <button
+                        type="button"
+                        onClick={() => setIsPaused((prev) => !prev)}
+                        aria-label={
+                          isPaused
+                            ? isNepali
+                              ? 'स्लाइड सुरु गर्नुहोस्'
+                              : 'Play slideshow'
+                            : isNepali
+                              ? 'स्लाइड रोक्नुहोस्'
+                              : 'Pause slideshow'
+                        }
+                        className="w-7 h-7 rounded-md border border-white/25 bg-white/10 hover:bg-[#DC143C] text-white inline-flex items-center justify-center transition-colors cursor-pointer"
+                      >
+                        {isPaused ? (
+                          <Play className="w-3.5 h-3.5" aria-hidden="true" />
+                        ) : (
+                          <Pause className="w-3.5 h-3.5" aria-hidden="true" />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
-
-          {/* Mobile Compact Prev/Next Buttons */}
-          {slides.length > 1 && (
-            <div className="flex sm:hidden items-center gap-2 pointer-events-auto self-end">
-              <button
-                type="button"
-                onClick={handlePrev}
-                aria-label={isNepali ? 'अघिल्लो तस्बिर' : 'Previous slide'}
-                className="w-10 h-10 rounded-full bg-[#001842]/70 active:bg-[#DC143C] border border-white/30 text-white inline-flex items-center justify-center"
-              >
-                <ChevronLeft className="w-4 h-4" aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                onClick={handleNext}
-                aria-label={isNepali ? 'अर्को तस्बिर' : 'Next slide'}
-                className="w-10 h-10 rounded-full bg-[#001842]/70 active:bg-[#DC143C] border border-white/30 text-white inline-flex items-center justify-center"
-              >
-                <ChevronRight className="w-4 h-4" aria-hidden="true" />
-              </button>
-            </div>
-          )}
         </div>
-      </div>
-    </section>
+      </section>
+
+      {/* Seamless Multi-Layer Interactive Wave Transition into Homepage Content */}
+      <InteractiveWaveDivider variant="hero-to-page" />
+    </div>
   );
 }

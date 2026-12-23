@@ -11,6 +11,8 @@ import { useLanguage } from '../context/LanguageContext';
 import { DEFAULT_LOGO_URL } from '../data/communityData';
 import { formatBilingualText, latinDigitsToDevanagari } from '../utils/bilingualSync';
 import SocialLinksBar from './SocialLinksBar';
+import InteractiveWaveDivider from './InteractiveWaveDivider';
+import { RhododendronMotif } from './NepaliHeritageMotifs';
 
 interface FooterProps {
   setCurrentTab: (tab: TabType) => void;
@@ -106,8 +108,21 @@ export default function Footer({ setCurrentTab }: FooterProps) {
   }, [rawRegDate, isNepali]);
 
   return (
-    <footer className="w-full border-t-4 border-[#DC143C] bg-[#003893] dark:bg-[#001F52] text-white mt-auto pb-16 md:pb-0">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div className="w-full mt-auto">
+      <InteractiveWaveDivider variant="to-footer" />
+      <footer className="relative overflow-hidden w-full bg-[#003893] dark:bg-[#001F52] text-white pb-16 md:pb-0">
+        {/* Subtle animated waving silk sheen inside footer */}
+        <div
+          aria-hidden="true"
+          className="bycn-hero-silk-sweep pointer-events-none absolute -inset-y-10 -inset-x-24 opacity-30"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none hidden sm:block absolute bottom-4 right-5 opacity-20"
+        >
+          <RhododendronMotif size={72} variant="white" />
+        </div>
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <div className="grid grid-cols-1 md:grid-cols-[1.25fr_1fr] gap-8 lg:gap-12 items-start">
           {/* Brand */}
           <div className="space-y-3">
@@ -253,7 +268,8 @@ export default function Footer({ setCurrentTab }: FooterProps) {
             </p>
           )}
         </div>
-      </div>
-    </footer>
+        </div>
+      </footer>
+    </div>
   );
 }

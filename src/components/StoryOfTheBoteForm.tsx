@@ -203,6 +203,10 @@ export default function StoryOfTheBoteForm({
     }
   };
 
+  if (!isAdminAuthenticated) {
+    return null;
+  }
+
   return (
     <form
       onSubmit={handleSubmit}

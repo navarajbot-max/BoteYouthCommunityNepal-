@@ -23,6 +23,7 @@ import {
   HOME_SECTION_META,
   resolveHomeSections
 } from '../../services/homeSectionsConfig';
+import AdminStoryOfTheBoteManager from './AdminStoryOfTheBoteManager';
 
 interface AdminHomeSectionsManagerProps {
   onNotify: (msg: string, type?: 'success' | 'error') => void;
@@ -347,6 +348,8 @@ export default function AdminHomeSectionsManager({ onNotify }: AdminHomeSections
           <span>{saving ? 'Saving...' : 'Save Homepage Sections'}</span>
         </button>
       </div>
+
+      <AdminStoryOfTheBoteManager onNotify={onNotify} />
     </div>
   );
 }
