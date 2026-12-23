@@ -76,7 +76,9 @@ export default function Header({
     allNavItems.find((i) => i.tab === 'donation') ||
     allNavItems.find((i) => i.tab === 'join') ||
     null;
-  const linkNavItems = ctaItem ? allNavItems.filter((i) => i.id !== ctaItem.id) : allNavItems;
+  const linkNavItems = (ctaItem ? allNavItems.filter((i) => i.id !== ctaItem.id) : allNavItems).filter(
+    (i) => i.tab !== 'admin'
+  );
 
   const isNavActive = (tab: TabType) => {
     if (tab === 'community') return COMMUNITY_SUB_TABS.includes(currentTab);
